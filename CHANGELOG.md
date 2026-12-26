@@ -8,8 +8,12 @@
 - **Playlists do Spotify e do Apple Music.** O app lê só os nomes, na página pública, e procura cada música no YouTube. Marca o que tem certeza e deixa o resto para você conferir, com até cinco opções e um trecho para ouvir. O Spotify mostra só as 100 primeiras músicas.
 - **Lista em arquivo.** Envie um CSV ou TXT, ou cole os nomes, uma música por linha.
 - **Dois botões no álbum em destaque:** tocar o álbum e colocar na fila.
+- **Animação mais fluida.** As danças têm 144 desenhos e andam a 60 quadros por segundo. Se o computador não acompanhar, o app diminui os quadros e depois as bonecas.
+- O fundo embaçado dos painéis é feito uma vez só, com a mesma aparência.
 - A foto da Medusa fica centralizada com o menu recolhido.
 - O álbum toca na ordem das faixas também em bibliotecas antigas.
+
+Criado por Mendes_Cejota. Desenhos e animações: Mendes_Cejota.
 
 ## 1.1.3
 

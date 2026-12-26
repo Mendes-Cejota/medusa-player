@@ -14,6 +14,7 @@ Fale em português do Brasil, em linguagem simples: quem pede as mudanças não 
 | `src/letras/`, `src/tradutor/` | Procura, escuta e tradução de letras. |
 | `src/instalador/` | Instalar, atualizar por cima e desinstalar. |
 | `src/interface/` | A janela: `js/`, `css/app.css` e os textos em `idiomas/`. |
+| `src/interface/arte/dancas/` | As danças da Medusa: 144 quadros de 480×480 em três folhas por dança. `js/dancas.js` faz as contas, `js/preparo-dancas.js` prepara os quadros e `js/fundo.js` desenha. |
 | `testes/` | Testes automáticos. `testes/playlists/` guarda respostas gravadas dos sites, com nomes inventados. |
 | `ferramentas/` | Baixa os programas auxiliares e ajusta o pacote. |
 

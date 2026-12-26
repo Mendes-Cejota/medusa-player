@@ -612,19 +612,13 @@
   "lema": "Seu player de música, local e feito para Linux.",
   "criado": "Criado por",
   "foto": "Foto de Mendes_Cejota",
-  "autores": "Veja quem fez as animações e os programas livres que o Medusa usa.",
-  "verCreditos": "Ver créditos",
-  "creditos": "Créditos",
+  "autores": "Desenhos e animações: Mendes_Cejota.",
+  "verCreditos": "Ver licenças",
+  "creditos": "Licenças",
   "ferramentas": "Programas livres",
   "lrclib": "LRCLIB: busca das letras, serviço livre e gratuito.",
-  "animacoes": "Animações",
-  "deMendes": "Animação de Mendes_Cejota",
-  "gifs": "GIFs do fundo",
-  "doAutor": "dos seus autores originais",
   "licenca": "O código do Medusa Player é livre, na licença GPL 3.0. A Medusa, o nome, o ícone e as animações são de Mendes_Cejota.",
-  "musicbrainz": "MusicBrainz: gênero dos artistas, serviço livre e gratuito.",
-  "medusa": "Animações da Medusa",
-  "desenhos": "desenhos de Mendes_Cejota"
+  "musicbrainz": "MusicBrainz: gênero dos artistas, serviço livre e gratuito."
  },
  "ouvinte": {
   "titulo": "Quem ouve a música",

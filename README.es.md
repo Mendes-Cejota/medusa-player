@@ -225,13 +225,13 @@ La primera vez, `npm start` descarga los programas auxiliares (cerca de 100 MB) 
 
 ## ⚖️ Uso responsable
 
-Descarga solo música que sea tuya, que tenga licencia libre o que tengas permiso para guardar. Respeta los derechos de los artistas y las reglas de cada sitio. Las letras pertenecen a sus autores. Este proyecto no tiene relación con YouTube ni con SoundCloud.
+Descarga solo música que sea tuya, que tenga licencia libre o que tengas permiso para guardar. Respeta los derechos de los artistas y las reglas de cada sitio. Las letras pertenecen a sus autores. Este proyecto no tiene relación con YouTube, SoundCloud, Spotify ni Apple.
 
 ## 💛 Quién lo hizo
 
-Creado por **[Mendes_Cejota](https://github.com/Mendes-Cejota)**, con cariño por la comunidad Linux.
+Creado por **[Mendes_Cejota](https://github.com/Mendes-Cejota)**. Dibujos y animaciones: **Mendes_Cejota**.
 
-El código usa la licencia [GPL-3.0](LICENSE). Medusa, el ícono y las animaciones tienen [reglas propias](ARTE.md). Conoce también los [programas libres](CREDITOS.md) que forman parte de Medusa Player.
+Código con licencia [GPL-3.0](LICENSE). El arte tiene [reglas propias](ARTE.md). [Licencias](CREDITOS.md).
 
 <div align="center">
 <br>

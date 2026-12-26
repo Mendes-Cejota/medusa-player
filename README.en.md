@@ -225,13 +225,13 @@ Want to help? See how to [contribute](CONTRIBUTING.md).
 
 ## ⚖️ Responsible use
 
-Only download music that is yours, that has a free license or that you have permission to keep. Respect artists' rights and each site's rules. Lyrics belong to their authors. This project is not affiliated with YouTube or SoundCloud.
+Only download music that is yours, that has a free license or that you have permission to keep. Respect artists' rights and each site's rules. Lyrics belong to their authors. This project is not affiliated with YouTube, SoundCloud, Spotify or Apple.
 
 ## 💛 Who made it
 
-Created by **[Mendes_Cejota](https://github.com/Mendes-Cejota)**, with love for the Linux community.
+Created by **[Mendes_Cejota](https://github.com/Mendes-Cejota)**. Drawings and animations: **Mendes_Cejota**.
 
-The code uses the [GPL-3.0](LICENSE) license. Medusa, the icon and the animations have [their own rules](ARTE.md). Meet the [free software](CREDITOS.md) that is part of Medusa Player too.
+Code under the [GPL-3.0](LICENSE) license. The art has [its own rules](ARTE.md). [Licenses](CREDITOS.md).
 
 <div align="center">
 <br>

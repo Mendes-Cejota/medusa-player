@@ -225,13 +225,13 @@ Quer ajudar? Veja como [contribuir](CONTRIBUTING.md).
 
 ## ⚖️ Uso responsável
 
-Baixe apenas músicas que são suas, que têm licença livre ou que você tem permissão para guardar. Respeite os direitos dos artistas e as regras de cada site. As letras pertencem aos seus autores. Este projeto não tem ligação com o YouTube nem com o SoundCloud.
+Baixe apenas músicas que são suas, que têm licença livre ou que você tem permissão para guardar. Respeite os direitos dos artistas e as regras de cada site. As letras pertencem aos seus autores. Este projeto não tem ligação com o YouTube nem com o SoundCloud, o Spotify ou a Apple.
 
 ## 💛 Quem fez
 
-Criado por **[Mendes_Cejota](https://github.com/Mendes-Cejota)**, com carinho pela comunidade Linux.
+Criado por **[Mendes_Cejota](https://github.com/Mendes-Cejota)**. Desenhos e animações: **Mendes_Cejota**.
 
-O código usa a licença [GPL-3.0](LICENSE). A Medusa, o ícone e as animações têm [regras próprias](ARTE.md). Conheça também os [programas livres](CREDITOS.md) que fazem parte do Medusa Player.
+Código na licença [GPL-3.0](LICENSE). A arte tem [regras próprias](ARTE.md). [Licenças](CREDITOS.md).
 
 <div align="center">
 <br>

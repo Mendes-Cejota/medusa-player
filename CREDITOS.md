@@ -1,16 +1,10 @@
 # Créditos
 
-O **Medusa Player** foi criado por **[Mendes_Cejota](https://github.com/Mendes-Cejota)**: a ideia, a Medusa, as animações e o aplicativo.
+Criado por Mendes_Cejota. Desenhos e animações: Mendes_Cejota.
 
-Ele funciona junto com programas livres feitos por outras pessoas. As licenças pedem que os nomes e os endereços deles fiquem aqui.
+# Licenças
 
-## Animações
-
-| Animação | Quem fez |
-|---|---|
-| Miku | Animação de Mendes_Cejota. Personagem da Crypton Future Media, veja [ARTE.md](ARTE.md) |
-| Garoto de fone | Animação de Mendes_Cejota |
-| Animações da Medusa | Desenhos de Mendes_Cejota |
+O Medusa Player leva dentro programas livres. As licenças deles pedem que os nomes e os endereços fiquem aqui. A arte tem [regras próprias](ARTE.md).
 
 ## Programas que vão dentro do aplicativo
 

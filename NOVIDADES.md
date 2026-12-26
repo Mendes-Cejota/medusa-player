@@ -6,6 +6,7 @@
 - Cole um link de playlist, álbum ou música do Spotify ou do Apple Music. O app lê só os nomes e procura as músicas no YouTube.
 - Também dá para enviar um arquivo CSV ou TXT com a lista, ou colar os nomes.
 - O álbum em destaque ganhou dois botões: tocar o álbum e colocar na fila.
+- Animação mais fluida, melhorias de desempenho e correções.
 
 ## English
 
@@ -15,6 +16,7 @@
 - Paste a playlist, album or song link from Spotify or Apple Music. The app only reads the names and looks for the songs on YouTube.
 - You can also send a CSV or TXT file with the list, or paste the names.
 - The featured album has two new buttons: play the album and add it to the queue.
+- Smoother animation, better performance and fixes.
 
 ## Español
 
@@ -24,3 +26,4 @@
 - Pega un enlace de playlist, álbum o canción de Spotify o de Apple Music. La app solo lee los nombres y busca las canciones en YouTube.
 - También puedes enviar un archivo CSV o TXT con la lista, o pegar los nombres.
 - El álbum destacado tiene dos botones nuevos: reproducir el álbum y ponerlo en la cola.
+- Animación más fluida, mejor rendimiento y correcciones.
