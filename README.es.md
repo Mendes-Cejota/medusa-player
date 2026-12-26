@@ -70,6 +70,8 @@ Funciona con discos externos y memorias USB. Si lo desconectas, la música vuelv
 - **Letra:** sigue la canción, con el original y la traducción en portugués, inglés y español. Puedes editarla, pegarla, subir TXT o LRC, minimizarla y ajustarla para versiones slowed.
 - **Portadas en movimiento:** movimiento suave, un GIF o video tuyo, o un trozo del videoclip.
 - **Playlists por enlace:** de YouTube, YouTube Music y SoundCloud. La app sugiere los géneros, no descarga lo que ya tienes y continúa donde se quedó.
+- **Playlists de Spotify y Apple Music:** pega el enlace y la app solo lee los nombres en la página pública y busca cada canción en YouTube. Ningún audio viene de Spotify ni de Apple. Para listas de Spotify con más de 100 canciones, envía un archivo CSV o TXT.
+- **Bailes de Medusa:** cuatro bailes al ritmo de la música, en el fondo y en Sonando ahora. Elige cuántas bailan y dónde se queda una sola.
 - **Formatos:** reproduce e importa MP3, M4A, FLAC, OGG, Opus y WAV. Descarga en MP3 o M4A.
 - **Abrir con:** reproduce un archivo de tu computadora sin tocar la biblioteca, o importa una copia.
 - **Burbuja y panel:** cambia de canción, ajusta el volumen y mira la portada sin abrir la ventana. Funciona con más de un monitor.

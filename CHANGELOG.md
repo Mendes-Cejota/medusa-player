@@ -1,5 +1,16 @@
 # O que mudou
 
+## 1.1.4
+
+- **A Medusa dança no fundo.** Quatro danças no ritmo da música, ou Todas juntas. Seguem "Ritmo desta música", "Quando a música pausar" e a opção de reduzir movimento.
+- **Quantas dançam.** Única, Poucas, Médio ou Muitas. A Única tem lugar próprio: segure Ctrl para arrastar e use a roda do mouse para mudar o tamanho.
+- **Medusa em Tocando agora.** Uma só, embaixo do volume, quando há espaço. Dá para desligar em Ajustes ou em Temas.
+- **Playlists do Spotify e do Apple Music.** O app lê só os nomes, na página pública, e procura cada música no YouTube. Marca o que tem certeza e deixa o resto para você conferir, com até cinco opções e um trecho para ouvir. O Spotify mostra só as 100 primeiras músicas.
+- **Lista em arquivo.** Envie um CSV ou TXT, ou cole os nomes, uma música por linha.
+- **Dois botões no álbum em destaque:** tocar o álbum e colocar na fila.
+- A foto da Medusa fica centralizada com o menu recolhido.
+- O álbum toca na ordem das faixas também em bibliotecas antigas.
+
 ## 1.1.3
 
 - **Playlist inteira por link.** YouTube, YouTube Music e SoundCloud, inclusive álbuns. Você escolhe as músicas, e o que já está na biblioteca não é baixado de novo.

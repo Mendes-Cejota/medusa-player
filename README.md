@@ -70,6 +70,8 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 - **Letra:** acompanha a música, com original e tradução em português, inglês e espanhol. Dá para editar, colar, enviar TXT ou LRC, minimizar e ajustar para versões slowed.
 - **Capas em movimento:** movimento suave, um GIF ou vídeo seu, ou um trecho do clipe.
 - **Playlists por link:** do YouTube, do YouTube Music e do SoundCloud. O app sugere os gêneros, não baixa o que você já tem e continua de onde parou.
+- **Playlists do Spotify e do Apple Music:** cole o link e o app lê só os nomes, na página pública, e procura cada música no YouTube. Nenhum áudio vem do Spotify nem da Apple. Para listas com mais de 100 músicas no Spotify, envie um arquivo CSV ou TXT.
+- **Danças da Medusa:** quatro danças no ritmo da música, no fundo e em Tocando agora. Escolha quantas dançam e onde fica a Única.
 - **Formatos:** toca e importa MP3, M4A, FLAC, OGG, Opus e WAV. Baixa em MP3 ou M4A.
 - **Abrir com:** toque um arquivo do computador sem mexer na biblioteca, ou importe uma cópia.
 - **Bolinha e gavetinha:** troque de música, mude o volume e veja a capa sem abrir a janela. Funciona com mais de um monitor.

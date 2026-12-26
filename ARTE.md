@@ -8,6 +8,7 @@ A licença [GPL-3.0](LICENSE) vale para o **código** do Medusa Player. A arte t
 
 - o nome **Medusa Player** e o ícone;
 - a personagem **Medusa**, em todas as poses (`src/interface/arte/medusa/`, `docs/`);
+- as danças da Medusa no fundo: Hakari, Halloween, Coração e Gravata Preta (`src/interface/arte/dancas/`);
 - as animações da **Miku** e do **Garoto de fone** (`src/interface/arte/personagens/`);
 - a foto e o texto da tela Sobre (`src/interface/arte/sobre/`, `src/interface/textos/frase-sobre.txt`);
 - as flores, os papéis de parede e as capas de exemplo.

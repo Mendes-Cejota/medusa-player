@@ -10,6 +10,7 @@ Ele funciona junto com programas livres feitos por outras pessoas. As licenças 
 |---|---|
 | Miku | Animação de Mendes_Cejota. Personagem da Crypton Future Media, veja [ARTE.md](ARTE.md) |
 | Garoto de fone | Animação de Mendes_Cejota |
+| Animações da Medusa | Desenhos de Mendes_Cejota |
 
 ## Programas que vão dentro do aplicativo
 

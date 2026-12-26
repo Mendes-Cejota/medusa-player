@@ -1,26 +1,26 @@
 ## Português
 
-- Baixe uma playlist inteira: cole o link do YouTube, do YouTube Music ou do SoundCloud, e escolha as músicas.
-- Cada música vai para o gênero certo. O app sugere, e você troca na setinha ao lado dela.
-- A playlist aparece no Medusa com o mesmo nome e a mesma ordem. O que você já tem não é baixado de novo.
-- Pause, continue ou cancele. Se o app fechar ou a internet cair, o download continua de onde parou.
-- O app agora se atualiza sozinho pelo GitHub quando você o fecha. Dá para desligar em Ajustes.
-- Procurar atualização faz tudo com um clique, sem abrir o navegador.
+- A Medusa dança no fundo, no ritmo da música: Hakari, Halloween, Coração, Gravata Preta ou Todas juntas.
+- Escolha quantas dançam: Única, Poucas, Médio ou Muitas. A Única fica onde você quiser, no tamanho que quiser.
+- Em Tocando agora, uma Medusa dança embaixo do volume. Dá para desligar em Ajustes.
+- Cole um link de playlist, álbum ou música do Spotify ou do Apple Music. O app lê só os nomes e procura as músicas no YouTube.
+- Também dá para enviar um arquivo CSV ou TXT com a lista, ou colar os nomes.
+- O álbum em destaque ganhou dois botões: tocar o álbum e colocar na fila.
 
 ## English
 
-- Download a whole playlist: paste the YouTube, YouTube Music or SoundCloud link and choose the songs.
-- Each song goes to the right genre. The app suggests, and you change it with the arrow next to the song.
-- The playlist shows up in Medusa with the same name and order. Songs you already have are not downloaded again.
-- Pause, continue or cancel. If the app closes or the internet drops, the download continues where it stopped.
-- The app now updates itself from GitHub when you close it. You can turn it off in Settings.
-- Check for updates does everything with one click, without opening the browser.
+- Medusa dances in the background to the beat: Hakari, Halloween, Heart, Black Tie or All together.
+- Choose how many dance: Just one, Few, Medium or Many. A single Medusa stays where you want, at the size you want.
+- In Now playing, one Medusa dances below the volume. You can turn it off in Settings.
+- Paste a playlist, album or song link from Spotify or Apple Music. The app only reads the names and looks for the songs on YouTube.
+- You can also send a CSV or TXT file with the list, or paste the names.
+- The featured album has two new buttons: play the album and add it to the queue.
 
 ## Español
 
-- Descarga una playlist entera: pega el enlace de YouTube, YouTube Music o SoundCloud y elige las canciones.
-- Cada canción va al género correcto. La app sugiere, y tú lo cambias con la flecha junto a la canción.
-- La playlist aparece en Medusa con el mismo nombre y el mismo orden. Lo que ya tienes no se descarga otra vez.
-- Pausa, continúa o cancela. Si la app se cierra o falla internet, la descarga continúa donde se quedó.
-- La app ahora se actualiza sola desde GitHub cuando la cierras. Puedes desactivarlo en Ajustes.
-- Buscar actualización hace todo con un clic, sin abrir el navegador.
+- Medusa baila en el fondo al ritmo de la música: Hakari, Halloween, Corazón, Corbata Negra o Todas juntas.
+- Elige cuántas bailan: Una sola, Pocas, Medio o Muchas. Si es una sola, se queda donde quieras, del tamaño que quieras.
+- En Sonando ahora, una Medusa baila debajo del volumen. Puedes desactivarla en Ajustes.
+- Pega un enlace de playlist, álbum o canción de Spotify o de Apple Music. La app solo lee los nombres y busca las canciones en YouTube.
+- También puedes enviar un archivo CSV o TXT con la lista, o pegar los nombres.
+- El álbum destacado tiene dos botones nuevos: reproducir el álbum y ponerlo en la cola.

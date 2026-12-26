@@ -70,6 +70,8 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 - **Lyrics:** they follow the song, with the original and a translation in Portuguese, English or Spanish. You can edit, paste, upload TXT or LRC, minimize them and adjust them for slowed versions.
 - **Moving covers:** gentle motion, your own GIF or video, or a piece of the music video.
 - **Playlists by link:** from YouTube, YouTube Music and SoundCloud. The app suggests genres, skips what you already have and continues where it stopped.
+- **Spotify and Apple Music playlists:** paste the link and the app only reads the names on the public page, then looks for each song on YouTube. No audio comes from Spotify or Apple. For Spotify lists with more than 100 songs, send a CSV or TXT file.
+- **Medusa dances:** four dances to the beat, in the background and in Now playing. Choose how many dance and where a single one stays.
 - **Formats:** plays and imports MP3, M4A, FLAC, OGG, Opus and WAV. Downloads as MP3 or M4A.
 - **Open with:** play any file on your computer without touching the library, or import a copy.
 - **Bubble and drawer:** change songs, set the volume and see the cover without opening the window. Works with more than one monitor.
