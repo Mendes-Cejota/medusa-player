@@ -33,6 +33,7 @@ import { medirRitmo, corrigir, PADRAO as BPM_PADRAO } from './ritmo.js';
 import { olhar, sugerida, daConfig, registrar } from './pasta-musicas.js';
 import { ambiente, modo, pastaDados, lugares, personagensEm, lerRegistro, PASTA_GIFS } from './onde.js';
 import { Atualizador, vigiarReabertura, PAGINA } from './atualizar.js';
+import { vigiado } from './proteger.js';
 import { desinstalar, apagarAjustes, testarInstalado } from '../instalador/nucleo.js';
 import { levantar, apagarMusicas, apagarExtras } from '../instalador/musicas.js';
 import { CABELOS } from '../interface/js/cabelos.js';
@@ -731,8 +732,7 @@ app.whenReady().then(async () => {
   // O programa de atualização só entra em um app instalado; em testes e no modo solto ele nem é carregado.
   let motor = null;
   if (INSTALADO && !CONFERIR) try { const m = (await import('electron-updater')).default; motor = m.autoUpdater; motor.novoCancelamento = () => new m.CancellationToken(); } catch (e) { console.error('atualizar', e.message); }
-  atualizador = new Atualizador({ motor, l: lugares(), dados: DADOS, config, idioma, versao: app.getVersion(), instalado: INSTALADO, ocupado, avisar: (p) => mandar('atualizacao', p), testar: (arq, quieto) => testarInstalado({ ...lugares(), appimage: arq }, undefined, { semTela: quieto === true }) });
-  if (!CONFERIR) atualizador.proteger();
+  atualizador = new Atualizador({ motor, l: lugares(), dados: DADOS, config, idioma, versao: app.getVersion(), instalado: INSTALADO, vigiado, ocupado, avisar: (p) => mandar('atualizacao', p), testar: (arq, quieto) => testarInstalado({ ...lugares(), appimage: arq }, undefined, { semTela: quieto === true }) });
   await fsp.rm(path.join(DADOS, 'tmp'), { recursive: true, force: true }).catch(() => {});
   session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);

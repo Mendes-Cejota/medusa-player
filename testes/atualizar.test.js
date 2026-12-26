@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs/promises'; import path from 'node:path'; import { spawn } from 'node:child_process';
 import { pastaTemp } from './apoio.js';
-import { mudancas, motivo, trocar, vigiarReabertura, Atualizador } from '../src/principal/atualizar.js';
+import { mudancas, motivo, trocar, vigiarReabertura, protegerAbertura, Atualizador } from '../src/principal/atualizar.js';
 import { lugares } from '../src/principal/onde.js';
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms)), le = (p) => fs.readFile(p, 'utf8'), ha = (p) => fs.stat(p).then(() => true, () => false);
 
@@ -133,4 +133,14 @@ for (const abre of [true, false]) test(abre ? 'troca ao fechar: a nova abre e fi
   for (let i = 0; i < 100 && !(await ha(path.join(c.p, 'aberturas'))); i++) await dormir(100);
   await dormir(200);
   assert.equal(await le(path.join(c.p, 'aberturas')), 'velha\n'); assert.equal(await le(path.join(c.l.ajustes, 'versao-que-nao-abriu')), '1.1.3');
+});
+test('primeira abertura depois da troca: vigia uma vez só, mesmo com dois cliques no ícone', async (t) => {
+  const c = await casa(t), dados = c.l.ajustes, feita = path.join(dados, 'atualizacao-feita.json'), dono = path.join(dados, 'vigiado'), vezes = [], vai = (versao = '1.1.3') => protegerAbertura({ l: c.l, dados, versao, vigiar: (x) => vezes.push(x) });
+  assert.equal(vai(), false);
+  await fs.writeFile(feita, JSON.stringify({ versao: '1.1.3' })); assert.equal(vai(), false, 'sem a anterior guardada não há para onde voltar');
+  await fs.writeFile(`${c.l.appimage}.anterior`, 'x'); assert.equal(vai('1.1.2'), false);
+  assert.equal(vai(), true); assert.equal(vai(), false); assert.equal(vezes.length, 1); assert.equal(vezes[0].aberta, true);
+  await fs.writeFile(dono, '999999999'); assert.equal(vai(), true, 'quem vigiava já não existe');
+  await new Atualizador({ l: c.l, dados, config: { d: {}, mudar() {} }, instalado: true, versao: '1.1.3', vigiado: true, idioma: () => 'pt-BR', avisar() {}, testar: async () => ({ abriu: true }) }).aoAbrir();
+  assert.deepEqual([await ha(feita), await ha(dono), await ha(path.join(dados, 'nova-abriu'))], [false, false, true]); assert.equal(vai(), false);
 });

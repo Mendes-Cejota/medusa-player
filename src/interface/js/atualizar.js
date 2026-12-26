@@ -52,6 +52,7 @@ export async function procurarAtualizacao(e) {
   if (['esperando', 'baixando', 'pronta'].includes(S.estado)) return abrirAtualizacao();
   if (b) b.disabled = true;
   recado(x('procurando'));
+  S.erro = null;
   pedida = true;
   const r = await A.tudo();
   pedida = false;

@@ -1,4 +1,5 @@
 // Um arquivo só: sem instalar, abre o instalador. Instalado, abre o player.
+import './principal/proteger.js';
 import { app } from 'electron';
 import { modo, jaInstalado, lugares } from './principal/onde.js';
 import { abrirSolto } from './principal/processos.js';

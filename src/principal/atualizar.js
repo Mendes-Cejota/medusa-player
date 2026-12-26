@@ -100,13 +100,30 @@ export function vigiarReabertura({ l, dados, versao, pid = process.pid, espera =
   spawn('/bin/sh', ['-c', VIGIA, 'sh', String(pid), l.appimage, l.registro, path.join(dados, 'versao-que-nao-abriu'), path.join(dados, 'nova-abriu'), String(espera), versao, aberta ? '1' : ''], { detached: true, stdio: 'ignore', env: ambienteDeFora() }).unref();
 }
 
+const vivo = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+/** A primeira coisa da primeira abertura depois de uma troca: se esta versão travar, a anterior volta. */
+export function protegerAbertura({ l, dados, versao, vigiar = vigiarReabertura }) {
+  let t = null;
+  try { t = JSON.parse(fs.readFileSync(path.join(dados, 'atualizacao-feita.json'), 'utf8')); } catch { return false; }
+  if (t.versao !== versao || !fs.existsSync(`${l.appimage}.anterior`)) return false;
+  // Dois cliques no ícone abrem dois processos, e o segundo sai logo. Só o primeiro é vigiado.
+  const dono = path.join(dados, 'vigiado');
+  try {
+    if (!vivo(Number(fs.readFileSync(dono, 'utf8')) || 0)) fs.rmSync(dono, { force: true });
+  } catch { /* não havia */ }
+  try { fs.writeFileSync(dono, String(process.pid), { flag: 'wx' }); } catch { return false; }
+  try { fs.rmSync(path.join(dados, 'nova-abriu'), { force: true }); } catch { /* não havia */ }
+  vigiar({ l, dados, versao, aberta: true });
+  return true;
+}
+
 export class Atualizador {
   /**
    * ocupado: há download, criação de letra ou importação? Se houver, espera terminar.
    * testar(arquivo, quieto): abre a versão nova em uma pasta temporária. Quieto quer dizer sem janela e sem som.
    */
-  constructor({ motor, l, dados, config, idioma, testar, avisar, instalado, versao, ocupado = () => false, espera = 5000, parado = 60000, buscar = fetch }) {
-    Object.assign(this, { motor, l, dados, config, idioma, testar, avisar, instalado, ocupado, espera, parado, buscar, versao: versao ?? motor?.currentVersion?.version ?? null, achada: null, estado: 'parado', pct: 0, abriu: false, fechando: false });
+  constructor({ motor, l, dados, config, idioma, testar, avisar, instalado, versao, vigiado = false, ocupado = () => false, espera = 5000, parado = 60000, buscar = fetch }) {
+    Object.assign(this, { motor, l, vigiado, dados, config, idioma, testar, avisar, instalado, ocupado, espera, parado, buscar, versao: versao ?? motor?.currentVersion?.version ?? null, achada: null, estado: 'parado', pct: 0, abriu: false, fechando: false });
     this.guardado = path.join(dados ?? '', 'atualizacao-pronta.json');
     this.trocou = path.join(dados ?? '', 'atualizacao-feita.json');
     // Só para o teste neste computador, com um servidor de mentira.
@@ -282,20 +299,11 @@ export class Atualizador {
   }
 
   _sinal() { return fsp.writeFile(path.join(this.dados, 'nova-abriu'), '').catch(() => {}); }
-  /** Bem no começo da primeira abertura depois de uma troca: se esta versão travar, a anterior volta. */
-  proteger() {
-    if (!this.instalado || process.env.MEDUSA_CONFIRMAR) return;
-    let t = null;
-    try { t = JSON.parse(fs.readFileSync(this.trocou, 'utf8')); } catch { return; }
-    if (t.versao !== this.versao || !fs.existsSync(`${this.l.appimage}.anterior`)) return;
-    try { fs.rmSync(path.join(this.dados, 'nova-abriu'), { force: true }); } catch { /* não havia */ }
-    this.vigiado = true;
-    vigiarReabertura({ l: this.l, dados: this.dados, versao: this.versao, aberta: true });
-  }
   // Na abertura: avisa quem vigia que deu certo, e conta o que mudou ou se precisou voltar.
   async aoAbrir() {
     if (this.vigiado || process.env.MEDUSA_CONFIRMAR === path.join(this.dados, 'nova-abriu')) await this._sinal();
     this.abriu = true;
+    await fsp.rm(path.join(this.dados, 'vigiado'), { force: true }).catch(() => {});
     const p = path.join(this.dados, 'versao-que-nao-abriu'), v = await fsp.readFile(p, 'utf8').catch(() => null), t = await fsp.readFile(this.trocou, 'utf8').then(JSON.parse).catch(() => null);
     if (t) await fsp.rm(this.trocou, { force: true });
     if (v !== null) {
