@@ -15,6 +15,8 @@ import { introducao } from './introducao.js';
 import { conferirCapas } from './capa-viva.js';
 import { garantir, estaMedindo } from './ritmo.js';
 import * as F from './fundo.js';
+import { esconderAvisoFila, pintarAcoes } from './acoes-album.js';
+import { ligarUnica } from './unica.js';
 import { botao, capa, barraMusica, barraPlayer, foneMini, distroMini, aviso, recado, perguntarLugar, perguntarBotoes, perguntarLugares, confirmar } from './pecas.js';
 
 const TELAS = { inicio: telas.inicio, buscar: telas.buscar, generos: telas.generos, albuns: telas.albuns, playlists: telas.playlists, fila: telas.fila, mixer: telaMixer, baixar, discos: telas.discos, ajustes: telas.ajustes, ajuda, sobre, tocando, capaviva: telaCapa };
@@ -119,6 +121,7 @@ function fundoTocando() {
 let antesDaMusica = 'inicio';
 export function ir(tela) {
   if (tela === 'tocando' && !['tocando', 'capaviva'].includes(E.tela)) antesDaMusica = E.tela;
+  if (tela !== E.tela) esconderAvisoFila();
   E.tela = tela;
   fecharPainel();
   document.querySelector('.menu-flutuante')?.fechar();
@@ -142,6 +145,7 @@ ao('painel', (q, aba) => {
   $('painel').replaceChildren(telas.painel(q));
   document.querySelectorAll(`[data-painel=${q}]`).forEach((b) => b.setAttribute('aria-expanded', 'true'));
 });
+ao('fechar-painel', fecharPainel);
 ao('painel-refazer', () => { if (painelAberto) guardandoFoco(() => $('painel').replaceChildren(telas.painel(painelAberto))); });
 addEventListener('pointerdown', (e) => { if (painelAberto && !$('painel').contains(e.target) && !e.target.closest('[data-painel]')) fecharPainel(); });
 
@@ -164,6 +168,7 @@ ao('volume', () => { conteudo?.volume?.(); barraBaixo?.volume?.(); });
 ao('tocador', () => {
   if (!conteudo) return;
   conferirCapas();
+  pintarAcoes();
   if (E.tela === 'tocando' && conteudo.mudou) { let foi = false; guardandoFoco(() => { foi = conteudo.mudou(); }); return foi ? undefined : desenhar(); }
   if (E.tela === 'capaviva') { if (trocouMusica()) return desenhar(); return guardandoFoco(desenharMenu); }
   if (['fila', 'inicio', 'mixer'].includes(E.tela)) return desenhar();
@@ -291,6 +296,7 @@ Object.assign(E, { config: r.config, bib: r.biblioteca, distro: r.distro, fone: 
 if (r.biblioteca && !r.biblioteca.demo) E.dados.bibliotecaMinha = r.biblioteca.id;
 await Promise.all([carregarIdioma(), carregarCores()]);
 aplicarTema();
+ligarUnica();
 P.volume(r.config.volume, false);
 P.restaurar(r.sessao);
 desenhar();
@@ -309,7 +315,7 @@ if (!r.ensaio) contarNovidade();
 M.ao.deFora(abrirDeFora);
 abrirDeFora();
 // Só para os testes visuais, fora do AppImage.
-if (r.ensaio) Object.assign(window, { ensaio: { introducao, abrirAtualizacao, E, P, X, F, perguntarLugar, perguntarBotoes, perguntarLugares, ir, avisar, aviso, estadoBaixar, estadoLista, estadoLetra, chave, dados, t } });
+if (r.ensaio) Object.assign(window, { ensaio: { introducao, medusa: window.medusa, abrirAtualizacao, E, P, X, F, perguntarLugar, perguntarBotoes, perguntarLugares, ir, avisar, aviso, estadoBaixar, estadoLista, estadoLetra, chave, dados, t } });
 
 // Hyprland: arrasta a janela solta pela faixa de cima. Dois cliques expandem.
 if (E.hyprland) {

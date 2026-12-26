@@ -5,17 +5,20 @@ import * as P from './tocador.js';
 import { ritmoAtual } from './ritmo.js';
 import { FLORES, animacao, temGif } from './flores.js';
 import { ligarFundo } from './temas.js';
+import { QUADROS, COLUNAS, LADO, SEM_RITMO, BATIDAS, PONTOS, QUAIS, DANCAS, TODAS, UNICA, eDanca, dancasDe, folhaDe, andar, quadroDe, quemDanca, lugarDe, caixaDa } from './dancas.js';
 
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
-// x, y e altura em % da janela; lado -1 espelha; fase 1 começa na metade da dança. Os 8 primeiros são do layout.
-const PONTOS = [[21.5, 18, 21, 1, 0], [35.5, 20, 14, -1, 1], [70, 17, 17, 1, 1], [86, 14, 25, -1, 0], [27, 65, 24, -1, 1], [40.5, 72, 16, 1, 0], [65, 71, 17, -1, 0], [80.5, 64, 25, 1, 1],
-  [53, 14, 13, 1, 0], [54.5, 77, 13, -1, 1], [91.500, 43, 15, 1, 1], [19.5, 44, 15, -1, 0], [77.5, 42, 13, 1, 0], [47.5, 44, 12, -1, 1]];
-const QUAIS = { poucas: [0, 3, 4, 7], medio: [0, 1, 2, 3, 4, 5, 6, 7], muitas: PONTOS.map((_, i) => i) };
 const GIRO = [[26, 1], [14, -1], [16, 1], [34, -1], [15, 1], [18, -1], [24, 1], [19, -1], [15, 1]];
 const MARGEM = 14;
 const SOMBRA = 'drop-shadow(0 8px 14px rgba(6,8,12,.35))';
 
 let tela = null, ctx = null, danca = null, qual = '', visivel = true, relogio = 0, antes = 0, rodando = false, desenhado = '', carregando = 0;
+// Danças da Medusa: uma folha para cada dança em uso, dividida por todas as bonecas.
+let folhas = null, passo = null, passoEm = 0;
+// "Única": previa é o lugar mostrado enquanto a pessoa escolhe; forma é o que a boneca ocupa dentro do quadro.
+let previa = null, forma = null, vezDela = 0, musicaDela = null;
+export const temUnica = () => temGif() && (previa !== null || E.config.quantos === 'unica');
+export const lugarUnica = () => previa ?? E.config.unica ?? UNICA;
 
 /* ---------- flores ---------- */
 // Cada flor vira uma camada própria: o embaçado é feito uma vez, e a placa de vídeo só gira o resultado.
@@ -96,10 +99,145 @@ async function carregar(a) {
     const d = a === 'meu' ? await lerQuadros(urlGif(), { filtro: SOMBRA, tirar: E.config.gif.tirar }) : await lerQuadros(`medusa://animacao/${a}.webp`, { filtro: SOMBRA });
     if (vez !== carregando) { d.quadros.forEach((q) => q.close()); return; }
     danca = d;
+    forma = temUnica() ? medirForma(Math.min(16, d.quadros.length), (c, i, w, h2) => c.drawImage(d.quadros[Math.floor(i * d.quadros.length / Math.min(16, d.quadros.length))], d.m, d.m, d.w, d.a, 0, 0, w, h2), d.w / d.a) : null;
   } catch (e) { console.error('fundo', a, e.message); }
   desenhado = '';
   desenhar();
 }
+/* ---------- danças da Medusa ---------- */
+// A sombra é feita uma vez, quadro por quadro, para uma boneca não encostar na vizinha da folha.
+async function abrirFolha(d, parada) {
+  const r = await fetch(folhaDe(d, parada));
+  if (!r.ok) throw new Error('sem arquivo');
+  const img = await createImageBitmap(await r.blob()), o = new OffscreenCanvas(img.width, img.height), c = o.getContext('2d');
+  for (let i = 0; i < (parada ? 1 : QUADROS); i++) {
+    const x = (i % COLUNAS) * LADO, y = Math.floor(i / COLUNAS) * LADO;
+    c.save();
+    c.beginPath(); c.rect(x, y, LADO, LADO); c.clip();
+    c.filter = SOMBRA;
+    c.drawImage(img, x, y, LADO, LADO, x, y, LADO, LADO);
+    c.restore();
+  }
+  img.close();
+  return o.transferToImageBitmap();
+}
+// Onde a boneca aparece no quadro, somando todos os quadros, e alguns pontos dela para saber se está escondida.
+const PEQ = 90;
+function medirForma(n, desenha, prop) {
+  const lw = Math.max(1, Math.round(PEQ * prop)), o = new OffscreenCanvas(lw, PEQ), c = o.getContext('2d', { willReadFrequently: true }), pontos = [];
+  let x0 = lw, y0 = PEQ, x1 = -1, y1 = -1;
+  for (let i = 0; i < n; i++) {
+    c.clearRect(0, 0, lw, PEQ);
+    desenha(c, i, lw, PEQ);
+    const { data } = c.getImageData(0, 0, lw, PEQ);
+    for (let y = 0; y < PEQ; y++) for (let x = 0; x < lw; x++) {
+      if (data[(y * lw + x) * 4 + 3] < 128) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (!i && x % 5 === 2 && y % 5 === 2) pontos.push([x, y]);
+    }
+  }
+  if (x1 < 0) { x0 = 0; y0 = 0; x1 = lw - 1; y1 = PEQ - 1; }
+  x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(lw, x1 + 2); y1 = Math.min(PEQ, y1 + 2);
+  return { x: x0 / lw, y: y0 / PEQ, w: (x1 - x0) / lw, h: (y1 - y0) / PEQ, prop: (x1 - x0) / (y1 - y0), pontos: pontos.map(([x, y]) => [(x - x0) / (x1 - x0), (y - y0) / (y1 - y0)]) };
+}
+const cortar = (f, q, c, w, a) => c.drawImage(f, (q % COLUNAS) * LADO, Math.floor(q / COLUNAS) * LADO, LADO, LADO, 0, 0, w, a);
+const largarFolhas = () => { if (folhas) Object.values(folhas.img).forEach((f) => f.close()); folhas = null; };
+async function carregarDancas(a) {
+  const vez = ++carregando, parada = calmo.matches, uma = temUnica() ? daUnica(a) : null;
+  const l = await Promise.all((uma ? [uma] : dancasDe(a)).map((d) => abrirFolha(d, parada).then((f) => [d, f], (e) => { console.error('fundo', d, e.message); return null; })));
+  const img = Object.fromEntries(l.filter(Boolean));
+  if (vez !== carregando) { Object.values(img).forEach((f) => f.close()); return; }
+  largarFolhas();
+  folhas = { img, parada, a: uma ?? a };
+  if (uma && img[uma]) forma = medirForma(parada ? 1 : QUADROS, (c, i, w, h2) => cortar(img[uma], i, c, w, h2), 1);
+  desenhado = '';
+}
+// Em "Todas juntas", a única troca de dança a cada música.
+const daUnica = (a) => (a === TODAS ? DANCAS[vezDela % DANCAS.length] : a);
+function andarDanca() {
+  const t = performance.now();
+  passo = andar(passo, relogio, P.atual()?.ritmo ?? SEM_RITMO, Math.min(0.5, (t - passoEm) / 1000));
+  passoEm = t;
+}
+function desenharDancas(w, alt) {
+  const quantos = QUAIS[E.config.quantos] ? E.config.quantos : 'medio', lista = QUAIS[quantos];
+  andarDanca();
+  // Todas trocam de quadro juntas: basta olhar um.
+  const marca = [w, alt, folhas.a, quantos, folhas.parada ? 'p' : quadroDe(passo.ponto)].join();
+  if (marca === desenhado) return;
+  desenhado = marca;
+  if (tela.width !== w || tela.height !== alt) { tela.width = w; tela.height = alt; } else ctx.clearRect(0, 0, w, alt);
+  lista.forEach((i, ordem) => {
+    const f = folhas.img[quemDanca(folhas.a, quantos, ordem)];
+    if (!f) return;
+    const [x, y, t2] = lugarDe(PONTOS[i]), lado = PONTOS[i][3], e = t2 / 100 * alt;
+    // Em janela estreita, a da ponta chega para dentro: a boneca vai até uns 86% do quadro.
+    const px = Math.min(x / 100 * w, w - e * 0.86);
+    ctx.setTransform(lado, 0, 0, 1, px + (lado < 0 ? e : 0), y / 100 * alt);
+    cortar(f, folhas.parada ? 0 : quadroDe(passo.ponto, BATIDAS[i]), ctx, e, e);
+  });
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+// A única tem um canvas do tamanho dela: só esse pedaço da janela é redesenhado.
+export const caixaUnica = (u = lugarUnica()) => (forma ? caixaDa(u, innerWidth, innerHeight, forma.prop) : null);
+export const formaUnica = () => (forma ? forma.prop : null);
+export const pontosUnica = () => { const c = caixaUnica(); return c ? forma.pontos.map(([x, y]) => [c.x + x * c.w, c.y + y * c.h]) : []; };
+function desenharUnica() {
+  if (!forma) return;
+  const k = devicePixelRatio || 1, c = caixaUnica(), qw = c.w / forma.w, qa = c.h / forma.h, x = c.x - forma.x * qw, y = c.y - forma.y * qa;
+  let q = 0;
+  if (folhas) { andarDanca(); q = folhas.parada ? 0 : quadroDe(passo.ponto); } else if (!calmo.matches) q = quadroDaDanca(danca, relogio, ritmoAtual(), 0);
+  // A sombra do GIF passa um pouco da borda do quadro.
+  const m = folhas ? 0 : danca.m * qa / danca.a, w = Math.max(1, Math.round((qw + 2 * m) * k)), a = Math.max(1, Math.round((qa + 2 * m) * k));
+  const lugar = [x - m, y - m, qw + 2 * m, qa + 2 * m].map((v) => `${v.toFixed(2)}px`);
+  if (desenharUnica.lugar !== lugar.join()) { desenharUnica.lugar = lugar.join(); ['left', 'top', 'width', 'height'].forEach((n, i) => tela.style.setProperty(n, lugar[i])); }
+  const marca = ['u', w, a, folhas?.a ?? qual, q].join();
+  if (marca === desenhado) return;
+  desenhado = marca;
+  if (tela.width !== w || tela.height !== a) { tela.width = w; tela.height = a; } else ctx.clearRect(0, 0, w, a);
+  ctx.imageSmoothingQuality = 'high';
+  if (folhas) cortar(Object.values(folhas.img)[0], q, ctx, w, a); else ctx.drawImage(danca.quadros[q], 0, 0, w, a);
+}
+export function porPrevia(u) { previa = u; atualizar(); }
+// Miniaturas de Temas: folhas pequenas, só enquanto o painel está aberto.
+const PEQUENA = 112, pequenas = new Map();
+let batendo = false, passoMini = null;
+function abrirPequena(d, k) {
+  const parada = calmo.matches, n = Math.round(PEQUENA * k), id = `${d}|${n}|${parada}`;
+  if (!pequenas.has(id)) {
+    const p = { img: null, parada };
+    p.pronta = fetch(folhaDe(d, parada)).then((r) => r.blob()).then((b) => createImageBitmap(b, { resizeWidth: parada ? n : n * COLUNAS, resizeQuality: 'high' })).then((i) => { if (pequenas.get(id) === p) p.img = i; else i.close(); }).catch((e) => console.error('miniatura', d, e.message));
+    pequenas.set(id, p);
+  }
+  return pequenas.get(id);
+}
+export function miniaturaDanca(d, agora = () => null) {
+  const k = devicePixelRatio || 1, n = Math.round(PEQUENA * k), c = h('canvas', { class: 'mini-danca', 'aria-hidden': 'true', width: n, height: n, 'data-danca': d }), p = abrirPequena(d, k);
+  let feito = -1;
+  c.quadro = (q) => {
+    if (!p.img || q === feito) return;
+    feito = q;
+    const x = c.getContext('2d'), i = p.parada ? 0 : q;
+    x.clearRect(0, 0, n, n);
+    x.drawImage(p.img, (i % COLUNAS) * n, Math.floor(i / COLUNAS) * n, n, n, 0, 0, n, n);
+  };
+  p.pronta.then(() => c.quadro(quadroDe(passoMini?.ponto ?? 0)));
+  if (!batendo) { batendo = true; setTimeout(() => baterMinis(agora)); }
+  return c;
+}
+let miniEm = 0;
+function baterMinis(agora) {
+  const l = document.querySelectorAll('.mini-danca');
+  if (!l.length) { batendo = false; passoMini = null; pequenas.forEach((p) => p.img?.close()); pequenas.clear(); return; }
+  if (visivel && !calmo.matches) {
+    const t = performance.now(), [s, r] = agora() ?? [t / 1000, SEM_RITMO];
+    passoMini = andar(passoMini, s, r, (t - miniEm) / 1000);
+    miniEm = t;
+    l.forEach((c) => c.quadro(quadroDe(passoMini.ponto)));
+  }
+  noPasso(() => baterMinis(agora), visivel ? 50 : 500);
+}
+
 // Cada dança dura um número par de batidas, o mais perto da duração original.
 export const batidasDa = (ms, bpm) => Math.max(2, 2 * Math.round((ms / 1000) * bpm / 120));
 export function quadroDaDanca(d, segundos, { bpm, inicio }, fase) {
@@ -111,6 +249,8 @@ export function quadroDaDanca(d, segundos, { bpm, inicio }, fase) {
 function desenhar() {
   if (!ctx) return;
   const k = devicePixelRatio || 1, w = Math.round(innerWidth * k), a = Math.round(innerHeight * k);
+  if (temUnica()) { if (folhas || danca) desenharUnica(); return; }
+  if (folhas) return desenharDancas(w, a);
   const lista = danca ? QUAIS[E.config.quantos] ?? QUAIS.medio : [];
   const r = ritmoAtual(), qs = danca ? [0, 1].map((f) => (calmo.matches ? 0 : quadroDaDanca(danca, relogio, r, f))) : [];
   const marca = [w, a, lista.length, ...qs].join();
@@ -124,15 +264,16 @@ function desenhar() {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
-const ligado = () => visivel && !calmo.matches && E.tela !== 'tocando' && (P.tocando() || E.config.aoPausar === 'fundo');
+const PASSO = 50;
+const ligado = () => visivel && !calmo.matches && (previa !== null || E.tela !== 'tocando' && (P.tocando() || E.config.aoPausar === 'fundo'));
 function volta() {
-  if (!danca || !ligado()) { rodando = false; return; }
+  if (!(danca || folhas) || !ligado()) { rodando = false; return; }
   const t = performance.now();
   // O relógio é a posição da música. Pausada, com "continuar o fundo", ele segue sozinho dali.
   relogio = P.tocando() ? P.posicaoOuvida() : relogio + (t - antes) / 1000;
   antes = t;
   desenhar();
-  noPasso(volta);
+  noPasso(volta, folhas ? PASSO : 50);
 }
 // As flores dão passos curtos junto com o resto da tela: é lento e embaçado, e gasta bem menos que 75 vezes por segundo.
 let angulo = 0, girandoJa = false, ultimo = 0;
@@ -146,27 +287,34 @@ function girar() {
   noPasso(girar, 100);
 }
 export function porVisivel(v) { visivel = v; atualizar(); }
-export function estado() { return { animacao: animacao(), rodando, ligado: ligado(), quadros: danca?.quadros.length ?? 0, relogio }; }
+export function estado() { return { animacao: animacao(), rodando, ligado: ligado(), quadros: folhas ? QUADROS * Object.keys(folhas.img).length : danca?.quadros.length ?? 0, folhas: folhas ? Object.keys(folhas.img) : [], ponto: passo?.ponto ?? null, pequenas: pequenas.size, relogio }; }
 
 // Chamado quando muda o tema, a música, a tela ou a janela.
 export function atualizar() {
   const area = document.getElementById('fundo');
   if (!area) return;
-  const a = animacao(), gif = temGif();
+  const a = animacao(), gif = temGif(), unica = temUnica(), tocaId = P.atual()?.id;
+  if (tocaId && tocaId !== musicaDela) { if (musicaDela) vezDela++; musicaDela = tocaId; }
   let g = area.querySelector('.giro');
   if (a === 'flores' && !g) { g = girando(); area.append(g); } else if (a !== 'flores' && g) { g.remove(); g = null; }
   if (g) { encaixarFlores(); if (!girandoJa && ligado()) { girandoJa = true; ultimo = performance.now(); girar(); } }
   document.body.classList.toggle('com-danca', gif);
   document.body.classList.toggle('fundo-parado', !ligado());
   if (gif && !tela) { tela = h('canvas', { id: 'danca', 'aria-hidden': 'true' }); document.getElementById('veu').after(tela); ctx = tela.getContext('2d'); }
-  const novo = gif ? `${a}${a === 'meu' ? JSON.stringify(E.config.gif) : ''}` : '';
+  const novo = gif ? `${a}${a === 'meu' ? JSON.stringify(E.config.gif) : eDanca(a) ? `${unica ? daUnica(a) : ''}${calmo.matches}` : ''}` : '';
+  if (tela && tela.classList.contains('unica') !== unica) { tela.classList.toggle('unica', unica); tela.removeAttribute('style'); desenharUnica.lugar = ''; desenhado = ''; }
   if (novo !== qual) {
     qual = novo;
     danca?.quadros.forEach((q) => q.close());
-    if (gif) carregar(a).then(atualizar); else { carregando++; danca = null; tela?.remove(); tela = ctx = null; desenhado = ''; }
-  }
-  if (!gif || !danca) return;
-  if (P.tocando() || E.config.aoPausar === 'tudo') relogio = P.posicaoOuvida();
+    danca = null;
+    // Entre danças, a anterior fica até a nova estar pronta: não pisca e segue na mesma batida.
+    if (!eDanca(a)) { carregando++; largarFolhas(); passo = null; }
+    if (eDanca(a)) carregarDancas(a).then(atualizar);
+    else if (gif) carregar(a).then(atualizar);
+    else { tela?.remove(); tela = ctx = null; desenhado = ''; }
+  } else if (unica && danca && !forma) { qual = ''; return atualizar(); }
+  if (!gif || !(danca || folhas) || (unica && !forma)) return;
+  if (P.tocando() || (E.config.aoPausar === 'tudo' && !previa)) relogio = P.posicaoOuvida();
   desenhar();
   if (!rodando && ligado()) { rodando = true; antes = performance.now(); volta(); }
 }

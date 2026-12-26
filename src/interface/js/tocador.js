@@ -3,13 +3,17 @@ import { noPasso } from './motor-ritmo.js';
 import { E, dados, musica, pode, embaralhar, avisar, t } from './nucleo.js';
 import { recado } from './pecas.js';
 import * as X from './mixer.js';
+import { pares, separar, minhas, tirarMarca, albumNaVez } from './fila-tocador.js';
 
 const som = new Audio();
 som.preload = 'auto';
 // Sem isto, o Web Audio toca silêncio com músicas vindas do protocolo do app.
 som.crossOrigin = 'anonymous';
-export const T = { fila: [], indice: -1, original: null, aleatorio: false, repetir: 'nao', volume: 0.7, mudo: false, pos: 0 };
+// marcas anda junto com a fila: diz o que a pessoa pôs nela. marcasOriginal, junto com original.
+export const T = { marcas: [], marcasOriginal: null, fila: [], indice: -1, original: null, aleatorio: false, repetir: 'nao', volume: 0.7, mudo: false, pos: 0 };
 X.ligarSom(som, () => !som.paused && !som.ended);
+let ultimaMarca = 0;
+const porFila = (l) => { const { ids, marcas } = separar(l); T.fila = ids; T.marcas = marcas; };
 let carregada = null, falhasSeguidas = 0, contou = null, esperando = null, ultimoEnvio = 0;
 
 export const atual = () => musica(T.fila[T.indice]);
@@ -49,12 +53,13 @@ export async function tocar() {
 export function pausar() { som.pause(); }
 export const alternar = () => (tocando() ? pausar() : tocar());
 
-export function tocarLista(ids, inicio = 0) {
+// depois: pares [música, marca] que continuam na fila depois da lista.
+export function tocarLista(ids, inicio = 0, depois = []) {
   const lista = ids.filter((id) => musica(id));
   if (!lista.length) return;
   const id = ids[inicio] ?? lista[0];
-  T.original = null;
-  T.fila = lista;
+  T.original = T.marcasOriginal = null;
+  porFila([...pares(lista), ...depois]);
   T.indice = Math.max(0, lista.indexOf(id));
   if (T.aleatorio) misturar();
   soltar();
@@ -108,8 +113,9 @@ export function mover(s) {
 
 function misturar() {
   T.original = [...T.fila];
-  const a = T.fila[T.indice];
-  T.fila = [a, ...embaralhar(T.fila.filter((_, i) => i !== T.indice))];
+  T.marcasOriginal = [...T.marcas];
+  const l = pares(T.fila, T.marcas), a = l[T.indice];
+  porFila([a, ...embaralhar(l.filter((_, i) => i !== T.indice))]);
   T.indice = 0;
 }
 export function aleatorio(v = !T.aleatorio) {
@@ -117,12 +123,13 @@ export function aleatorio(v = !T.aleatorio) {
   T.aleatorio = v;
   if (v && T.fila.length) misturar();
   else if (T.original) {
-    const a = T.fila[T.indice];
+    const a = T.fila[T.indice], ma = T.marcas[T.indice], tem = new Set(T.fila), eram = new Set(T.original);
     // Volta à ordem original sem perder o que entrou depois na fila.
-    const novas = T.fila.filter((id) => !T.original.includes(id));
-    T.fila = [...T.original.filter((id) => T.fila.includes(id)), ...novas];
-    T.indice = Math.max(0, T.fila.indexOf(a));
-    T.original = null;
+    const novas = pares(T.fila, T.marcas).filter(([id]) => !eram.has(id));
+    porFila([...pares(T.original, T.marcasOriginal).filter(([id]) => tem.has(id)), ...novas]);
+    const certa = T.fila.findIndex((id, i) => id === a && T.marcas[i] === ma);
+    T.indice = Math.max(0, certa < 0 ? T.fila.indexOf(a) : certa);
+    T.original = T.marcasOriginal = null;
   }
   mudou();
 }
@@ -140,30 +147,60 @@ export function mudo() { T.mudo = !T.mudo; X.volumeSaida(T.mudo ? 0 : T.volume *
 
 /* fila */
 export function porNaFila(id, logo) {
-  if (!T.fila.length) { T.fila = [id]; T.indice = 0; T.pos = 0; } else if (logo) T.fila.splice(T.indice + 1, 0, id); else T.fila.push(id);
+  const m = ++ultimaMarca;
+  if (!T.fila.length) { T.fila = [id]; T.marcas = [m]; T.indice = 0; T.pos = 0; } else { const i = logo ? T.indice + 1 : T.fila.length; T.fila.splice(i, 0, id); T.marcas.splice(i, 0, m); }
   mudou();
 }
+// Um álbum inteiro no fim da fila. Devolve a marca, para poder desfazer.
+export function porVarias(ids) {
+  const m = ++ultimaMarca, vazia = !T.fila.length;
+  T.fila.push(...ids);
+  T.marcas.push(...ids.map(() => m));
+  if (T.original) { T.original.push(...ids); T.marcasOriginal.push(...ids.map(() => m)); }
+  if (vazia) { T.indice = 0; T.pos = 0; }
+  mudou();
+  return m;
+}
+export function desfazerVarias(m) {
+  const r = tirarMarca(T, m, !tocando() && posicao() === 0);
+  if (T.original) { const l = pares(T.original, T.marcasOriginal).filter(([id, x]) => x !== m || id === r.fila[r.indice]); T.original = l.map(([id]) => id); T.marcasOriginal = l.map(([, x]) => x); }
+  Object.assign(T, { fila: r.fila, marcas: r.marcas, indice: r.indice });
+  if (r.trocou) { soltar(); T.pos = 0; }
+  if (!T.fila.length) T.original = T.marcasOriginal = null;
+  mudou();
+}
+// Toca o álbum desde a primeira. O que a pessoa tinha posto na fila continua depois dele.
+export function tocarAlbum(ids) {
+  const depois = minhas(T.fila, T.marcas, T.indice);
+  T.aleatorio = false;
+  return tocarLista(ids, 0, depois);
+}
+export const naVez = (ids) => albumNaVez(T.fila, T.indice, ids);
 export function tirarDaFila(i) {
   if (i === T.indice) return;
   T.fila.splice(i, 1);
+  T.marcas.splice(i, 1);
   if (i < T.indice) T.indice--;
   mudou();
 }
 export function moverNaFila(i, d) {
   const j = i + d;
   if (i <= T.indice || j <= T.indice || j >= T.fila.length) return;
-  [T.fila[i], T.fila[j]] = [T.fila[j], T.fila[i]];
+  for (const l of [T.fila, T.marcas]) [l[i], l[j]] = [l[j], l[i]];
   mudou();
 }
-export function limparFila() { T.fila = T.fila.slice(0, T.indice + 1); mudou(); }
+export function limparFila() { T.fila = T.fila.slice(0, T.indice + 1); T.marcas = T.marcas.slice(0, T.indice + 1); mudou(); }
 
 export function restaurar(s) {
   soltar();
-  Object.assign(T, { fila: [], indice: -1, original: null, pos: 0 });
+  Object.assign(T, { fila: [], marcas: [], indice: -1, original: null, marcasOriginal: null, pos: 0 });
   if (s?.fila?.length) {
     const alvo = s.fila[s.indice];
-    T.fila = s.fila.filter((id) => musica(id));
-    T.original = Array.isArray(s.original) ? s.original : null;
+    const marcasDe = (l, ids) => (Array.isArray(l) && l.length === ids.length ? l.map((x) => (Number.isInteger(x) && x > 0 ? x : 0)) : ids.map(() => 0));
+    porFila(pares(s.fila, marcasDe(s.marcas, s.fila)).filter(([id]) => musica(id)));
+    T.original = Array.isArray(s.original) ? [...s.original] : null;
+    T.marcasOriginal = T.original && marcasDe(s.marcasOriginal, T.original);
+    for (const x of T.marcas) ultimaMarca = Math.max(ultimaMarca, x);
     T.aleatorio = Boolean(s.aleatorio);
     T.repetir = ['nao', 'todas', 'uma'].includes(s.repetir) ? s.repetir : 'nao';
     T.indice = T.fila.length ? Math.max(0, T.fila.indexOf(alvo)) : -1;
@@ -177,7 +214,7 @@ export function conferir() {
   if (T.fila.some((id) => !musica(id))) {
     const antes = T.fila.slice(0, T.indice).filter((id) => musica(id)).length;
     const existe = Boolean(musica(a));
-    T.fila = T.fila.filter((id) => musica(id));
+    porFila(pares(T.fila, T.marcas).filter(([id]) => musica(id)));
     T.indice = T.fila.length ? Math.min(antes, T.fila.length - 1) : -1;
     if (!existe) { soltar(); T.pos = 0; }
   }
@@ -195,7 +232,7 @@ function guardar() {
   ultimoEnvio = Date.now();
   // Com música de fora na fila, a sessão guardada continua sendo a da biblioteca.
   if (T.fila.some((id) => E.deFora[id])) return;
-  medusa.sessao({ fila: [...T.fila], indice: T.indice, pos: posicao(), aleatorio: T.aleatorio, repetir: T.repetir, original: T.original ? [...T.original] : null });
+  medusa.sessao({ fila: [...T.fila], indice: T.indice, pos: posicao(), aleatorio: T.aleatorio, repetir: T.repetir, original: T.original ? [...T.original] : null, marcas: [...T.marcas], marcasOriginal: T.marcasOriginal ? [...T.marcasOriginal] : null });
 }
 function estadoSistema() {
   const m = atual();

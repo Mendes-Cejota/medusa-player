@@ -23,7 +23,7 @@ contextBridge.exposeInMainWorld('medusa', {
   biblioteca: {
     escolher: pedir('bib:escolher'), usar: pedir('bib:usar'), usarDisco: pedir('bib:usar-disco'), exemplo: pedir('bib:exemplo'), importar: pedir('bib:importar'),
     criar: pedir('bib:criar'), juntar: pedir('bib:juntar'), tirar: pedir('bib:tirar'), renomear: pedir('bib:renomear'), apagar: pedir('bib:apagar'),
-    favoritar: pedir('bib:favoritar'), tocou: pedir('bib:tocou'), remover: pedir('bib:remover'), mostrar: pedir('bib:mostrar'), organizar: pedir('bib:organizar')
+    favoritar: pedir('bib:favoritar'), tocou: pedir('bib:tocou'), remover: pedir('bib:remover'), mostrar: pedir('bib:mostrar'), organizar: pedir('bib:organizar'), numerar: pedir('bib:numerar')
   },
   discos: { listar: pedir('discos:listar'), montar: pedir('discos:montar') },
   baixar: { info: pedir('baixar:info'), comecar: pedir('baixar:comecar'), cancelar: pedir('baixar:cancelar'), descartar: pedir('baixar:descartar'), modulo: pedir('baixar:modulo'), atualizar: pedir('baixar:atualizar') },

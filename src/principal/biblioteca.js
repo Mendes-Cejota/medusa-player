@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
+import { precisaNumerar } from '../interface/js/fila-tocador.js';
 import { parseFile } from 'music-metadata';
 import { limparNome, chave, nomeLivre } from './nomes.js';
 import { gravarSeguro, existe, moverSemSobrescrever } from './arquivos.js';
@@ -25,6 +26,9 @@ export function videoDasEtiquetas(r) {
   const s = l.join(' '), sc = /https:\/\/soundcloud\.com\/([\w-]+\/[\w-]+)/.exec(s);
   return /youtu\.be\/([\w-]{11})/.exec(s)?.[1] ?? (sc ? `sc:${sc[1].toLowerCase()}` : null);
 }
+
+// Número da faixa e do disco. O music-metadata mudou o nome destes campos: aceita os dois jeitos.
+const numeros = (c) => ({ faixa: Number(c.trackNumber ?? c.track?.no) || 0, disco: Number(c.discNumber ?? c.disk?.no) || 0 });
 
 export function indiceValido(d) {
   return d && typeof d === 'object' && d.musicas && d.albuns && d.playlists && Array.isArray(d.favoritos) && Array.isArray(d.historico);
@@ -278,9 +282,35 @@ export class Biblioteca extends EventEmitter {
     const a = this.acharAlbum(nome) ?? await this._nova('albuns', nome, { artista: m.artista || '' });
     if (!a.musicas.includes(m.id)) a.musicas.push(m.id);
     // Com o número de cada faixa, o álbum fica na ordem certa mesmo que elas cheguem fora dela.
-    if (m.faixa && a.musicas.every((id) => this.dados.musicas[id]?.faixa)) a.musicas.sort((x, y) => this.dados.musicas[x].faixa - this.dados.musicas[y].faixa);
+    if (m.faixa && a.musicas.every((id) => this.dados.musicas[id]?.faixa)) this._ordenar(a);
     this._artistaDoAlbum(a);
     return a;
+  }
+
+  // Pela ordem dos discos e, dentro de cada um, das faixas. Sem número de disco, vale o primeiro.
+  _ordenar(a) {
+    const k = (id) => { const m = this.dados.musicas[id]; return [m?.disco || 1, m?.faixa || 999]; };
+    a.musicas.sort((x, y) => { const [d, f] = k(x), [e, g] = k(y); return d - e || f - g; });
+  }
+
+  // Álbum guardado antes de o app anotar a faixa e o disco: lê os números nas etiquetas, uma vez só. Um álbum que a pessoa montou com músicas de outros não é mexido.
+  numerarDiscos(idAlbum) {
+    return this._emFila(async () => {
+      const a = this.dados.albuns[idAlbum];
+      if (!a) throw erro('nao-existe');
+      const ms = a.musicas.map((id) => this.dados.musicas[id]).filter(Boolean);
+      if (!precisaNumerar(a, ms)) return a.musicas;
+      await this.exigirDisco();
+      for (const m of ms) {
+        if (m.disco !== undefined || m.ausente) continue;
+        try { const n = numeros((await parseFile(this.abs(m.caminho), { skipCovers: true })).common); m.disco = n.disco; m.faixa ||= n.faixa; } catch { /* arquivo ilegível: fica para a próxima */ }
+      }
+      const antes = a.musicas.join();
+      if (ms.every((m) => m.faixa || m.ausente)) this._ordenar(a);
+      if (a.musicas.join() !== antes) await this._sincronizar(a);
+      await this._salvar();
+      return a.musicas;
+    });
   }
 
   // Tira da pasta Geral (ou de outro gênero) e põe no lugar certo. O arquivo é movido, nunca copiado; id, letra e playlists seguem com ele.
@@ -419,7 +449,7 @@ export class Biblioteca extends EventEmitter {
     return {
       caminho: rel, titulo: c.title?.trim() || (partes.length > 1 ? partes.slice(1).join(' - ') : partes[0]).trim() || base,
       artista: (c.artist || (partes.length > 1 ? partes[0] : '')).trim(), album: (c.album || '').trim(), artistaAlbum: (c.albumartist || '').trim(),
-      genero: (naPasta || c.genre?.[0] || '').trim(), duracao: f.duration || 0, faixa: c.track?.no || 0, ano: c.year ? String(c.year) : '',
+      genero: (naPasta || c.genre?.[0] || '').trim(), duracao: f.duration || 0, ...numeros(c), ano: c.year ? String(c.year) : '',
       capa: Boolean(c.picture?.length), videoId, legivel,
       tamanho: st.size, mtime: Math.round(st.mtimeMs)
     };
@@ -482,7 +512,7 @@ export class Biblioteca extends EventEmitter {
       }
       for (const e of mexidos) {
         if (e.pasta.startsWith('Albuns/')) {
-          e.musicas.sort((x, y) => (this.dados.musicas[x]?.faixa || 999) - (this.dados.musicas[y]?.faixa || 999));
+          this._ordenar(e);
           this._artistaDoAlbum(e);
         }
         await this._sincronizar(e);

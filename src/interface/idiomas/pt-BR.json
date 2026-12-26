@@ -97,7 +97,15 @@
   "emLista": "Em lista",
   "voltar": "Voltar",
   "tocarAlbum": "Tocar álbum",
-  "sem": "Sem álbum"
+  "sem": "Sem álbum",
+  "porNaFila": "Adicionar {nome} à fila",
+  "tocar": "Tocar {nome}",
+  "pausar": "Pausar {nome}",
+  "naFila": "{nome} foi para o fim da fila.",
+  "desfazer": "Desfazer",
+  "puladas_um": "{n} música indisponível foi pulada.",
+  "puladas_outros": "{n} músicas indisponíveis foram puladas.",
+  "semArquivos": "Os arquivos deste álbum não estão mais na pasta das músicas."
  },
  "playlists": {
   "titulo": "Playlists",
@@ -508,6 +516,14 @@
   },
   "lista": [
    [
+    "Como coloco a Medusa dançando no fundo?",
+    "Abra Temas, Animações, e escolha a dança."
+   ],
+   [
+    "Como deixo uma Medusa só e escolho o lugar dela?",
+    "Em Temas, Animações, escolha Única. Para mudar de lugar, segure Ctrl e arraste a Medusa. Com Ctrl, a roda do mouse muda o tamanho."
+   ],
+   [
     "Como mudo a bolinha de lugar?",
     "Segure Ctrl, arraste e solte na esquerda, na direita ou no topo."
    ],
@@ -594,7 +610,9 @@
   "gifs": "GIFs do fundo",
   "doAutor": "dos seus autores originais",
   "licenca": "O código do Medusa Player é livre, na licença GPL 3.0. A Medusa, o nome, o ícone e as animações são de Mendes_Cejota.",
-  "musicbrainz": "MusicBrainz: gênero dos artistas, serviço livre e gratuito."
+  "musicbrainz": "MusicBrainz: gênero dos artistas, serviço livre e gratuito.",
+  "medusa": "Animações da Medusa",
+  "desenhos": "desenhos de Mendes_Cejota"
  },
  "ouvinte": {
   "titulo": "Quem ouve a música",
@@ -622,8 +640,8 @@
  },
  "fundo": {
   "titulo": "Animação do fundo",
-  "texto": "Escolha as flores ou um dos GIFs em Temas.",
-  "textoSem": "Escolha as flores em Temas ou use um GIF seu.",
+  "texto": "Escolha em Temas: flores, uma dança da Medusa ou um GIF.",
+  "textoSem": "Escolha em Temas: flores, uma dança da Medusa ou um GIF seu.",
   "abrir": "Abrir Temas",
   "meu": "Usar um GIF meu",
   "meuGif": "Meu GIF",
@@ -641,7 +659,13 @@
   "tirarTexto": "O fundo dela é quase todo desta cor. Posso deixar só o desenho.",
   "tirarSim": "Tirar o fundo",
   "tirarNao": "Deixar como está",
-  "flores": "Flores"
+  "flores": "Flores",
+  "unica": "Única",
+  "medusa-hakari": "Medusa Hakari",
+  "medusa-halloween": "Medusa Halloween",
+  "medusa-coracao": "Medusa Coração",
+  "medusa-gravata-preta": "Medusa Gravata Preta",
+  "medusa-todas": "Todas juntas"
  },
  "bandeja": {
   "titulo": "Ícone na bandeja",
@@ -1367,5 +1391,19 @@
   "suaVez": "Na fila, começa depois da outra",
   "lendoNomes_um": "Lendo os nomes, falta {n}. Já dá para baixar.",
   "lendoNomes_outros": "Lendo os nomes, faltam {n}. Já dá para baixar."
+ },
+ "unica": {
+  "onde": "Onde você quer que ela dance?",
+  "como": "Clique em um lugar ou arraste a boneca.",
+  "pronto": "Pronto",
+  "mudar": "Mudar de lugar",
+  "dica": "Para mudar de lugar, segure Ctrl e arraste a Medusa.",
+  "escondida": "Aqui ela fica toda escondida nesta tela. Escolha outro lugar.",
+  "cimaEsq": "Em cima à esquerda",
+  "cimaMeio": "Em cima no meio",
+  "cimaDir": "Em cima à direita",
+  "baixoEsq": "Embaixo à esquerda",
+  "baixoMeio": "Embaixo no meio",
+  "baixoDir": "Embaixo à direita"
  }
 }

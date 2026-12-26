@@ -97,7 +97,15 @@
   "emLista": "En lista",
   "voltar": "Volver",
   "tocarAlbum": "Reproducir álbum",
-  "sem": "Sin álbum"
+  "sem": "Sin álbum",
+  "porNaFila": "Añadir {nome} a la cola",
+  "tocar": "Reproducir {nome}",
+  "pausar": "Pausar {nome}",
+  "naFila": "{nome} pasó al final de la cola.",
+  "desfazer": "Deshacer",
+  "puladas_um": "Se saltó {n} canción no disponible.",
+  "puladas_outros": "Se saltaron {n} canciones no disponibles.",
+  "semArquivos": "Los archivos de este álbum ya no están en la carpeta de música."
  },
  "playlists": {
   "titulo": "Playlists",
@@ -508,6 +516,14 @@
   },
   "lista": [
    [
+    "¿Cómo pongo a Medusa bailando en el fondo?",
+    "Abre Temas, Animaciones, y elige el baile."
+   ],
+   [
+    "¿Cómo dejo una sola Medusa y elijo su lugar?",
+    "En Temas, Animaciones, elige Una sola. Para moverla, mantén Ctrl y arrastra a Medusa. Con Ctrl, la rueda del ratón cambia el tamaño."
+   ],
+   [
     "¿Cómo cambio la burbuja de lugar?",
     "Mantén Ctrl, arrástrala y suéltala a la izquierda, a la derecha o arriba."
    ],
@@ -594,7 +610,9 @@
   "gifs": "GIF del fondo",
   "doAutor": "de sus autores originales",
   "licenca": "El código de Medusa Player es libre, con licencia GPL 3.0. Medusa, el nombre, el ícono y las animaciones son de Mendes_Cejota.",
-  "musicbrainz": "MusicBrainz: género de los artistas, servicio libre y gratuito."
+  "musicbrainz": "MusicBrainz: género de los artistas, servicio libre y gratuito.",
+  "medusa": "Animaciones de Medusa",
+  "desenhos": "dibujos de Mendes_Cejota"
  },
  "ouvinte": {
   "titulo": "Quién escucha la música",
@@ -622,17 +640,17 @@
  },
  "fundo": {
   "titulo": "Animación del fondo",
-  "texto": "Elige las flores o uno de los GIF en Temas.",
-  "textoSem": "Elige las flores en Temas o usa un GIF tuyo.",
+  "texto": "Elige en Temas: flores, un baile de Medusa o un GIF.",
+  "textoSem": "Elige en Temas: flores, un baile de Medusa o un GIF tuyo.",
   "abrir": "Abrir Temas",
   "meu": "Usar un GIF mío",
   "meuGif": "Mi GIF",
   "parado": "Quieto",
   "quantos": "Cuántos personajes en el fondo",
   "quantosTexto": "Menos personajes usan menos procesador.",
-  "poucas": "Pocos",
+  "poucas": "Pocas",
   "medio": "Medio",
-  "muitas": "Muchos",
+  "muitas": "Muchas",
   "pausar": "Cuando la música se pause",
   "pausarTexto": "Qué pasa con las animaciones.",
   "tudo": "Parar todo",
@@ -641,7 +659,13 @@
   "tirarTexto": "Su fondo es casi todo de este color. Puedo dejar solo el dibujo.",
   "tirarSim": "Quitar el fondo",
   "tirarNao": "Dejarla como está",
-  "flores": "Flores"
+  "flores": "Flores",
+  "unica": "Una sola",
+  "medusa-hakari": "Medusa Hakari",
+  "medusa-halloween": "Medusa Halloween",
+  "medusa-coracao": "Medusa Corazón",
+  "medusa-gravata-preta": "Medusa Corbata Negra",
+  "medusa-todas": "Todas juntas"
  },
  "bandeja": {
   "titulo": "Icono en la bandeja",
@@ -1367,5 +1391,19 @@
   "suaVez": "En la fila, empieza después de la otra",
   "lendoNomes_um": "Leyendo los nombres, falta {n}. Ya puedes descargar.",
   "lendoNomes_outros": "Leyendo los nombres, faltan {n}. Ya puedes descargar."
+ },
+ "unica": {
+  "onde": "¿Dónde quieres que baile?",
+  "como": "Haz clic en un lugar o arrastra la muñeca.",
+  "pronto": "Listo",
+  "mudar": "Cambiar de lugar",
+  "dica": "Para moverla, mantén Ctrl y arrastra a Medusa.",
+  "escondida": "Ahí queda toda escondida en esta pantalla. Elige otro lugar.",
+  "cimaEsq": "Arriba a la izquierda",
+  "cimaMeio": "Arriba en el medio",
+  "cimaDir": "Arriba a la derecha",
+  "baixoEsq": "Abajo a la izquierda",
+  "baixoMeio": "Abajo en el medio",
+  "baixoDir": "Abajo a la derecha"
  }
 }

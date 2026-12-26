@@ -97,7 +97,15 @@
   "emLista": "As a list",
   "voltar": "Back",
   "tocarAlbum": "Play album",
-  "sem": "No album"
+  "sem": "No album",
+  "porNaFila": "Add {nome} to the queue",
+  "tocar": "Play {nome}",
+  "pausar": "Pause {nome}",
+  "naFila": "{nome} was added to the end of the queue.",
+  "desfazer": "Undo",
+  "puladas_um": "{n} unavailable song was skipped.",
+  "puladas_outros": "{n} unavailable songs were skipped.",
+  "semArquivos": "This album's files are no longer in the music folder."
  },
  "playlists": {
   "titulo": "Playlists",
@@ -508,6 +516,14 @@
   },
   "lista": [
    [
+    "How do I get Medusa dancing in the background?",
+    "Open Themes, Animations, and pick the dance."
+   ],
+   [
+    "How do I keep just one Medusa and choose her spot?",
+    "In Themes, Animations, pick Just one. To move her, hold Ctrl and drag Medusa. With Ctrl, the mouse wheel changes her size."
+   ],
+   [
     "How do I move the bubble?",
     "Hold Ctrl, drag it and drop it on the left, on the right or at the top."
    ],
@@ -594,7 +610,9 @@
   "gifs": "Background GIFs",
   "doAutor": "from their original authors",
   "licenca": "The Medusa Player code is free software under the GPL 3.0 license. Medusa, the name, the icon and the animations belong to Mendes_Cejota.",
-  "musicbrainz": "MusicBrainz: artist genres, a free and open service."
+  "musicbrainz": "MusicBrainz: artist genres, a free and open service.",
+  "medusa": "Medusa animations",
+  "desenhos": "drawings by Mendes_Cejota"
  },
  "ouvinte": {
   "titulo": "Who listens to the music",
@@ -622,8 +640,8 @@
  },
  "fundo": {
   "titulo": "Background animation",
-  "texto": "Pick the flowers or one of the GIFs in Themes.",
-  "textoSem": "Pick the flowers in Themes or use a GIF of your own.",
+  "texto": "Pick in Themes: flowers, a Medusa dance or a GIF.",
+  "textoSem": "Pick in Themes: flowers, a Medusa dance or a GIF of your own.",
   "abrir": "Open Themes",
   "meu": "Use my own GIF",
   "meuGif": "My GIF",
@@ -641,7 +659,13 @@
   "tirarTexto": "Its background is almost all this color. I can keep just the drawing.",
   "tirarSim": "Remove background",
   "tirarNao": "Leave it as is",
-  "flores": "Flowers"
+  "flores": "Flowers",
+  "unica": "Just one",
+  "medusa-hakari": "Medusa Hakari",
+  "medusa-halloween": "Medusa Halloween",
+  "medusa-coracao": "Medusa Heart",
+  "medusa-gravata-preta": "Medusa Black Tie",
+  "medusa-todas": "All together"
  },
  "bandeja": {
   "titulo": "Tray icon",
@@ -1367,5 +1391,19 @@
   "suaVez": "Waiting, starts after the other one",
   "lendoNomes_um": "Reading the names, {n} left. You can already download.",
   "lendoNomes_outros": "Reading the names, {n} left. You can already download."
+ },
+ "unica": {
+  "onde": "Where should she dance?",
+  "como": "Click a spot or drag her.",
+  "pronto": "Done",
+  "mudar": "Move",
+  "dica": "To move her, hold Ctrl and drag Medusa.",
+  "escondida": "She is fully hidden there on this screen. Pick another spot.",
+  "cimaEsq": "Top left",
+  "cimaMeio": "Top middle",
+  "cimaDir": "Top right",
+  "baixoEsq": "Bottom left",
+  "baixoMeio": "Bottom middle",
+  "baixoDir": "Bottom right"
  }
 }

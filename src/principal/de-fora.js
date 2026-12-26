@@ -50,7 +50,7 @@ export class DeFora {
     return {
       id: `fora-${crypto.randomBytes(6).toString('hex')}`, deFora: true, arquivo, nome, tamanho: st.size, mtime: Math.round(st.mtimeMs),
       titulo: c.title?.trim() || (partes.length > 1 ? partes.slice(1).join(' - ') : partes[0]).trim() || base, artista: (c.artist || (partes.length > 1 ? partes[0] : '')).trim(),
-      album: (c.album || '').trim(), genero: (c.genre?.[0] || '').trim(), duracao: f.duration || 0, faixa: c.track?.no || 0, ano: c.year ? String(c.year) : '', capa: Boolean(c.picture?.length), videoId
+      album: (c.album || '').trim(), genero: (c.genre?.[0] || '').trim(), duracao: f.duration || 0, faixa: Number(c.trackNumber ?? c.track?.no) || 0, ano: c.year ? String(c.year) : '', capa: Boolean(c.picture?.length), videoId
     };
   }
 

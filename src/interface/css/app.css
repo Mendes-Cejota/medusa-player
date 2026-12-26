@@ -827,3 +827,59 @@ span.mini-capa{display:grid;place-items:center;color:var(--tx2)}
 @media (max-width:1180px){.lista-caixa{grid-template-columns:300px minmax(0,1fr);gap:22px;padding:22px 20px}.mosaico{width:84px;height:84px}.mosaico .mini-capa{width:42px;height:42px}.mosaico.uma .mini-capa{width:84px;height:84px}.lista-cabeca h2{font-size:21px}}
 @media (max-width:900px){.lista-caixa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 460px;flex:none}.lista-lado{overflow:visible}}
 .generos-rol button:focus-visible{outline-offset:-3px}
+
+/* ---------- 1.1.4: danças da Medusa ---------- */
+#danca.unica{inset:auto;width:auto;height:auto}
+.anims .mini-danca{width:112px;height:112px;margin:-24px -30px}
+.anims{align-items:start}
+.quantas button{padding:0 6px}
+.painel.temas{scrollbar-gutter:stable;padding-right:11px}
+.temas .quantas+.pilula{width:100%;margin-top:9px}
+.movendo-unica #danca{z-index:44}
+#alca-unica{display:none;position:fixed;z-index:45;border-radius:22px;outline:3px dashed var(--ac);outline-offset:4px;box-shadow:0 0 0 9px color-mix(in srgb,var(--fd) 45%,transparent);cursor:grab;touch-action:none;-webkit-app-region:no-drag}
+.movendo-unica #alca-unica{display:block}
+.levando-unica #alca-unica{cursor:grabbing;outline-style:solid}
+/* A pergunta do lugar: o véu e os lugares ficam atrás da boneca, e o cartão na frente dela. */
+.unica-escolha{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:color-mix(in srgb,var(--fd) 55%,transparent);color:var(--tx);-webkit-app-region:no-drag;touch-action:none}
+.unica-escolha::backdrop{display:none}
+.escolhendo-unica #danca{z-index:81}
+.escolhendo-unica #corpo{z-index:0}
+.unica-grade{position:fixed;z-index:80;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:12px}
+.unica-lugar{border-radius:26px;border:2.5px dashed color-mix(in srgb,var(--tx) 45%,transparent);background:color-mix(in srgb,var(--br) 30%,transparent)}
+.unica-lugar:hover,.unica-lugar[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 16%,transparent)}
+.unica-lugar[aria-pressed=true]{border-style:solid}
+.unica-pergunta{position:fixed;z-index:82;transform:translate(-50%,-50%);width:max-content;max-width:calc(100vw - 40px);padding:16px 26px 18px;border-radius:26px;border:1px solid var(--bd);background:color-mix(in srgb,var(--br) 94%,var(--tx));box-shadow:var(--sombra);text-align:center}
+.unica-pergunta h2{font-size:21px;font-weight:600}
+.unica-pergunta p{margin-top:4px;color:var(--tx2)}
+.unica-pergunta .unica-aviso{max-width:380px;margin-inline:auto;color:var(--tx);font-weight:600}
+.unica-aviso:empty{display:none}
+.unica-pergunta .linha{justify-content:center;margin-top:12px}
+
+/* ---------- 1.1.4: botões do álbum ---------- */
+.com-acoes{cursor:pointer}
+.com-acoes .abre{display:block;border-radius:16px}
+.pe-album{display:flex;align-items:center;gap:10px;height:70px;margin-top:10px}
+.pe-album>div{flex:1;min-width:0}
+.com-acoes .nome{margin-top:0;font-size:21px;line-height:1.2}
+.com-acoes .sub{margin:3px 0 0}
+.acao{display:grid;place-items:center;flex-shrink:0;width:52px;height:52px;border-radius:50%}
+.acao[hidden]{display:none}
+.acao.fila{border:1px solid var(--bd);background:var(--hv)}
+.acao.fila:hover{background:var(--tr)}
+.acao.toca{background:var(--ac);color:var(--at)}
+.acao.toca:hover{filter:brightness(1.07)}
+.acao[aria-disabled]{opacity:.42;cursor:default}
+.cartao-album{position:relative;min-width:0;display:grid}
+.botoes-album{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .15s}
+.botoes-album .acao{width:42px;height:42px;backdrop-filter:blur(18px)}
+.cartao-album:is(:hover,:focus-within) .botoes-album{opacity:1;pointer-events:auto}
+.cartao-album:is(:hover,:focus-within) .cartao-lista{padding-right:116px}
+#aviso-fila{position:fixed;z-index:35;transform:translateX(-50%);display:none;align-items:center;gap:14px;width:max-content;min-height:52px;padding:6px 6px 6px 22px;border-radius:26px;border:1px solid var(--bd);background:color-mix(in srgb,var(--br) 92%,var(--tx));box-shadow:0 18px 50px rgba(10,6,14,.35);line-height:1.3}
+#aviso-fila.ver{display:flex}
+#aviso-fila.so-texto{padding-right:22px}
+#aviso-fila span{display:flex;align-items:baseline;min-width:0;white-space:pre}
+#aviso-fila b{overflow:hidden;text-overflow:ellipsis}
+#aviso-fila small{margin-left:8px;font-size:inherit;color:var(--tx2)}
+#aviso-fila small:empty{display:none}
+#aviso-fila button{flex-shrink:0;height:40px;padding:0 16px;border-radius:20px;background:var(--hv);font-weight:600}
+#aviso-fila button:hover{background:var(--tr)}

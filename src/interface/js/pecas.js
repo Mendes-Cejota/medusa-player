@@ -249,7 +249,8 @@ export function listaMusicas(ids, ctx = {}) {
 
 /* ---------- carrossel ---------- */
 const X = [0, 250, 404, 480], ESC = [1, 0.8, 0.64, 0.5];
-export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbrir, aoMudar, vazio }) {
+// acoes: função que devolve os botões [da esquerda, da direita] de um item. Só o da frente mostra.
+export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbrir, aoMudar, vazio, acoes }) {
   let n = Math.max(0, Math.min(itens.length - 1, inicio));
   const nos = new Map();
   const palco = h('div', { class: 'palco' });
@@ -262,6 +263,14 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
       const a = itens[i], o = i - n, k = Math.min(Math.abs(o), 3), sg = Math.sign(o);
       ver.add(a.id);
       let b = nos.get(a.id);
+      if (!b && acoes) {
+        const nome = h('span', { class: 'nome', title: a.nome }, a.nome), [esq, dir] = acoes(a);
+        b = h('div', { class: 'capa-album com-acoes', onclick: (e) => { if (e.target.closest('.acao')) return; const j = itens.indexOf(a); if (j === n) aoAbrir(a); else ir(j); } },
+          h('button', { type: 'button', class: 'abre', 'aria-label': [a.nome, a.sub].filter(Boolean).join(', ') }, capa(a.capa, 'grande')),
+          h('div', { class: 'pe-album' }, esq, h('div', {}, nome, h('span', { class: 'sub', title: a.sub || null }, a.sub || '\u00a0')), dir));
+        nos.set(a.id, b);
+        palco.append(b);
+      }
       if (!b) {
         b = h('button', { type: 'button', class: 'capa-album', 'aria-label': [a.nome, a.sub].filter(Boolean).join(', '), onclick: () => { const j = itens.indexOf(a); if (j === n) aoAbrir(a); else ir(j); } }, capa(a.capa, 'grande'), h('span', { class: 'nome' }, a.nome), h('span', { class: 'sub' }, a.sub || '\u00a0'));
         nos.set(a.id, b);
@@ -271,9 +280,11 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
       b.style.zIndex = 10 - k;
       b.classList.toggle('longe', k > 2);
       b.classList.toggle('sem-nome', k > 1);
-      b.tabIndex = o === 0 ? 0 : -1;
-      b.setAttribute('data-foco', o === 0 ? 'centro' : '');
-      b.setAttribute('aria-current', String(o === 0));
+      const f = b.querySelector('.abre') ?? b;
+      f.tabIndex = o === 0 ? 0 : -1;
+      f.setAttribute('data-foco', o === 0 ? 'centro' : '');
+      f.setAttribute('aria-current', String(o === 0));
+      b.querySelectorAll('.acao').forEach((x) => { x.hidden = o !== 0; });
     }
     for (const [id, b] of nos) if (!ver.has(id)) { b.remove(); nos.delete(id); }
     ant.disabled = n <= 0;
@@ -282,11 +293,12 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
   const ir = (i) => {
     i = Math.max(0, Math.min(itens.length - 1, i));
     if (i === n) return;
-    const focado = palco.contains(document.activeElement);
+    // Quem andava com o foco em um dos botões continua no mesmo botão, no álbum seguinte.
+    const a = document.activeElement, focado = palco.contains(a), qual = ['fila', 'toca'].find((x) => a?.classList.contains(x));
     n = i;
     desenhar();
     aoMudar?.(itens[n], n);
-    if (focado) nos.get(itens[n].id).focus({ focusVisible: true });
+    if (focado) { const b = nos.get(itens[n].id); (b.querySelector(qual ? `.acao.${qual}` : '.abre') ?? b).focus({ focusVisible: true }); }
   };
   const ant = botao('seta-grande esq', anterior, icone('esquerda', 24, { traco: 2.4 }), () => ir(n - 1));
   const pro = botao('seta-grande dir', proximo, icone('direita', 24, { traco: 2.4 }), () => ir(n + 1));

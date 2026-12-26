@@ -5,7 +5,8 @@ import * as P from './tocador.js';
 import { pilula, ficha, pedir, recado, dialogo, confirmar } from './pecas.js';
 import { pedir as pedirRitmo, estaMedindo } from './ritmo.js';
 import { corDoFundo } from './fundo.js';
-import { flores } from './flores.js';
+import { flores, temGif } from './flores.js';
+import { escolhasDeQuantas, mudarDeLugar } from './unica.js';
 import { nomeDoMonitor } from './lugares.js';
 import { garantirEscuta, parteDoModelo } from './tela-musica.js';
 
@@ -31,7 +32,7 @@ async function creditos() {
   const l = await pedir(M.creditos());
   if (!l) return;
   const linha = ([nome, dir]) => h('div', {}, h('dt', {}, nome), h('dd', {}, dir));
-  const animacoes = [[t('ouvinte.miku'), t('sobre.deMendes')], [t('ouvinte.garoto'), t('sobre.deMendes')], ...(E.personagens.gifs.length ? [[t('sobre.gifs'), t('sobre.doAutor')]] : [])];
+  const animacoes = [[t('ouvinte.miku'), t('sobre.deMendes')], [t('ouvinte.garoto'), t('sobre.deMendes')], [t('sobre.medusa'), t('sobre.desenhos')], ...(E.personagens.gifs.length ? [[t('sobre.gifs'), t('sobre.doAutor')]] : [])];
   await dialogo(t('sobre.creditos'), h('div', { class: 'coluna creditos' }, h('h3', {}, t('sobre.animacoes')), h('dl', {}, animacoes.map(linha)), h('p', { lang: 'en' }, 'This software features an adaptation of Hatsune Miku, © Crypton Future Media, Inc. 2007, licensed under a CC BY-NC: https://creativecommons.org/licenses/by-nc/3.0/'),
     h('h3', {}, t('sobre.ferramentas')), h('dl', {}, l.programas.map(linha)), h('p', {}, t('sobre.lrclib')), h('p', {}, t('sobre.musicbrainz')), h('p', {}, t('sobre.licenca'))), [{ texto: t('comum.fechar'), principal: true, valor: () => null }]);
 }
@@ -164,7 +165,7 @@ export function linhasNovas(bloco) {
     quem.length ? bloco(t('ouvinte.cabelo'), t('ouvinte.cabeloTexto'), op('cabelo', [['tema', 'ouvinte.doTema'], ['original', 'ouvinte.original']]), h('button', { type: 'button', class: 'ficha', 'aria-pressed': String(c.cabelo.startsWith('#')), 'aria-expanded': 'false', 'data-painel': 'temas', 'data-foco': 'f:cabelocor', onclick: () => avisar('painel', 'temas', 'animacoes') }, c.cabelo.startsWith('#') ? h('i', { class: 'amostra-cor', estilo: { background: c.cabelo } }) : null, t('ouvinte.escolher'))) : null,
     bloco(t('ritmo.titulo'), texto, b('ritmo.devagar', 'devagar'), b('ritmo.rapido', 'rapido'), b('ritmo.medir', 'medir')),
     bloco(t('fundo.titulo'), t(E.personagens.gifs.length ? 'fundo.texto' : 'fundo.textoSem'), pilula(t('fundo.abrir'), () => avisar('painel', 'temas', 'animacoes'), { foco: 'fundo', 'data-painel': 'temas', 'aria-expanded': 'false' }), pilula(t('fundo.meu'), escolherGif, { foco: 'gif' })),
-    bloco(t('fundo.quantos'), t('fundo.quantosTexto'), op('quantos', [['poucas', 'fundo.poucas'], ['medio', 'fundo.medio'], ['muitas', 'fundo.muitas']])),
+    temGif() ? bloco(t('fundo.quantos'), t('fundo.quantosTexto'), escolhasDeQuantas('a', 'ficha'), c.quantos === 'unica' ? pilula(t('unica.mudar'), mudarDeLugar, { icone: 'mover', foco: 'mudar-lugar-a' }) : null) : null,
     bloco(t('fundo.pausar'), t('fundo.pausarTexto'), op('aoPausar', [['tudo', 'fundo.tudo'], ['fundo', 'fundo.continuar']])),
     linhaDoMonitor(bloco),
     bloco(t('abrirCom.ajuste'), t('abrirCom.ajusteTexto'), op('aoAbrir', [[null, 'abrirCom.perguntar'], ['tocar', 'abrirCom.tocar'], ['importar', 'abrirCom.importarCurto']])),

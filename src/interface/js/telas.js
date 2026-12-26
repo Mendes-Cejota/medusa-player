@@ -2,12 +2,15 @@ import { procurarAtualizacao } from './atualizar.js';
 import { E, h, t, icone, tempo, chave, tamanho, dados, musica, pode, total, embaralhar, ordemNome, artistaDe, avisar } from './nucleo.js';
 import * as P from './tocador.js';
 import { MEDUSAS, CLASSICOS, coresDe, temClaro, aplicarTema } from './temas.js';
-import { flores, animacao } from './flores.js';
+import { flores, animacao, temGif } from './flores.js';
 import { ritmoAtual } from './ritmo.js';
 import { miniatura } from './ouvinte.js';
 import { CABELOS } from './cabelos.js';
 import { linhasNovas, desinstalar, abrirInstalador, escolherGif } from './telas-novas.js';
-import { urlGif } from './fundo.js';
+import { urlGif, miniaturaDanca } from './fundo.js';
+import { acoesAlbum } from './acoes-album.js';
+import { escolhasDeQuantas, mudarDeLugar } from './unica.js';
+import { DANCAS, TODAS } from './dancas.js';
 import { capa, capaDe, barra, botao, pilula, ficha, cartao, recado, pedir, confirmar, perguntarNome, listaMusicas, carrossel, trocarBotoes, avisoBotoes, bibliotecaVazia, menuMusica, tocarOuAbrir } from './pecas.js';
 
 const ir = (...a) => avisar('ir', ...a);
@@ -74,7 +77,9 @@ export function buscar() {
     const as = termo ? Object.values(d.albuns).filter((a) => bate(a.nome, artistaDe(a))).slice(0, 6) : [];
     const ps = termo ? Object.values(d.playlists).filter((p) => bate(p.nome)).slice(0, 6) : [];
     if (!ms.length && !as.length && !ps.length) { area.replaceChildren(h('div', { class: 'centro' }, cartao('nada', t('avisos.nada'), t('avisos.nadaTexto'), [pilula(t('avisos.baixar'), () => ir('baixar'), { cheia: true })]))); return; }
-    const grupo = (rot, l, tipo) => l.length ? h('section', {}, h('h2', {}, rot), h('div', { class: 'grade-listas' }, l.map((a) => h('button', { type: 'button', class: 'cartao-lista vidro', 'data-linha': '', onclick: () => { L[tipo] = a.id; ir(tipo === 'album' ? 'albuns' : 'playlists'); } }, capa(capaDe(a)), h('span', {}, h('b', {}, a.nome), h('small', {}, tipo === 'album' ? artistaDe(a) : t('comum.musicas', { n: a.musicas.length }))))))) : null;
+    // Álbuns em grade: os dois botões aparecem com o mouse em cima e ao chegar pelo teclado.
+    const comBotoes = (tipo, a, cartao) => (tipo === 'album' ? h('div', { class: 'cartao-album' }, cartao, h('span', { class: 'botoes-album' }, acoesAlbum(a.id, 20))) : cartao);
+    const grupo = (rot, l, tipo) => l.length ? h('section', {}, h('h2', {}, rot), h('div', { class: 'grade-listas' }, l.map((a) => comBotoes(tipo, a, h('button', { type: 'button', class: 'cartao-lista vidro', 'data-linha': '', onclick: () => { L[tipo] = a.id; ir(tipo === 'album' ? 'albuns' : 'playlists'); } }, capa(capaDe(a)), h('span', {}, h('b', {}, a.nome), h('small', {}, tipo === 'album' ? artistaDe(a) : t('comum.musicas', { n: a.musicas.length })))))))) : null;
     area.replaceChildren(...[grupo(t('albuns.titulo'), as, 'album'), grupo(t('playlists.titulo'), ps, 'playlist'), ms.length ? h('section', {}, h('h2', {}, t(termo ? 'buscar.musicas' : 'buscar.todas')), listaMusicas(ms.map((m) => m.id))) : null].filter(Boolean));
   };
   mostrar();
@@ -130,7 +135,7 @@ export function albuns() {
     let i = l.findIndex((a) => a.id === L.albumCentro);
     if (i < 0) i = l.findIndex((a) => a.musicas.includes(P.atual()?.id));
     if (i < 0) i = Math.floor((l.length - 1) / 2);
-    palco.replaceChildren(carrossel({ itens: l.map((a) => ({ id: a.id, nome: a.nome, sub: artistaDe(a), capa: capaDe(a) })), inicio: i, rotulo: t('albuns.capas'), anterior: t('albuns.anterior'), proximo: t('albuns.proximo'), vazio: t('albuns.vazio'), aoMudar: (a) => { L.albumCentro = a.id; }, aoAbrir: (a) => { L.album = a.id; L.albumCentro = a.id; ir('albuns'); } }));
+    palco.replaceChildren(carrossel({ itens: l.map((a) => ({ id: a.id, nome: a.nome, sub: artistaDe(a), capa: capaDe(a) })), inicio: i, rotulo: t('albuns.capas'), anterior: t('albuns.anterior'), proximo: t('albuns.proximo'), vazio: t('albuns.vazio'), aoMudar: (a) => { L.albumCentro = a.id; }, aoAbrir: (a) => { L.album = a.id; L.albumCentro = a.id; ir('albuns'); }, acoes: (a) => acoesAlbum(a.id) }));
   };
   const filtros = h('div', { class: 'fichas' });
   const pintar = () => filtros.replaceChildren(...[null, ...usados].map((g) => ficha(g ?? t('albuns.todos'), (L.filtro ?? null) === g, () => { L.filtro = g; L.albumCentro = null; pintar(); mostrar(); filtros.querySelector('[aria-pressed=true]')?.focus({ focusVisible: false }); })));
@@ -299,7 +304,8 @@ export function painel(qual) {
         h('div', {}, h('h3', {}, t('ouvinte.titulo')), h('div', { class: 'anims quem' }, quem.map((q) => ouve(q, t(`ouvinte.${q}`), miniatura(q, 84, agora))), ouve('ninguem', t('ouvinte.ninguem'), icone('ninguem', 30)))),
         h('div', { class: 'cabelo' }, h('h3', {}, t('ouvinte.cabelo')), h('div', { class: 'segmento largo' }, [['tema', 'ouvinte.doTema'], ['original', 'ouvinte.original']].map(([v, x]) => h('button', { type: 'button', 'aria-pressed': String(c.cabelo === v), 'data-foco': `cab:${v}`, onclick: () => cabelo(v) }, t(x)))),
           h('div', { class: 'cores' }, CABELOS.map((x, j) => h('button', { type: 'button', 'aria-label': t('temas.cores')[j], title: t('temas.cores')[j], 'aria-pressed': String(c.cabelo === x), 'data-foco': `cab:${x}`, onclick: () => cabelo(x) }, h('i', { estilo: { background: x } })))))] : null,
-      h('div', {}, h('h3', {}, t('fundo.titulo')), h('div', { class: 'anims' }, anim('parado', t('fundo.parado'), icone('parado', 30)), anim('flores', t('fundo.flores'), icone('flor', 30)), E.personagens.gifs.map((n) => anim(`gif${n}`, `GIF ${n}`, h('img', { src: `medusa://animacao/gif${n}_parado.webp`, alt: '' }))), c.gif ? anim('meu', t('fundo.meuGif'), h('img', { src: urlGif(), alt: '' })) : null)),
+      h('div', {}, h('h3', {}, t('fundo.titulo')), h('div', { class: 'anims' }, anim('parado', t('fundo.parado'), icone('parado', 30)), anim('flores', t('fundo.flores'), icone('flor', 30)), DANCAS.map((d) => anim(d, t(`fundo.${d}`), miniaturaDanca(d, agora))), anim(TODAS, t('fundo.medusa-todas'), icone('aleatorio', 28)), E.personagens.gifs.map((n) => anim(`gif${n}`, `GIF ${n}`, h('img', { src: `medusa://animacao/gif${n}_parado.webp`, alt: '' }))), c.gif ? anim('meu', t('fundo.meuGif'), h('img', { src: urlGif(), alt: '' })) : null)),
+      temGif() ? h('div', {}, h('h3', {}, t('fundo.quantos')), h('div', { class: 'segmento largo quantas' }, escolhasDeQuantas('p')), c.quantos === 'unica' ? pilula(t('unica.mudar'), mudarDeLugar, { icone: 'mover', foco: 'mudar-lugar' }) : null) : null,
       pilula(t('fundo.meu'), escolherGif, { foco: 'meugif' }));
     }
     return folha(
