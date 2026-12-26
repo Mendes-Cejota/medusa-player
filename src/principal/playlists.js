@@ -73,6 +73,7 @@ export class Playlists {
         if (p.cabeca) { a.cabeca = p.cabeca; por({ cabeca: p.cabeca }); }
         for (const k of ['itens', 'mudou']) if (p[k]) { if (k === 'itens') a.itens.push(...p[k]); this.miniaturas.lembrar(p[k]); por({ [k]: p[k].map(publico) }); }
       } });
+      a.acabou = true;
       if (a.lote) { this.seguindo.delete(a); this.fila.completou(a.lote); return; }
       if (!vale()) return;
       a.completa = true;
@@ -85,6 +86,7 @@ export class Playlists {
       por({ generosProntos: true });
       mandar();
     })().catch((e) => {
+      a.acabou = true;
       if (a.lote) { this.seguindo.delete(a); this.fila.completou(a.lote); return; }
       if (!vale() || e.codigo === 'cancelado') return;
       // Já deu para ler uma parte: ela continua valendo, com o aviso.
@@ -123,8 +125,14 @@ export class Playlists {
     }
     // Os nomes que ainda não chegaram vão direto para a fila.
     this.atual = null;
-    const lote = await this.fila.juntar({ cabeca: { ...a.cabeca, titulo: a.cabeca.titulo || 'Playlist' }, itens, modo: r.modo, genero, playlist, letras: r.letras === true });
-    if (a.completa) a.c.abort(); else { a.lote = lote; this.seguindo.add(a); this.fila.completar(lote, a.itens.filter((x) => !x.lendo)); }
+    let lote;
+    try { lote = await this.fila.juntar({ cabeca: { ...a.cabeca, titulo: a.cabeca.titulo || 'Playlist' }, itens, modo: r.modo, genero, playlist, letras: r.letras === true }); } catch (e) { this.atual ??= a; throw e; }
+    if (a.completa) a.c.abort();
+    else {
+      this.fila.completar(lote, a.itens.filter((x) => !x.lendo));
+      // A leitura pode ter acabado enquanto a fila era gravada.
+      if (a.acabou) this.fila.completou(lote); else { a.lote = lote; this.seguindo.add(a); }
+    }
     return { lote };
   }
 }

@@ -103,6 +103,17 @@ test('SoundCloud: dá para começar antes de os nomes chegarem, e eles seguem pa
   solta(); await esperar(() => seguiu.at(-1) === 'lote1');
   assert.deepEqual([seguiu[0].titulo, seguiu[0].videoId, seguiu[1].motivo], ['Maré Alta', 'sc:lia-prado/alta', 'previa']);
 });
+test('a leitura que acaba enquanto a fila é gravada também completa, e a gravação que falha não perde a escolha', async (t) => {
+  const u = 'https://soundcloud.com/lia-prado/sets/vento-leste', seguiu = [];
+  let gravar, solta, falha = true;
+  const { p, chegou, y } = await mesa(t, { [u]: { plana: amostra('nuvem'), detalhes: amostra('nuvem-detalhes') } }, { fila: { juntar: async () => { if (falha) throw new Error('disco'); await new Promise((r) => { gravar = r; }); return 'lote1'; }, completar: (id, l) => seguiu.push(l.length), completou: (id) => seguiu.push(id) } });
+  const de = y._ytdlp; y._ytdlp = async (a, o) => { if (!a.includes('--flat-playlist')) await new Promise((r) => { solta = r; }); return de(a, o); };
+  const { id } = await p.ler(u), r = { marcadas: [0, 1, 2, 3, 4, 5], modo: 'auto' }; await esperar(() => chegou.lido && solta);
+  await assert.rejects(p.comecar(id, r)); falha = false;
+  const vai = p.comecar(id, r); await esperar(() => gravar); const a = [...p.seguindo]; assert.equal(a.length, 0);
+  solta(); await new Promise((ok) => setTimeout(ok, 150)); gravar(); await vai;
+  assert.equal(seguiu.at(-1), 'lote1'); assert.ok(seguiu[0] >= 6); assert.equal(p.seguindo.size, 0);
+});
 test('gênero: usa o que a pessoa já tem e não cria nomes parecidos', () => {
   assert.equal(converter('Hip-Hop', ['Rap', 'Rock']), 'Rap');
   assert.equal(converter('hip hop', ['Hip-Hop']), 'Hip-Hop');
