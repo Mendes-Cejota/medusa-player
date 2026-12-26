@@ -785,5 +785,5 @@ app.whenReady().then(async () => {
   verFone();
   // Espera o app assentar. Depois olha de hora em hora se já passou um dia.
   if (INSTALADO || (app.isPackaged && modo() === 'solto')) { setTimeout(() => atualizador.rotina({ abrindo: true }), 20000); setInterval(() => atualizador.rotina(), 36e5); }
-  if (process.env.MEDUSA_ENSAIO && !app.isPackaged) (await import(path.resolve(process.env.MEDUSA_ENSAIO))).default({ app, janelas, config, sair, mandar });
+  if (process.env.MEDUSA_ENSAIO && !app.isPackaged) (await import(path.resolve(process.env.MEDUSA_ENSAIO))).default({ app, janelas, config, sair, mandar, discos });
 });

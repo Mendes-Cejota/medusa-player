@@ -59,7 +59,8 @@ export function mudarDeLugar() {
   const grade = h('div', { class: 'unica-grade' }, casas);
   const cartao = h('div', { class: 'unica-pergunta' }, h('h2', { id: 'unica-titulo' }, t('unica.onde')), h('p', {}, t('unica.como')), aviso,
     h('div', { class: 'linha' }, pilula(t('comum.cancelar'), () => fechar(false), { foco: 'unica:nao' }), pilula(t('unica.pronto'), () => fechar(true), { cheia: true, foco: 'unica:sim' })));
-  const d = h('dialog', { class: 'unica-escolha', 'aria-labelledby': 'unica-titulo' }, grade, cartao);
+  // Véu, lugares e cartão têm alturas próprias, para a boneca passar entre eles.
+  const veu = h('div', { class: 'unica-veu' }), d = h('dialog', { class: 'unica-escolha', 'aria-labelledby': 'unica-titulo' }, veu, grade, cartao);
   const arrumar = () => {
     a = area();
     for (const [k, v] of Object.entries({ left: a.x, top: a.y, width: a.w, height: a.h })) grade.style.setProperty(k, `${v}px`);
@@ -93,7 +94,7 @@ export function mudarDeLugar() {
   });
   d.addEventListener('pointermove', (e) => {
     if (gesto?.id !== e.pointerId) return;
-    if (!arrastou) { if (Math.hypot(e.clientX - gesto.x, e.clientY - gesto.y) < 5) return; arrastou = true; d.setPointerCapture(gesto.id); }
+    if (!arrastou) { if (Math.hypot(e.clientX - gesto.x, e.clientY - gesto.y) < 5) return; arrastou = true; veu.setPointerCapture(gesto.id); }
     por(deCaixa(e.clientX - gesto.dx, e.clientY - gesto.dy, gesto.u.alt, innerWidth, innerHeight, formaUnica()));
   });
   const larga = () => { gesto = null; };
@@ -149,7 +150,7 @@ export function ligarUnica() {
     if (!mexeu) return;
     mexeu = false;
     guardar({ unica: E.config.unica });
-    if (escondida()) recado(t('unica.escondida'));
+    if (escondida()) recado(t('unica.sumiu'));
   };
   const dentro = (e) => { const c = caixaUnica(); return c && e.clientX >= c.x && e.clientX <= c.x + c.w && e.clientY >= c.y && e.clientY <= c.y + c.h; };
   addEventListener('keydown', (e) => {
