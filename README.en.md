@@ -20,8 +20,33 @@
 **Medusa Player** plays the music on your computer. No account, no ads, and everything stays in folders you choose. Medusa keeps you company from the installer to the last song in the queue.
 
 <div align="center">
-<img src="docs/telas/demonstracao.gif" alt="Medusa Player switching albums, showing lyrics and turning into a bubble" width="90%">
+<img src="docs/telas/dancas.gif" alt="The four Medusas dancing in the background of Medusa Player" width="100%">
 </div>
+
+## 💃 What's new in 1.1.4
+
+💃 **Four dances, on the beat.** Medusa Hakari, Medusa Halloween, Medusa Heart and Medusa Black Tie, or **All together**.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/telas/animacoes.png" alt="How many dance"><br>
+<b>🎛️ How many dance</b><br>Just one, Few, Medium or Many. Find it in <b>Themes > Animations</b>.</td>
+<td width="50%" valign="top"><img src="docs/telas/unica.png" alt="A single Medusa dances where you want"><br>
+<b>📍 A single Medusa dances where you want</b><br>Pick her place on the screen. Later, hold <kbd>Ctrl</kbd> to drag her.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/telas/tocando.png" alt="One Medusa in Now playing"><br>
+<b>🎵 One Medusa in Now playing</b><br>She dances below the volume when there is room. You can turn her off.</td>
+<td width="50%" valign="top"><img src="docs/telas/album-botoes.png" alt="Buttons on the album"><br>
+<b>➕ Buttons on the album</b><br>Play the album or add it to the queue with one click. Changed your mind? <b>Undo</b>.</td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/telas/spotify.png" alt="Spotify and Apple Music playlists" width="70%"><br>
+<b>🔗 Spotify and Apple Music playlists</b><br>The app reads only the names and looks for the songs on YouTube. From Spotify, it reads the first 100. For longer lists, send a CSV or TXT file.</td>
+</tr>
+</table>
+
+⚡ Also: smoother animation, better performance and fixes.
 
 ## ✨ What it does
 

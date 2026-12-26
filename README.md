@@ -20,8 +20,33 @@ Português | [English](README.en.md) | [Español](README.es.md)
 O **Medusa Player** toca as músicas que estão no seu computador. Não pede conta, não mostra anúncio e guarda tudo em pastas que você escolhe. A Medusa acompanha você do instalador até a última música da fila.
 
 <div align="center">
-<img src="docs/telas/demonstracao.gif" alt="Medusa Player trocando de álbum, mostrando a letra e virando uma bolinha" width="90%">
+<img src="docs/telas/dancas.gif" alt="As quatro Medusas dançando no fundo do Medusa Player" width="100%">
 </div>
+
+## 💃 Novidades da 1.1.4
+
+💃 **Quatro danças no ritmo.** Medusa Hakari, Medusa Halloween, Medusa Coração e Medusa Gravata Preta, ou **Todas juntas**.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/telas/animacoes.png" alt="Quantas dançam"><br>
+<b>🎛️ Quantas dançam</b><br>Única, Poucas, Médio ou Muitas. Fica em <b>Temas > Animações</b>.</td>
+<td width="50%" valign="top"><img src="docs/telas/unica.png" alt="A Única dança onde você quiser"><br>
+<b>📍 A Única dança onde você quiser</b><br>Escolha o lugar na tela. Depois, segure <kbd>Ctrl</kbd> para arrastar.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/telas/tocando.png" alt="Uma Medusa em Tocando agora"><br>
+<b>🎵 Uma Medusa em Tocando agora</b><br>Ela dança embaixo do volume, quando há espaço. Dá para desligar.</td>
+<td width="50%" valign="top"><img src="docs/telas/album-botoes.png" alt="Botões no álbum"><br>
+<b>➕ Botões no álbum</b><br>Toque o álbum ou ponha na fila com um clique. Mudou de ideia? <b>Desfazer</b>.</td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/telas/spotify.png" alt="Playlists do Spotify e do Apple Music" width="70%"><br>
+<b>🔗 Playlists do Spotify e do Apple Music</b><br>O app lê só os nomes e procura as músicas no YouTube. Do Spotify, lê as 100 primeiras. Para listas maiores, envie um arquivo CSV ou TXT.</td>
+</tr>
+</table>
+
+⚡ E também: animação mais fluida, melhorias de desempenho e correções.
 
 ## ✨ O que ele faz
 
