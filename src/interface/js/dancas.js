@@ -1,18 +1,33 @@
 // As danças da Medusa: nomes, arquivos e a conta do quadro pela batida. Sem tela, para dar para testar.
-// Cada folha tem 48 quadros de 360 x 360, em 8 colunas por 6 linhas, e vale 4 batidas.
-export const QUADROS = 48, COLUNAS = 8, LADO = 360, POR_BATIDA = 12;
+// Cada dança tem 144 quadros de 480 x 480, em 3 folhas de 8 colunas por 6 linhas, e vale 4 batidas.
+export const QUADROS = 144, POR_FOLHA = 48, COLUNAS = 8, LADO = 480, POR_BATIDA = 36;
 export const DANCAS = ['medusa-hakari', 'medusa-halloween', 'medusa-coracao', 'medusa-gravata-preta'];
 export const TODAS = 'medusa-todas';
 export const eDanca = (a) => a === TODAS || DANCAS.includes(a);
 export const dancasDe = (a) => (a === TODAS ? DANCAS : DANCAS.includes(a) ? [a] : []);
-export const folhaDe = (d, parada) => `arte/dancas/${d}-${parada ? 'parada' : 'quadros'}.webp`;
+// A partir da pasta da interface: o preparo roda em outro lugar, com outro endereço de base.
+export const folhaDe = (d, qual) => `/arte/dancas/${d}-${qual}.webp`;
+// O que a boneca ocupa no quadro, somando os 144: esquerda, topo, direita e pé.
+export const CAIXAS = { 'medusa-hakari': [110, 57, 354, 441], 'medusa-halloween': [78, 55, 394, 442], 'medusa-coracao': [93, 52, 373, 441], 'medusa-gravata-preta': [92, 58, 371, 441] };
+export const formaDe = (d) => { const [a, b, c, e] = CAIXAS[d]; return { x: a / LADO, y: b / LADO, w: (c - a) / LADO, h: (e - b) / LADO, prop: (c - a) / (e - b) }; };
+/**
+ * O pedaço guardado de cada quadro, em pontos do monitor, quando o quadro inteiro tem este lado: só a boneca e a sombra dela.
+ * ox e oy dizem onde ele começa dentro do quadro. Tudo em números inteiros, para o desenho não tremer nem borrar.
+ */
+export function medidaDe(d, lado) {
+  const k = lado / LADO, s = lado / 360, [a, b, c, e] = CAIXAS[d], borra = 14 * s, longe = 2.4 * borra, desce = 8 * s;
+  const ox = Math.floor(a * k - longe), oy = Math.floor(b * k - longe + desce);
+  return { lado, ox, oy, w: Math.ceil(c * k + longe) - ox, h: Math.ceil(e * k + longe + desce) - oy, sombra: `drop-shadow(0 ${desce.toFixed(2)}px ${borra.toFixed(2)}px rgba(6,8,12,.35))` };
+}
+// Quanto a dança ocupa na memória, em bytes.
+export const pesoDe = (d, lado, saltar = 1) => { const m = medidaDe(d, lado); return m.w * m.h * 4 * QUADROS / saltar; };
 
 // Até a batida da música ser medida.
 export const SEM_RITMO = { bpm: 100, inicio: 0 };
 const resto = (x, n) => ((x % n) + n) % n;
 // Música rápida demais dança na metade; lenta demais, no dobro.
-export const passoDa = (bpm) => (bpm > 150 ? 0.5 : bpm < 65 ? 2 : 1);
-// Ponto da dança, de 0 a 48, com fração.
+export const passoDa = (bpm) => (bpm > 170 ? 0.5 : bpm < 85 ? 2 : 1);
+// Ponto da dança, de 0 a 144, com fração.
 export const pontoDaDanca = (segundos, { bpm, inicio }) => resto((segundos - inicio) * bpm / 60 * passoDa(bpm) * POR_BATIDA, QUADROS);
 export const quadroDe = (ponto, batidas = 0) => Math.floor(resto(ponto + batidas * POR_BATIDA + 1e-6, QUADROS));
 
@@ -42,7 +57,9 @@ export const BATIDAS = [0, 1, 2, 1, 3, 2, 3, 2, 2];
 const QUEM = { poucas: [0, 1, 2], medio: [0, 3, 1, 2, 1], muitas: [0, 1, 2, 3, 0, 1, 2, 3] };
 export const quemDanca = (a, quantos, ordem) => (a !== TODAS ? a : DANCAS[(QUEM[quantos] ?? QUEM.medio)[ordem]]);
 // A boneca ocupa só o meio do quadro. O lugar do layout vale para ela, e o quadro cresce em volta.
-export const lugarDe = ([x, y, alt]) => [x - alt * 0.12, y - alt * 0.16, alt * 1.32];
+// Alturas quase iguais viram a mesma: as bonecas dividem os mesmos quadros prontos.
+const IGUAIS = { 24: 25, 16: 17 };
+export const lugarDe = ([x, y, a]) => { const alt = IGUAIS[a] ?? a; return [x - alt * 0.12, y - alt * 0.16 - (alt - a) / 2, alt * 1.32]; };
 
 /* ---------- "Única": uma só, no lugar que a pessoa escolher ---------- */
 // x e y vão de 0 (encostada em um lado) a 1 (encostada no outro), e alt é a altura dela, em parte da janela.

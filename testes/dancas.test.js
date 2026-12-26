@@ -8,22 +8,22 @@ import * as D from '../src/interface/js/dancas.js';
 const perto = (a, b, n = D.QUADROS) => { const d = Math.abs(a - b) % n; return Math.min(d, n - d); };
 
 test('o quadro segue a batida em 60, 100, 128 e 174 batidas por minuto', () => {
-  // 48 quadros valem 4 batidas; em 60 a dança dobra, em 174 cai pela metade.
-  for (const [bpm, porBatida] of [[60, 24], [100, 12], [128, 12], [174, 6]]) {
+  // 144 quadros valem 4 batidas; em 60 a dança dobra, em 174 cai pela metade.
+  for (const [bpm, porBatida] of [[60, 72], [100, 36], [128, 36], [174, 18]]) {
     const r = { bpm, inicio: 0.37 }, b = 60 / bpm;
-    for (let n = 0; n < 40; n++) assert.equal(D.quadroDe(D.pontoDaDanca(0.37 + n * b, r)), (n * porBatida) % 48, `${bpm} batida ${n}`);
+    for (let n = 0; n < 40; n++) assert.equal(D.quadroDe(D.pontoDaDanca(0.37 + n * b, r)), (n * porBatida) % 144, `${bpm} batida ${n}`);
     assert.equal(D.quadroDe(D.pontoDaDanca(0.37 + b / 2, r)), porBatida / 2);
     assert.ok(D.pontoDaDanca(0, r) >= 0, 'antes da primeira batida');
   }
-  assert.deepEqual([64, 65, 150, 151].map(D.passoDa), [2, 1, 1, 0.5]);
+  assert.deepEqual([84, 85, 170, 171].map(D.passoDa), [2, 1, 1, 0.5]);
 });
 test('a volta do último quadro para o primeiro não pula', () => {
   for (const bpm of [60, 100, 128, 174]) {
     const r = { bpm, inicio: 0 };
     let e = D.andar(null, 0, r, 0), q = D.quadroDe(e.ponto), voltas = 0;
-    for (let s = 0.01; s < 30; s += 0.01) {
-      e = D.andar(e, s, r, 0.01);
-      const n = D.quadroDe(e.ponto), d = (n - q + 48) % 48;
+    for (let s = 0.005; s < 30; s += 0.005) {
+      e = D.andar(e, s, r, 0.005);
+      const n = D.quadroDe(e.ponto), d = (n - q + 144) % 144;
       assert.ok(d <= 1, `${bpm}: ${q} -> ${n}`);
       if (n < q) voltas++;
       q = n;
@@ -39,10 +39,10 @@ test('troca de ritmo: alcança a batida nova sem pulo e sem andar para trás', (
     for (let t = 0; t < seg; t += 0.02) {
       s += 0.02;
       e = D.andar(e, s, r, 0.02);
-      if (antes !== null) { const d = (e.ponto - antes + 48) % 48; assert.ok(d < 1.3, `andou ${d}`); }
+      if (antes !== null) { const d = (e.ponto - antes + 144) % 144; assert.ok(d < 3.6, `andou ${d}`); }
       antes = e.ponto;
     }
-    assert.ok(perto(e.ponto, D.pontoDaDanca(s, r), 12) < 0.2, `fora da batida: ${e.ponto} ${D.pontoDaDanca(s, r)}`);
+    assert.ok(perto(e.ponto, D.pontoDaDanca(s, r), 36) < 0.6, `fora da batida: ${e.ponto} ${D.pontoDaDanca(s, r)}`);
   };
   ir(D.SEM_RITMO, 5); ir({ bpm: 128, inicio: 0.21 }, 5); ir({ bpm: 174, inicio: 0.4 }, 5); ir({ bpm: 60, inicio: 0 }, 5);
   ir({ bpm: 128, inicio: 0.21 }, 5, 73.3); ir({ bpm: 90, inicio: 1 }, 5, -60); // avançou e voltou a música
@@ -75,12 +75,22 @@ test('única: nunca sai da janela, e o canto continua canto em qualquer tamanho'
   for (const r of [null, {}, { x: 2, y: 0, alt: 0.3 }, { x: 0, y: 0, alt: 0.01 }, { x: 'a', y: 0, alt: 0.3 }]) assert.equal(D.unicaValida(r), false);
   assert.ok(D.unicaValida(D.UNICA));
 });
-test('as quatro danças estão no projeto, com a folha no tamanho certo', () => {
-  for (const d of D.DANCAS) {
-    const b = fs.readFileSync(path.join(RAIZ, 'src/interface', D.folhaDe(d)));
+test('as quatro danças estão no projeto: três folhas de 48 quadros, e nenhuma antiga', () => {
+  const pasta = path.join(RAIZ, 'src/interface/arte/dancas');
+  assert.deepEqual(fs.readdirSync(pasta).sort(), D.DANCAS.flatMap((d) => ['1', '2', '3', 'parada'].map((n) => `${d}-${n}.webp`)).sort());
+  for (const d of D.DANCAS) for (const n of [1, 2, 3]) {
+    const b = fs.readFileSync(path.join(RAIZ, 'src/interface', D.folhaDe(d, n)));
     assert.equal(b.toString('latin1', 8, 12), 'WEBP');
     const vp8x = b.indexOf('VP8X') + 8, lado = (i) => b.readUIntLE(vp8x + i, 3) + 1;
-    assert.deepEqual([lado(4), lado(7)], [2880, 2160]);
-    assert.ok(fs.existsSync(path.join(RAIZ, 'src/interface', D.folhaDe(d, true))));
+    assert.deepEqual([lado(4), lado(7)], [D.COLUNAS * D.LADO, D.POR_FOLHA / D.COLUNAS * D.LADO]);
+  }
+  assert.equal(D.QUADROS, 3 * D.POR_FOLHA); assert.equal(D.QUADROS, 4 * D.POR_BATIDA);
+});
+test('o pedaço guardado: números inteiros, a boneca e a sombra dentro, e menos memória', () => {
+  for (const d of D.DANCAS) for (const lado of [120, 185, 299, 356, 480]) {
+    const m = D.medidaDe(d, lado), [a, b, c, e] = D.CAIXAS[d].map((n) => n * lado / D.LADO);
+    for (const n of [m.ox, m.oy, m.w, m.h]) assert.ok(Number.isInteger(n));
+    assert.ok(m.ox < a && m.oy < b && m.ox + m.w > c && m.oy + m.h > e, `${d} ${lado}`);
+    assert.ok(D.pesoDe(d, lado) < lado * lado * 4 * D.QUADROS && D.pesoDe(d, lado, 2) === D.pesoDe(d, lado) / 2);
   }
 });

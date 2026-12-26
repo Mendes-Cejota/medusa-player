@@ -1,4 +1,7 @@
-:root{--vid:blur(28px) saturate(1.35);--brilho:inset 0 1px 0 rgba(255,255,255,.2);--sombra:0 18px 50px rgba(10,6,14,.28)}
+:root{--vid:blur(28px) saturate(1.35);--vid2:blur(20px);--vid3:blur(26px) saturate(1.3);--camada:none;--brilho:inset 0 1px 0 rgba(255,255,255,.2);--sombra:0 18px 50px rgba(10,6,14,.28)}
+.vidro-fixo{--vid:none;--vid2:none;--vid3:none}
+/* o que está dentro de um painel já tem o fundo dele atrás */
+:is(.vidro,.caixa,.painel,.menu-flutuante,.dialogo,.sobre,.capa-album,#menu,.unica-escolha)>*{--camada:none}
 .claro{--brilho:inset 0 1px 0 rgba(255,255,255,.5)}
 body{background:var(--fd);opacity:0;display:flex;flex-direction:column}
 body.pronto{opacity:1}
@@ -7,7 +10,10 @@ body.pronto{opacity:1}
 .giro{position:absolute;left:0;top:0;width:1600px;height:1000px;transform-origin:0 0}
 .flor{position:absolute;will-change:transform}
 .flor svg{display:block;width:100%;height:100%;overflow:visible;filter:blur(var(--desfoque,0))}
-#danca{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#danca{position:fixed;inset:0;pointer-events:none}
+#danca>canvas{position:absolute;display:block}
+#danca>canvas[hidden]{display:none}
+#danca>.do-gif:not(.unica){inset:0;width:100%;height:100%}
 .com-danca :is(.cabeca h1,.pagina>.rodape,.vazio-texto){text-shadow:0 0 4px var(--fd),0 1px 12px var(--fd),0 0 22px var(--fd)}
 #fundo img,.flores svg{display:block;width:100%;height:100%;object-fit:cover}
 #veu,#fundo-capa{position:fixed;inset:0}
@@ -35,7 +41,7 @@ body.pronto{opacity:1}
 #botoes button:hover i{filter:brightness(1.12)}
 #corpo{position:relative;flex:1;min-height:0;display:flex;gap:20px;padding:16px}
 
-.vidro{background:var(--vd);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--brilho),var(--sombra)}
+.vidro{background:linear-gradient(var(--vd),var(--vd)),var(--camada);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--brilho),var(--sombra)}
 .linha{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .fim{justify-content:flex-end}
 .coluna{display:flex;flex-direction:column;gap:14px}
@@ -43,7 +49,7 @@ body.pronto{opacity:1}
 small{font-size:14px;color:var(--tx2)}
 
 /* menu */
-#menu{flex:1;min-height:0;width:72px;padding:16px 12px;display:flex;flex-direction:column;gap:4px;background:var(--vd);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--brilho),var(--sombra);border-radius:22px;overflow:hidden}
+#menu{flex:1;min-height:0;width:72px;padding:16px 12px;display:flex;flex-direction:column;gap:4px;background:linear-gradient(var(--vd),var(--vd)),var(--camada);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--brilho),var(--sombra);border-radius:22px;overflow:hidden}
 #menu.aberto{width:248px}
 .marca{display:flex;align-items:center;gap:12px;height:48px;padding:0 6px;text-align:left;flex-shrink:0;border-radius:12px}
 .marca img{width:38px;height:38px;margin-left:-2px;border-radius:11px}
@@ -77,7 +83,7 @@ small{font-size:14px;color:var(--tx2)}
 .distro{color:var(--tx2)}
 
 /* botões e campos */
-.pilula,.ficha{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:46px;padding:0 18px;border-radius:23px;background:var(--vd);backdrop-filter:blur(20px);border:1px solid var(--bd);font-weight:500;white-space:nowrap}
+.pilula,.ficha{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:46px;padding:0 18px;border-radius:23px;background:linear-gradient(var(--vd),var(--vd)),var(--camada);backdrop-filter:var(--vid2);border:1px solid var(--bd);font-weight:500;white-space:nowrap}
 .pilula:hover:not(:disabled),.ficha:hover{background:var(--vf)}
 .pilula.cheia,.retangular.cheia{background:var(--ac);color:var(--at);border-color:transparent;font-weight:600;padding:0 22px}
 .pilula.cheia:hover:not(:disabled),.retangular.cheia:hover:not(:disabled),.tocar:hover,.seta-grande:hover:not(:disabled){filter:brightness(1.07)}
@@ -202,7 +208,7 @@ h2{font-size:22px;font-weight:600}
 .area-carrossel{flex:1;min-height:0;display:flex}
 .carrossel{position:relative;flex:1;min-width:0;overflow:hidden}
 .palco{position:absolute;inset:0;perspective:1400px;transform:scale(var(--zoom,1))}
-.capa-album{position:absolute;left:50%;top:50%;width:336px;margin:-218px 0 0 -168px;padding:14px;border-radius:26px;border:1px solid var(--bd);background:var(--vc);backdrop-filter:blur(26px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 24px 60px rgba(10,6,14,.35);text-align:center;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s}
+.capa-album{position:absolute;left:50%;top:50%;width:336px;margin:-218px 0 0 -168px;padding:14px;border-radius:26px;border:1px solid var(--bd);background:linear-gradient(var(--vc),var(--vc)),var(--camada);background-attachment:scroll;background-position:50% 50%;backdrop-filter:var(--vid3);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 24px 60px rgba(10,6,14,.35);text-align:center;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s}
 .capa-album .grande{display:block;width:306px;height:306px;border-radius:16px;object-fit:cover}
 .capa-album .capa-vazia{display:grid}
 .capa-album .nome{display:block;margin-top:14px;font-size:22px;font-weight:600;letter-spacing:-.01em}
@@ -401,10 +407,10 @@ label>.pontas{margin-bottom:12px}
 .seu-fone strong{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 
 /* baixar */
-.caixa{border-radius:28px;background:color-mix(in srgb,var(--br) 46%,transparent);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--brilho),var(--sombra);flex-shrink:0}
-.claro .caixa{background:var(--vd)}
+.caixa{border-radius:28px;background:linear-gradient(color-mix(in srgb,var(--br) 46%,transparent),color-mix(in srgb,var(--br) 46%,transparent)),var(--camada);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--brilho),var(--sombra);flex-shrink:0}
+.claro .caixa{background:linear-gradient(var(--vd),var(--vd)),var(--camada)}
 .link{display:flex;gap:10px;max-width:900px;flex-shrink:0}
-.link input{flex:1;min-width:0;height:56px;padding:0 22px;border-radius:28px;border:1px solid var(--bd);background:color-mix(in srgb,var(--br) 46%,transparent);backdrop-filter:var(--vid);font-size:16px;user-select:text}
+.link input{flex:1;min-width:0;height:56px;padding:0 22px;border-radius:28px;border:1px solid var(--bd);background:linear-gradient(color-mix(in srgb,var(--br) 46%,transparent),color-mix(in srgb,var(--br) 46%,transparent)),var(--camada);backdrop-filter:var(--vid);font-size:16px;user-select:text}
 .link .pilula{height:56px;border-radius:28px;padding:0 28px;font-size:16px}
 .direito{margin-top:-14px;padding-left:22px;font-size:14px;color:var(--tx2)}
 .encontrada{display:flex;gap:36px;max-width:1100px;padding:28px;border-radius:32px}
@@ -485,7 +491,7 @@ textarea.caixa-letra{height:190px;resize:none;font:inherit;font-size:16px;color:
 #painel{position:absolute;right:24px;top:90px;z-index:40}
 #painel:empty{display:none}
 [data-tela=ajustes] #painel{top:24px}
-.painel{width:420px;max-width:calc(100vw - 48px);max-height:calc(100vh - 160px);overflow-y:auto;scrollbar-width:thin;padding:22px;border-radius:26px;background:var(--vf);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--sombra);display:flex;flex-direction:column;gap:18px}
+.painel{width:420px;max-width:calc(100vw - 48px);max-height:calc(100vh - 160px);overflow-y:auto;scrollbar-width:thin;padding:22px;border-radius:26px;background:linear-gradient(var(--vf),var(--vf)),var(--camada);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--sombra);display:flex;flex-direction:column;gap:18px}
 .painel.papeis{width:360px}
 .painel h2{font-size:20px}
 .painel h3{margin-bottom:6px;font-size:15px;font-weight:600;color:var(--tx2)}
@@ -531,7 +537,7 @@ textarea.caixa-letra{height:190px;resize:none;font:inherit;font-size:16px;color:
 #recado.ver{opacity:1;transform:translate(-50%,0)}
 
 /* menu de música e diálogos */
-.menu-flutuante{position:fixed;z-index:50;min-width:230px;padding:8px;border-radius:18px;background:var(--vf);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--sombra);display:flex;flex-direction:column}
+.menu-flutuante{position:fixed;z-index:50;min-width:230px;padding:8px;border-radius:18px;background:linear-gradient(var(--vf),var(--vf)),var(--camada);backdrop-filter:var(--vid);border:1px solid var(--bd);box-shadow:var(--sombra);display:flex;flex-direction:column}
 .menu-flutuante button{height:40px;padding:0 14px;border-radius:11px;text-align:left}
 .menu-flutuante button:hover:not(:disabled){background:var(--hv)}
 .dialogo{width:min(480px,calc(100vw - 40px));max-height:80vh;padding:26px;border-radius:26px;border:1px solid var(--bd);background:color-mix(in srgb,var(--br) 97%,transparent);color:var(--tx);box-shadow:0 30px 80px rgba(0,0,0,.5)}
@@ -548,7 +554,7 @@ textarea.caixa-letra{height:190px;resize:none;font:inherit;font-size:16px;color:
 .desenhos button{padding:18px 8px 14px;border:1px solid var(--bd);border-radius:18px;background:var(--hv);font-weight:600;display:flex;flex-direction:column;align-items:center;gap:12px}
 .desenhos button:hover{background:var(--tr)}
 .dialogo h2{font-size:24px;font-weight:700;letter-spacing:-.015em}
-.dialogo.lugar{position:fixed;left:110px;top:88px;margin:0;width:min(520px,calc(100vw - 130px));border-radius:28px;background:var(--vf);backdrop-filter:var(--vid)}
+.dialogo.lugar{position:fixed;left:110px;top:88px;margin:0;width:min(520px,calc(100vw - 130px));border-radius:28px;background:linear-gradient(var(--vf),var(--vf)),var(--camada);backdrop-filter:var(--vid)}
 .dialogo.lugar::backdrop{background:rgba(8,6,12,.15)}
 .dialogo.botoes{width:min(560px,calc(100vw - 40px));border-radius:28px}
 .dialogo.botoes p{margin-top:18px}
@@ -622,7 +628,7 @@ kbd{display:inline-block;font:600 15px/1.35 Onest;padding:5px 11px;border-radius
 .duvidas p{font-size:16px;line-height:1.5;color:var(--tx2)}
 
 /* Sobre */
-.sobre{flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr);overflow:hidden;border-radius:32px;background:var(--vd);backdrop-filter:var(--vid);border:1px solid var(--bd)}
+.sobre{flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr);overflow:hidden;border-radius:32px;background:linear-gradient(var(--vd),var(--vd)),var(--camada);backdrop-filter:var(--vid);border:1px solid var(--bd)}
 .sobre-arte{position:relative;overflow:hidden;background:var(--hv)}
 .sobre-arte img{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
 .sobre-texto{min-height:0;padding:28px 44px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;font-size:16px}
@@ -829,7 +835,6 @@ span.mini-capa{display:grid;place-items:center;color:var(--tx2)}
 .generos-rol button:focus-visible{outline-offset:-3px}
 
 /* ---------- 1.1.4: danças da Medusa ---------- */
-#danca.unica{inset:auto;width:auto;height:auto}
 .anims .mini-danca{width:112px;height:112px;margin:-24px -30px}
 .anims{align-items:start}
 .quantas button{padding:0 6px}
@@ -872,7 +877,7 @@ span.mini-capa{display:grid;place-items:center;color:var(--tx2)}
 .grade-listas:has(.cartao-album){grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
 .cartao-album{position:relative;min-width:0;display:grid}
 .botoes-album{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .15s}
-.botoes-album .acao{width:42px;height:42px;backdrop-filter:blur(18px)}
+.botoes-album .acao{width:42px;height:42px;backdrop-filter:var(--vid2)}
 .cartao-album:is(:hover,:focus-within) .botoes-album{opacity:1;pointer-events:auto}
 .cartao-album:is(:hover,:focus-within) .cartao-lista{padding-right:116px}
 #aviso-fila{position:fixed;z-index:35;transform:translateX(-50%);display:none;align-items:center;gap:14px;width:max-content;min-height:52px;padding:6px 6px 6px 22px;border-radius:26px;border:1px solid var(--bd);background:color-mix(in srgb,var(--br) 92%,var(--tx));box-shadow:0 18px 50px rgba(10,6,14,.35);line-height:1.3}

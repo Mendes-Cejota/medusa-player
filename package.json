@@ -35,10 +35,6 @@
     },
     "files": [
       "src/**/*",
-      "!src/interface/arte/dancas/medusa-hakari.webp",
-      "!src/interface/arte/dancas/medusa-halloween.webp",
-      "!src/interface/arte/dancas/medusa-coracao.webp",
-      "!src/interface/arte/dancas/medusa-gravata-preta.webp",
       "package.json"
     ],
     "asarUnpack": [
