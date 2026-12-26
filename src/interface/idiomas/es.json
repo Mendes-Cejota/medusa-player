@@ -147,7 +147,7 @@
  },
  "baixar": {
   "titulo": "Descargar música",
-  "link": "Pega el enlace de una canción o playlist",
+  "link": "Pega un enlace de YouTube, SoundCloud, Spotify o Apple Music",
   "buscar": "Buscar",
   "buscando": "Buscando…",
   "encontrada": "Canción encontrada",
@@ -349,7 +349,11 @@
   "falha-download": "No pude descargar esta canción. {detalhe}",
   "sem-audio": "Este video no tiene audio.",
   "link-invalido": "Este enlace no parece ser de una canción ni de una playlist de YouTube o SoundCloud.",
-  "link-outro-site": "Solo acepto enlaces de YouTube y de SoundCloud.",
+  "nomes-fora": "No pude abrir esta lista. Puede ser privada o haber sido borrada. Hazla pública en el sitio o envía un archivo con la lista.",
+  "nomes-mudou": "El sitio cambió y no pude leer los nombres. Envía un archivo con la lista o pega los nombres.",
+  "nomes-tipo": "Este enlace no es de una canción, un álbum ni una playlist.",
+  "nomes-arquivo": "No encontré nombres de canciones aquí. Usa una canción por línea, como Artista - Canción.",
+  "link-outro-site": "Solo acepto enlaces de YouTube, SoundCloud, Spotify y Apple Music.",
   "link-playlist": "No reconocí esta playlist. Ábrela en el sitio, haz clic en Compartir y copia el enlace de nuevo.",
   "disco-fora": "El disco de tu música está desconectado.",
   "sem-permissao": "No tengo permiso para escribir en esta carpeta. Elige otra.",
@@ -570,6 +574,10 @@
    [
     "¿Puedo descargar una playlist entera?",
     "Sí. En Descargar, pega el enlace de la playlist o del álbum, marca las canciones y elige cómo organizarlas. La playlist debe ser pública o abrirse con el enlace. Si cierras la app, continúa la próxima vez."
+   ],
+   [
+    "¿Puedo usar una playlist de Spotify o de Apple Music?",
+    "Sí. En Descargar, pega el enlace. La app solo lee los nombres en la página pública y busca cada canción en YouTube. Ningún audio viene de Spotify ni de Apple. Las marcadas con Revisa quedan sin marcar hasta que elijas. Spotify solo muestra las 100 primeras: para listas más largas, envía un archivo CSV o TXT con una canción por línea."
    ],
    [
     "Una canción de la playlist no se descargó. ¿Por qué?",
@@ -1379,6 +1387,10 @@
   "apagueiMenos_um": "Cancelé, pero {n} elemento no fue a la papelera.",
   "apagueiMenos_outros": "Cancelé, pero {n} elementos no fueron a la papelera.",
   "motivo": {
+   "nao-achei": "No está en YouTube",
+   "confira": "Quedó sin revisar",
+   "nao-procurei": "No la busqué",
+   "nao-musica": "No es una canción",
    "removida": "Eliminada",
    "privada": "Privada",
    "ao-vivo": "En vivo",
@@ -1410,5 +1422,44 @@
   "baixoEsq": "Abajo a la izquierda",
   "baixoMeio": "Abajo en el medio",
   "baixoDir": "Abajo a la derecha"
+ },
+ "nomes": {
+  "enviar": "Enviar un archivo con la lista",
+  "colar": "Pegar la lista",
+  "planoB": "¿Solo tienes los nombres de las canciones?",
+  "colarTitulo": "Pegar la lista de canciones",
+  "colarTexto": "Una canción por línea, como Artista - Canción.",
+  "colarDica": "Artista - Canción",
+  "usarLista": "Usar esta lista",
+  "reconheci": "Voy a leer los nombres de esta playlist y buscar las canciones en YouTube.",
+  "listaSua": "Tu lista",
+  "musicaDe": "Canción de {site}",
+  "certeza": "Seguro",
+  "confira": "Revisa",
+  "naoAchei": "No encontré",
+  "sua": "Tu elección",
+  "procurando": "Buscando…",
+  "parada": "Aún sin buscar",
+  "semPar": "Nada parecido en YouTube",
+  "verOpcoes": "Ver opciones para {titulo}",
+  "ouvir": "Oír un trozo",
+  "carregando": "Cargando…",
+  "parar": "Parar",
+  "usar": "Usar esta",
+  "outroLink": "O pega otro enlace",
+  "usarLink": "Usar este enlace",
+  "semOpcoes": "No encontré ninguna parecida. Puedes pegar el enlace correcto.",
+  "buscando": "Buscando en YouTube: {n} de {total}. Puedes usar la app mientras tanto.",
+  "pausada": "En pausa: busqué {n} de {total}. Puedes continuar o descargar lo que ya encontré.",
+  "confiraTexto": "Las que no son seguras quedan sin marcar. Haz clic en Revisa para elegir.",
+  "leu": "Pude leer {n} de {total} canciones.",
+  "leuSem_um": "Pude leer {n} canción. El sitio no dice cuántas son, así que puede faltar alguna.",
+  "leuSem_outros": "Pude leer {n} canciones. El sitio no dice cuántas son, así que puede faltar alguna.",
+  "fora_um": "{n} quedó fuera.",
+  "fora_outros": "{n} quedaron fuera.",
+  "espera": {
+   "site": "YouTube pidió esperar. Sigo solo dentro de poco.",
+   "internet": "Falló internet. Sigo solo cuando vuelva."
+  }
  }
 }

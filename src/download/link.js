@@ -1,4 +1,4 @@
-// Links do YouTube e do SoundCloud: um vídeo, uma faixa ou uma playlist. Vale o endereço exato, e não um parecido.
+// Links do YouTube, do SoundCloud e das listas de nomes do Spotify e do Apple Music: um vídeo, uma faixa ou uma playlist. Vale o endereço exato, e não um parecido.
 const CASAS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);
 const NUVEM = new Set(['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com']), CURTO = 'on.soundcloud.com';
 const ID = /^[\w-]{11}$/, PARTE = /^[a-z\d_-]{1,255}$/i, SEGREDO = /^s-[a-z\d]{4,40}$/i;
@@ -36,6 +36,34 @@ export function lerLink(texto) {
   return ID.test(id ?? '') ? { site: 'youtube', id, url: `https://www.youtube.com/watch?v=${id}` } : { erro: 'link-invalido' };
 }
 
+// Spotify e Apple Music: daqui só saem nomes. O áudio é procurado no YouTube depois.
+const CURTOS_NOMES = new Set(['spotify.link', 'spotify.app.link']), ID_SP = /^[A-Za-z\d]{22}$/;
+export function lerLinkDeNomes(texto) {
+  const t = String(texto ?? '').trim(), uri = /^spotify:(playlist|album|track):([A-Za-z\d]{22})$/.exec(t);
+  const sp = (tipo, id) => ({ site: 'spotify', tipo: tipo === 'track' ? 'musica' : tipo, nomes: true, album: tipo === 'album', mix: false, id: `sp:${id}`, url: `https://open.spotify.com/${tipo}/${id}`, embutida: `https://open.spotify.com/embed/${tipo}/${id}` });
+  if (uri) return { lista: sp(uri[1], uri[2]) };
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`); } catch { return null; }
+  const casa = u.hostname.toLowerCase(), p = u.pathname.split('/').filter(Boolean);
+  if (!CURTOS_NOMES.has(casa) && !['open.spotify.com', 'play.spotify.com', 'music.apple.com', 'embed.music.apple.com', 'geo.music.apple.com'].includes(casa)) return null;
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.port) return { erro: 'link-invalido' };
+  if (CURTOS_NOMES.has(casa)) return /^\/[\w-]{4,64}\/?$/.test(u.pathname) ? { curto: `https://${casa}${u.pathname}` } : { erro: 'link-invalido' };
+  if (casa.endsWith('spotify.com')) {
+    if (/^intl-/i.test(p[0] ?? '')) p.shift();
+    if (p[0] === 'embed') p.shift();
+    if (p[0] === 'user' && p[2] === 'playlist') p.splice(0, 2);
+    return ['playlist', 'album', 'track'].includes(p[0]) && ID_SP.test(p[1] ?? '') ? { lista: sp(p[0], p[1]) } : { erro: 'nomes-tipo' };
+  }
+  const loja = /^[a-z]{2}$/i.test(p[0] ?? '') ? p.shift().toLowerCase() : 'us', tipo = p[0], id = p.at(-1) ?? '', faixa = u.searchParams.get('i') ?? '';
+  if (tipo === 'playlist' && /^pl\.[\w-]{4,80}$/.test(id)) return { lista: { site: 'apple', tipo: 'playlist', nomes: true, album: false, mix: false, id: `ap:${id}`, url: `https://music.apple.com/${loja}/playlist/${p.length > 2 ? encodeURIComponent(decodeURIComponent(p[1])) : 'x'}/${id}` } };
+  if (tipo === 'album' && /^\d{4,20}$/.test(id)) {
+    const url = `https://music.apple.com/${loja}/album/x/${id}`;
+    return /^\d{4,20}$/.test(faixa) ? { lista: { site: 'apple', tipo: 'musica', nomes: true, album: false, mix: false, id: `ap:${faixa}`, url, faixa } } : { lista: { site: 'apple', tipo: 'album', nomes: true, album: true, mix: false, id: `ap:${id}`, url } };
+  }
+  if (tipo === 'song' && /^\d{4,20}$/.test(id)) return { lista: { site: 'apple', tipo: 'musica', nomes: true, album: false, mix: false, id: `ap:${id}`, url: `https://music.apple.com/${loja}/song/x/${id}` } };
+  return { erro: 'nomes-tipo' };
+}
+
 const LISTA_YT = /^[\w-]{2,80}$/, ALBUM_YT = /^MPREb_[\w-]{4,40}$/;
 function listaDoYouTube(u) {
   const album = /^\/browse\/([^/]+)\/?$/.exec(u.pathname)?.[1];
@@ -58,6 +86,9 @@ function listaDaNuvem(caminho, segredo) {
 
 /** O que a pessoa colou: {musica}, {lista}, os dois (música dentro de uma playlist), {curto} ou {erro}. */
 export function lerEntrada(texto) {
+  let n = null;
+  try { n = lerLinkDeNomes(texto); } catch { return { erro: 'link-invalido' }; }
+  if (n) return n;
   const m = lerLink(texto);
   if (m.curto) return { curto: m.curto };
   if (['link-invalido', 'link-outro-site'].includes(m.erro) && !/(youtube\.com|youtu\.be|soundcloud\.com)/i.test(texto)) return { erro: m.erro };
@@ -81,7 +112,7 @@ export async function seguirCurto(url, buscar = fetch, ler = lerLink) {
     try { r = await buscar(aqui, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(20000) }); } catch { return { erro: 'sem-internet' }; }
     await r.body?.cancel().catch(() => {});
     const vai = r.headers.get('location');
-    if (!vai) return { erro: r.status === 404 ? 'sc-removida' : 'link-invalido' };
+    if (!vai) return { erro: r.status === 404 && url.includes('soundcloud') ? 'sc-removida' : 'link-invalido' };
     let l;
     try { l = ler(new URL(vai, aqui).href); } catch { return { erro: 'link-invalido' }; }
     if (l.erro || !l.curto) return l;

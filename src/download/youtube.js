@@ -159,6 +159,16 @@ export class YouTube {
     return path.join(pasta, nome);
   }
 
+  // Um áudio pequeno, só para a pessoa ouvir um trecho antes de escolher.
+  async trecho(videoId, { pasta, sinal }) {
+    const l = lerLink(`https://www.youtube.com/watch?v=${videoId}`);
+    if (l.erro) throw erro(l.erro);
+    await this._ytdlp(['-f', 'worstaudio[acodec!=none]/worst', '--max-filesize', '25M', '--no-part', '--no-mtime', '-o', path.join(pasta, `${videoId}.%(ext)s`), '--', l.url], { tempo: 90000, sinal });
+    const nome = (await fsp.readdir(pasta)).find((n) => n.startsWith(`${videoId}.`));
+    if (!nome) throw erro('falha-download', 'trecho');
+    return path.join(pasta, nome);
+  }
+
   // Baixa a capa e devolve um JPG quadrado.
   async capa(info, pasta) {
     for (const url of info.capas) {

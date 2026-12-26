@@ -147,7 +147,7 @@
  },
  "baixar": {
   "titulo": "Baixar música",
-  "link": "Cole o link de uma música ou playlist",
+  "link": "Cole um link do YouTube, SoundCloud, Spotify ou Apple Music",
   "buscar": "Buscar",
   "buscando": "Buscando…",
   "encontrada": "Música encontrada",
@@ -349,7 +349,11 @@
   "falha-download": "Não consegui baixar esta música. {detalhe}",
   "sem-audio": "Este vídeo não tem áudio.",
   "link-invalido": "Este link não parece ser de uma música nem de uma playlist do YouTube ou do SoundCloud.",
-  "link-outro-site": "Só aceito links do YouTube e do SoundCloud.",
+  "nomes-fora": "Não consegui abrir esta lista. Ela pode ser privada ou ter sido apagada. Deixe pública no site ou envie um arquivo com a lista.",
+  "nomes-mudou": "O site mudou e não consegui ler os nomes. Envie um arquivo com a lista ou cole os nomes.",
+  "nomes-tipo": "Este link não é de uma música, de um álbum nem de uma playlist.",
+  "nomes-arquivo": "Não achei nomes de músicas aqui. Use uma música por linha, no formato Artista - Música.",
+  "link-outro-site": "Só aceito links do YouTube, SoundCloud, Spotify e Apple Music.",
   "link-playlist": "Não reconheci esta playlist. Abra a playlist no site, clique em Compartilhar e copie o link de novo.",
   "disco-fora": "O disco das suas músicas está desconectado.",
   "sem-permissao": "Não tenho permissão para gravar nesta pasta. Escolha outra.",
@@ -570,6 +574,10 @@
    [
     "Posso baixar uma playlist inteira?",
     "Sim. Em Baixar, cole o link da playlist ou do álbum, marque as músicas e escolha como organizar. A playlist precisa ser pública ou aberta por link. Se você fechar o app, ela continua na próxima vez."
+   ],
+   [
+    "Posso usar uma playlist do Spotify ou do Apple Music?",
+    "Sim. Em Baixar, cole o link. O app lê só os nomes na página pública e procura cada música no YouTube. Nenhum áudio vem do Spotify nem da Apple. As marcadas com Confira ficam desmarcadas até você escolher. O Spotify mostra só as 100 primeiras: para listas maiores, envie um arquivo CSV ou TXT com uma música por linha."
    ],
    [
     "Uma música da playlist não baixou. Por quê?",
@@ -1379,6 +1387,10 @@
   "apagueiMenos_um": "Cancelei, mas {n} música não foi para a lixeira.",
   "apagueiMenos_outros": "Cancelei, mas {n} itens não foram para a lixeira.",
   "motivo": {
+   "nao-achei": "Não achei no YouTube",
+   "confira": "Ficou sem conferir",
+   "nao-procurei": "Não procurei",
+   "nao-musica": "Não é música",
    "removida": "Removida",
    "privada": "Privada",
    "ao-vivo": "Ao vivo",
@@ -1410,5 +1422,44 @@
   "baixoEsq": "Embaixo à esquerda",
   "baixoMeio": "Embaixo no meio",
   "baixoDir": "Embaixo à direita"
+ },
+ "nomes": {
+  "enviar": "Enviar arquivo com a lista",
+  "colar": "Colar a lista",
+  "planoB": "Tem só os nomes das músicas?",
+  "colarTitulo": "Colar a lista de músicas",
+  "colarTexto": "Uma música por linha, no formato Artista - Música.",
+  "colarDica": "Artista - Música",
+  "usarLista": "Usar esta lista",
+  "reconheci": "Vou ler os nomes desta playlist e procurar as músicas no YouTube.",
+  "listaSua": "Sua lista",
+  "musicaDe": "Música do {site}",
+  "certeza": "Certeza",
+  "confira": "Confira",
+  "naoAchei": "Não achei",
+  "sua": "Sua escolha",
+  "procurando": "Procurando…",
+  "parada": "Ainda não procurei",
+  "semPar": "Nada parecido no YouTube",
+  "verOpcoes": "Ver opções para {titulo}",
+  "ouvir": "Ouvir um trecho",
+  "carregando": "Carregando…",
+  "parar": "Parar",
+  "usar": "Usar esta",
+  "outroLink": "Ou cole outro link",
+  "usarLink": "Usar este link",
+  "semOpcoes": "Não achei nenhuma parecida. Você pode colar o link certo.",
+  "buscando": "Procurando no YouTube: {n} de {total}. Pode usar o app enquanto isso.",
+  "pausada": "Pausado: procurei {n} de {total}. Você pode continuar ou baixar o que já achei.",
+  "confiraTexto": "As que não tenho certeza ficam desmarcadas. Clique em Confira para escolher.",
+  "leu": "Consegui ler {n} de {total} músicas.",
+  "leuSem_um": "Consegui ler {n} música. O site não diz quantas são, então pode faltar alguma.",
+  "leuSem_outros": "Consegui ler {n} músicas. O site não diz quantas são, então pode faltar alguma.",
+  "fora_um": "{n} ficou de fora.",
+  "fora_outros": "{n} ficaram de fora.",
+  "espera": {
+   "site": "O YouTube pediu para esperar. Continuo sozinho daqui a pouco.",
+   "internet": "A internet falhou. Continuo sozinho quando ela voltar."
+  }
  }
 }

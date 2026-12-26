@@ -7,13 +7,19 @@ import { capa, pilula, ficha, aviso, recado, pedir } from './pecas.js';
 import { lerLetra, idiomaDe } from './letra-base.js';
 import { M as ML, alvoDe, resumo, primeiras, paraSalvar } from './letras.js';
 import { listaOpcoes } from './tela-musica.js';
-import { lerLista, largarLista, umaOuTodas, telaLista, telaFila, temFila, temLista } from './baixar-lista.js';
+import { lerLista, largarLista, enviarLista, colarLista, umaOuTodas, telaLista, telaFila, temFila, temLista } from './baixar-lista.js';
 
 const vazio = () => ({ fonte: 'link', ids: [], fase: 'link', link: '', info: null, erro: '', passo: 1, genero: '', generos: [], album: null, albuns: [], sim: false, playlists: [], listas: [], novoA: '', novoP: '', parte: 0, etapa: '', soJuntar: false, sugestao: null, letra: { modo: null, estado: '', escolhida: null, opcoes: [], texto: '', nome: '', arquivo: '', chave: '', traducao: '' } });
 let S = vazio();
 const M = () => window.medusa.baixar;
 const desenhar = () => { if (E.tela === 'baixar') avisar('desenhar'); };
 const limpar = (s) => String(s).normalize('NFC').replace(/[\u0000-\u001f<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '');
+
+// Spotify e Apple Music: diz antes o que vai acontecer.
+const soNomes = (s) => /^\s*(?:https?:\/\/)?(?:open\.spotify\.com|play\.spotify\.com|spotify\.link|spotify\.app\.link|(?:geo\.|embed\.)?music\.apple\.com)\/|^\s*spotify:/i.test(s);
+const dizerDoLink = () => { const e = document.getElementById('dica-link'); if (e) { const x = soNomes(S.link); e.textContent = t(x ? 'nomes.reconheci' : 'baixar.direito'); e.classList.toggle('forte', x); } };
+const comecaLista = async (f) => { const eu = S = { ...vazio(), link: S.link }; const e = await f(); if (e && S === eu) { S.erro = e; desenhar(); } };
+const planoB = () => h('div', { class: 'plano-b' }, h('span', {}, t('nomes.planoB')), pilula(t('nomes.enviar'), () => comecaLista(enviarLista), { foco: 'lista:enviar', disabled: !E.bib?.disponivel }), pilula(t('nomes.colar'), () => comecaLista(colarLista), { foco: 'lista:colar', disabled: !E.bib?.disponivel }));
 
 async function buscar() {
   if (S.fase === 'buscando' || S.fase === 'baixando' || !S.link.trim()) return;
@@ -237,7 +243,7 @@ const botaoPressa = () => h('div', { class: 'pressa' }, pilula(t('pressa.botao')
 export function baixar() {
   const ocupado = S.fase === 'buscando' || S.fase === 'baixando';
   const casa = S.fonte !== 'link', topo = casa ? h('div', { class: 'link' }, pilula(t('comum.cancelar'), () => { const f = S.fonte; S = vazio(); if (f === 'organizar') avisar('organizou'); else desenhar(); }, { foco: 'desistir', disabled: S.fase === 'baixando' })) : h('form', { class: 'link', onsubmit: (e) => { e.preventDefault(); buscar(); } },
-    h('input', { type: 'text', inputmode: 'url', 'aria-label': t('baixar.link'), placeholder: t('baixar.link'), value: S.link, disabled: ocupado, 'data-foco': 'link', maxlength: 2000, oninput: (e) => { S.link = e.target.value; } }),
+    h('input', { type: 'text', inputmode: 'url', 'aria-label': t('baixar.link'), placeholder: t('baixar.link'), value: S.link, disabled: ocupado, 'data-foco': 'link', maxlength: 2000, oninput: (e) => { S.link = e.target.value; dizerDoLink(); } }),
     h('button', { type: 'submit', class: 'pilula cheia', disabled: ocupado || !E.bib?.disponivel, 'data-foco': 'buscar' }, t(S.fase === 'buscando' ? 'baixar.buscando' : 'baixar.buscar')));
   let caixa;
   const lista = !S.info && !casa && S.fase !== 'buscando' && !S.erro ? telaLista() : null;
@@ -263,6 +269,6 @@ export function baixar() {
       h('p', {}, org ? t('organizar.lado') : deCasa ? t(S.ids.length > 1 ? 'abrirCom.ladoVarias' : 'abrirCom.lado') : S.info.site === 'soundcloud' ? t('baixar.direto') : t(E.config.formato === 'm4a' ? 'baixar.dentroM4A' : 'baixar.dentroMP3')),
       S.fase === 'perguntas' && !S.repetida && !org ? botaoPressa() : null), h('div', { class: 'lado-perguntas' }, lado));
   }
-  return h('div', { class: 'pagina folga' }, h('header', { class: 'cabeca' }, h('h1', {}, t(S.fonte === 'organizar' ? 'organizar.titulo' : casa ? 'abrirCom.importar' : 'baixar.titulo')), casa ? topo : null), casa ? null : [topo, embaixo ? null : h('p', { class: 'direito' }, t('baixar.direito'))], caixa, embaixo);
+  return h('div', { class: 'pagina folga' }, h('header', { class: 'cabeca' }, h('h1', {}, t(S.fonte === 'organizar' ? 'organizar.titulo' : casa ? 'abrirCom.importar' : 'baixar.titulo')), casa ? topo : null), casa ? null : [topo, embaixo ? null : h('p', { class: `direito${soNomes(S.link) ? ' forte' : ''}`, id: 'dica-link', role: 'status' }, t(soNomes(S.link) ? 'nomes.reconheci' : 'baixar.direito')), !S.info && !ocupado ? planoB() : null], caixa, embaixo);
 }
 export const estadoBaixar = { ver: () => S, por: (v) => { S = { ...vazio(), ...v }; }, buscar, salvar };

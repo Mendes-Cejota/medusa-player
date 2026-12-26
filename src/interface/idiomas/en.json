@@ -147,7 +147,7 @@
  },
  "baixar": {
   "titulo": "Download music",
-  "link": "Paste the link of a song or playlist",
+  "link": "Paste a YouTube, SoundCloud, Spotify or Apple Music link",
   "buscar": "Search",
   "buscando": "Searching…",
   "encontrada": "Song found",
@@ -349,7 +349,11 @@
   "falha-download": "I couldn't download this song. {detalhe}",
   "sem-audio": "This video has no audio.",
   "link-invalido": "This link doesn't look like a song or playlist from YouTube or SoundCloud.",
-  "link-outro-site": "I only accept YouTube and SoundCloud links.",
+  "nomes-fora": "I could not open this list. It may be private or deleted. Make it public on the site or send a file with the list.",
+  "nomes-mudou": "The site changed and I could not read the names. Send a file with the list or paste the names.",
+  "nomes-tipo": "This link is not a song, an album or a playlist.",
+  "nomes-arquivo": "I found no song names here. Use one song per line, as Artist - Song.",
+  "link-outro-site": "I only accept YouTube, SoundCloud, Spotify and Apple Music links.",
   "link-playlist": "I didn't recognize this playlist. Open it on the site, click Share and copy the link again.",
   "disco-fora": "The drive with your music is disconnected.",
   "sem-permissao": "I don't have permission to write in this folder. Choose another one.",
@@ -570,6 +574,10 @@
    [
     "Can I download a whole playlist?",
     "Yes. In Download, paste the link of the playlist or album, select the songs and choose how to organize them. The playlist must be public or open by link. If you close the app, it continues next time."
+   ],
+   [
+    "Can I use a Spotify or Apple Music playlist?",
+    "Yes. In Download, paste the link. The app only reads the names on the public page and looks for each song on YouTube. No audio comes from Spotify or Apple. Songs marked Check stay unchecked until you choose. Spotify only shows the first 100: for longer lists, send a CSV or TXT file with one song per line."
    ],
    [
     "A song in the playlist didn't download. Why?",
@@ -1379,6 +1387,10 @@
   "apagueiMenos_um": "Canceled, but {n} item didn't go to the trash.",
   "apagueiMenos_outros": "Canceled, but {n} items didn't go to the trash.",
   "motivo": {
+   "nao-achei": "Not found on YouTube",
+   "confira": "Not checked",
+   "nao-procurei": "Not searched",
+   "nao-musica": "Not a song",
    "removida": "Removed",
    "privada": "Private",
    "ao-vivo": "Live",
@@ -1410,5 +1422,44 @@
   "baixoEsq": "Bottom left",
   "baixoMeio": "Bottom middle",
   "baixoDir": "Bottom right"
+ },
+ "nomes": {
+  "enviar": "Send a file with the list",
+  "colar": "Paste the list",
+  "planoB": "Only have the song names?",
+  "colarTitulo": "Paste the song list",
+  "colarTexto": "One song per line, as Artist - Song.",
+  "colarDica": "Artist - Song",
+  "usarLista": "Use this list",
+  "reconheci": "I will read the names in this playlist and look for the songs on YouTube.",
+  "listaSua": "Your list",
+  "musicaDe": "Song from {site}",
+  "certeza": "Sure",
+  "confira": "Check",
+  "naoAchei": "Not found",
+  "sua": "Your pick",
+  "procurando": "Searching…",
+  "parada": "Not searched yet",
+  "semPar": "Nothing similar on YouTube",
+  "verOpcoes": "See options for {titulo}",
+  "ouvir": "Play a sample",
+  "carregando": "Loading…",
+  "parar": "Stop",
+  "usar": "Use this one",
+  "outroLink": "Or paste another link",
+  "usarLink": "Use this link",
+  "semOpcoes": "I found nothing similar. You can paste the right link.",
+  "buscando": "Searching YouTube: {n} of {total}. You can keep using the app.",
+  "pausada": "Paused: I searched {n} of {total}. You can continue or download what I found.",
+  "confiraTexto": "The ones I am not sure about stay unchecked. Click Check to choose.",
+  "leu": "I could read {n} of {total} songs.",
+  "leuSem_um": "I could read {n} song. The site does not say how many there are, so some may be missing.",
+  "leuSem_outros": "I could read {n} songs. The site does not say how many there are, so some may be missing.",
+  "fora_um": "{n} was left out.",
+  "fora_outros": "{n} were left out.",
+  "espera": {
+   "site": "YouTube asked me to wait. I will continue on my own soon.",
+   "internet": "The internet failed. I will continue on my own when it is back."
+  }
  }
 }

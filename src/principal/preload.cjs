@@ -27,7 +27,7 @@ contextBridge.exposeInMainWorld('medusa', {
   },
   discos: { listar: pedir('discos:listar'), montar: pedir('discos:montar') },
   baixar: { info: pedir('baixar:info'), comecar: pedir('baixar:comecar'), cancelar: pedir('baixar:cancelar'), descartar: pedir('baixar:descartar'), modulo: pedir('baixar:modulo'), atualizar: pedir('baixar:atualizar') },
-  lista: { entrada: pedir('lista:entrada'), ler: pedir('lista:ler'), cancelar: pedir('lista:cancelar'), comecar: pedir('lista:comecar') },
+  lista: { entrada: pedir('lista:entrada'), ler: pedir('lista:ler'), texto: pedir('lista:texto'), arquivo: pedir('lista:arquivo'), opcoes: pedir('lista:opcoes'), trocar: pedir('lista:trocar'), pausar: pedir('lista:pausar'), trecho: pedir('lista:trecho'), cancelar: pedir('lista:cancelar'), comecar: pedir('lista:comecar') },
   fila: { ver: pedir('fila:ver'), genero: pedir('fila:genero'), pausar: pedir('fila:pausar'), continuar: pedir('fila:continuar'), cancelar: pedir('fila:cancelar'), denovo: pedir('fila:denovo'), dispensar: pedir('fila:dispensar') },
   letra: { ler: pedir('letra:ler'), procurar: pedir('letra:procurar'), salvar: pedir('letra:salvar'), corrigir: pedir('letra:corrigir'), idioma: pedir('letra:idioma'), ajustar: pedir('letra:ajustar'), apagar: pedir('letra:apagar'), arquivo: pedir('letra:arquivo'), traduzir: pedir('letra:traduzir'), abrir: pedir('letra:abrir'), achar: pedir('letra:achar'), parar: pedir('letra:parar'), todas: pedir('letra:todas'), google: pedir('letra:google'), copiada: pedir('letra:copiada') },
   escuta: { estado: pedir('escuta:estado'), baixar: pedir('escuta:baixar'), cancelar: pedir('escuta:cancelar'), apagar: pedir('escuta:apagar') },

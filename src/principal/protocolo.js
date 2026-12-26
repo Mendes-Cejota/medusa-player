@@ -28,7 +28,7 @@ async function comFaixa(pedido, arquivo) {
   return new Response(Readable.toWeb(f), { status, headers: h });
 }
 
-export function atender({ interfaceDir, som, capa, papel, distro, gif = () => null, animacao = () => null, capaviva = () => null, clipe = () => null, miniatura = () => null }) {
+export function atender({ interfaceDir, som, capa, papel, distro, gif = () => null, animacao = () => null, capaviva = () => null, clipe = () => null, trecho = () => null, miniatura = () => null }) {
   return async (pedido) => {
     try {
       const u = new URL(pedido.url);
@@ -41,6 +41,7 @@ export function atender({ interfaceDir, som, capa, papel, distro, gif = () => nu
       }
       if (u.host === 'som') { const f = som(id); return f ? await comFaixa(pedido, f) : nada(); }
       if (u.host === 'clipe') { const f = clipe(); return f ? await comFaixa(pedido, f) : nada(); }
+      if (u.host === 'trecho') { const f = trecho(id); return f ? await comFaixa(pedido, f) : nada(); }
       if (u.host === 'capaviva') { const f = capaviva(id); return f ? await comFaixa(pedido, f) : nada(); }
       const arq = u.host === 'capa' ? await capa(id) : u.host === 'papel' ? papel() : u.host === 'distro' ? distro() : u.host === 'gif' ? gif() : u.host === 'animacao' ? animacao(id) : u.host === 'miniatura' ? await miniatura(id) : null;
       if (!arq) return nada();

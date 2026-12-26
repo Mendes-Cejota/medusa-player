@@ -21,7 +21,7 @@ const codigoDe = (e) => e?.codigo ?? (e?.code === 'ENOSPC' ? 'disco-cheio' : ['E
 const valida = (d) => d && typeof d === 'object' && Array.isArray(d.lotes);
 export const contar = (l) => {
   const n = { total: l.itens.length, prontas: 0, tenho: 0, falhas: 0, faltam: 0 };
-  for (const x of l.itens) n[{ pronta: 'prontas', tenho: 'tenho', falhou: 'falhas' }[x.estado] ?? 'faltam']++;
+  for (const x of l.itens) { if (x.estado === 'fora') n.fora = (n.fora ?? 0) + 1; else n[{ pronta: 'prontas', tenho: 'tenho', falhou: 'falhas' }[x.estado] ?? 'faltam']++; }
   return n;
 };
 /** Quanto a música deve ocupar, para avisar antes. MP3 fica perto de 245 kbps; M4A, de 135. */
@@ -69,7 +69,7 @@ export class Fila {
 
   /* ---------- pedidos da pessoa ---------- */
   async juntar({ cabeca, itens, modo, genero, playlist, letras }) {
-    const l = { id: crypto.randomBytes(5).toString('hex'), bib: this.idBib(), titulo: cabeca.titulo, site: cabeca.site, album: cabeca.album, modo, genero, letras, estado: 'andando', criado: Date.now(), playlist: playlist ? { nome: playlist.nome, id: playlist.id ?? null, criada: false, minhas: [] } : null, itens };
+    const l = { id: crypto.randomBytes(5).toString('hex'), bib: this.idBib(), titulo: cabeca.titulo, site: cabeca.site, album: cabeca.album, artista: cabeca.artista ?? '', modo, genero, letras, estado: 'andando', criado: Date.now(), playlist: playlist ? { nome: playlist.nome, id: playlist.id ?? null, criada: false, minhas: [] } : null, itens };
     this.d.lotes.push(l);
     await this._guardar(true);
     this._avisar(l, l.itens);
@@ -147,7 +147,7 @@ export class Fila {
     if (!itens.length || !b) return;
     Object.defineProperty(l, 'sugerindo', { value: true, configurable: true, enumerable: false });
     const meus = [...new Set([...Object.values(b.dados.musicas).map((m) => m.genero), ...l.itens.map((x) => x.genero)].filter(Boolean))];
-    sugerir({ itens: itens.map((x) => ({ i: x.i, artista: x.artista, genero: x.doSite })), musicas: Object.values(b.dados.musicas), meus, mb: this.mb, idioma: this.idioma(), vale: () => !this.encerrada && l.estado === 'andando' && this.bib() === b,
+    sugerir({ itens: itens.map((x) => ({ i: x.i, artista: x.principal || x.artista, genero: x.doSite })), musicas: Object.values(b.dados.musicas), meus, mb: this.mb, idioma: this.idioma(), vale: () => !this.encerrada && l.estado === 'andando' && this.bib() === b,
       aoAchar: (s) => {
         const m = [];
         for (const { i, genero } of s) { const x = l.itens.find((y) => y.i === i); if (x?.estado === 'fila' && x.de !== 'pessoa') { Object.assign(x, { genero, de: 'sugestao', sugestao: genero || null }); m.push(x); } }
@@ -163,7 +163,7 @@ export class Fila {
     let g = converter(info.genero, meus, idioma);
     // Ainda não deu tempo de perguntar por este artista: ele passa na frente, com limite.
     if (!g && !x.de) {
-      const f = await Promise.race([this.mb.familia(x.artista || info.artista, { urgente: true }).catch(() => null), new Promise((r) => setTimeout(r, 20 * this.unidade, null))]);
+      const f = await Promise.race([this.mb.familia(x.principal || x.artista || info.artista, { urgente: true }).catch(() => null), new Promise((r) => setTimeout(r, 20 * this.unidade, null))]);
       g = f && converter(nomeDaFamilia(f, idioma), meus, idioma);
     }
     if (g && x.de !== 'pessoa') Object.assign(x, { genero: g, de: 'sugestao', sugestao: g });
@@ -215,14 +215,15 @@ export class Fila {
     const pasta = await y.pastaNova();
     try {
       const guardada = path.join(pasta, 'site.json'), info = await y.info(x.url, { sinal, guardar: guardada });
-      const titulo = l.album && l.site === 'youtube' ? x.titulo : info.site === 'soundcloud' ? separarDono(info.titulo, info.artista) : info.titulo, artista = info.artista || x.artista;
+      // De uma lista de nomes, valem o nome, o artista e o álbum da lista.
+      const titulo = x.daLista || (l.album && l.site === 'youtube') ? x.titulo : info.site === 'soundcloud' ? separarDono(info.titulo, info.artista) : info.titulo, artista = (x.daLista && x.artista) || info.artista || x.artista;
       Object.assign(x, { titulo, artista, duracao: info.duracao || x.duracao });
       if (tem({ videoId: info.videoId, titulo, artista, duracao: info.duracao })) return this._naPlaylist(l);
       const [genero, capa] = [await this._generoDe(l, x, info), await y.capa(info, pasta)];
       const artistas = new Set(l.itens.map((i) => i.artista).filter(Boolean));
-      const meta = { titulo, artista, album: l.album ? l.titulo : info.album || '', genero, ano: info.ano, ...(l.album ? { faixa: x.faixa } : {}) };
+      const meta = { titulo, artista, album: l.album ? l.titulo : (x.daLista ? x.album : info.album) || '', genero, ano: info.ano, ...(l.album ? { faixa: x.faixa } : {}) };
       let ultimo = 0;
-      const r = await y.baixar({ info, meta: { ...meta, artistaAlbum: l.album && artistas.size > 1 ? '' : artista }, formato: this.formato(), capa, pasta, sinal, respostaDoSite: guardada,
+      const r = await y.baixar({ info, meta: { ...meta, artistaAlbum: x.daLista ? (l.album && l.artista) || x.principal || artista : l.album && artistas.size > 1 ? '' : artista }, formato: this.formato(), capa, pasta, sinal, respostaDoSite: guardada,
         aoProgresso: (p) => { x.parte = p.fase === 'baixando' ? p.parte * 0.85 : 0.85 + p.parte * 0.14; const n = Math.floor(x.parte * 100); if (n !== ultimo) { ultimo = n; this._avisar(l, [x]); } } });
       if (sinal.aborted) throw erro('cancelado');
       const nova = await b.adicionarArquivo(r.arquivo, { ...meta, geral: !genero, duracao: r.duracao, videoId: info.videoId, capa: Boolean(capa), lote: true, deNovo: Boolean(x.denovo) });

@@ -37,6 +37,8 @@ import { vigiado } from './proteger.js';
 import { desinstalar, apagarAjustes, testarInstalado } from '../instalador/nucleo.js';
 import { levantar, apagarMusicas, apagarExtras } from '../instalador/musicas.js';
 import { CABELOS } from '../interface/js/cabelos.js';
+import { Achador } from '../download/achar.js';
+import { decodificar } from '../download/nomes.js';
 import { eDanca, unicaValida } from '../interface/js/dancas.js';
 import { ambienteLimpo, abrirSolto } from './processos.js';
 import { spawn } from 'node:child_process';
@@ -84,7 +86,11 @@ const fila = new Fila({
   pasta: DADOS, youtube, mb: musicbrainz, bib: () => bib, idBib: () => registro?.id ?? '', disponivel: () => disponivel, formato: () => config.d.formato, idioma: () => idioma(), avisar: (p) => mandar('progresso', { tipo: 'fila', ...p }),
   letras: (ids) => { if (config.d.letraBusca) for (const id of ids) procura.comecar(id, { jeito: 'lote' }); }
 });
-const playlists = new Playlists({ youtube, fila, mb: musicbrainz, miniaturas, bib: () => bib, idioma: () => idioma(), formato: () => config.d.formato, mandar: (p) => mandar('progresso', { tipo: 'lista', ...p }) });
+// Um trecho para ouvir antes de escolher: arquivos pequenos em uma pasta temporária, que sai junto com a lista.
+const trechos = { pasta: null, prontos: new Map(), sinal: null };
+async function soltarTrechos() { trechos.sinal?.abort(); const p = trechos.pasta; Object.assign(trechos, { pasta: null, prontos: new Map(), sinal: null }); if (p) await fsp.rm(p, { recursive: true, force: true }).catch(() => {}); }
+const achador = new Achador({ youtube, pasta: DADOS });
+const playlists = new Playlists({ achador, aoLargar: soltarTrechos, youtube, fila, mb: musicbrainz, miniaturas, bib: () => bib, idioma: () => idioma(), formato: () => config.d.formato, mandar: (p) => mandar('progresso', { tipo: 'lista', ...p }) });
 procura.segurar = () => fila.ocupada();
 
 const avisarBandeja = () => bandeja?.estado({ aberta: janelas.aberta, lado: janelas.lado, semBolinha: config.d.semBolinha });
@@ -205,7 +211,7 @@ const textoCurto = (s, max = 300) => { if (typeof s !== 'string' || s.length > m
 const TIPO = (t) => { if (t !== 'albuns' && t !== 'playlists') throw erro('pedido-invalido'); return t; };
 const daCasa = (e) => e.senderFrame?.url.startsWith('medusa://app/');
 // Enquanto um destes anda, a atualização espera.
-const DEMORADOS = new Set(['baixar:comecar', 'baixar:atualizar', 'bib:importar', 'bib:organizar', 'bib:exemplo', 'fora:importar', 'clipe:baixar', 'clipe:usar', 'capaviva:preparar', 'escuta:baixar', 'tradutor:baixar', 'letra:traduzir']);
+const DEMORADOS = new Set(['baixar:comecar', 'baixar:atualizar', 'bib:importar', 'bib:organizar', 'bib:exemplo', 'fora:importar', 'clipe:baixar', 'clipe:usar', 'capaviva:preparar', 'escuta:baixar', 'tradutor:baixar', 'letra:traduzir', 'lista:trecho', 'lista:trocar', 'lista:arquivo']);
 let demorados = 0;
 const ocupado = () => demorados > 0 || fila.ocupada() || procura.trabalhando();
 function atenderPedido(canal, f) {
@@ -480,6 +486,26 @@ function registrarPedidos() {
   const daFila = (id) => { const l = fila.achar(textoCurto(id, 40)); if (l.bib !== registro?.id) throw erro('pedido-invalido'); return l.id; };
   atenderPedido('lista:entrada', async (link) => { exigirBib(); return playlists.entrada(textoCurto(link, 2000)); });
   atenderPedido('lista:ler', async (link) => { exigirBib(); return playlists.ler(textoCurto(link, 2000)); });
+  atenderPedido('lista:texto', async (x) => { exigirBib(); if (typeof x !== 'string' || x.length > 2e6) throw erro('grande'); return playlists.escrita(x, ''); });
+  atenderPedido('lista:arquivo', async () => {
+    exigirBib();
+    const r = await dialog.showOpenDialog(janelas.app, { title: textos().nomes.enviar, properties: ['openFile'], filters: [{ name: 'CSV, TXT', extensions: ['csv', 'txt', 'tsv'] }] });
+    if (r.canceled) return null;
+    if ((await fsp.stat(r.filePaths[0])).size > 5e6) throw erro('grande');
+    return playlists.escrita(decodificar(await fsp.readFile(r.filePaths[0])), path.basename(r.filePaths[0]));
+  });
+  atenderPedido('lista:opcoes', async (id, i) => playlists.opcoes(id, i));
+  atenderPedido('lista:trocar', async (id, i, v) => playlists.trocar(id, i, typeof v?.link === 'string' ? { link: textoCurto(v.link, 2000) } : { videoId: textoCurto(v?.videoId, 200) }));
+  atenderPedido('lista:pausar', async (id, sim) => playlists.pausarBusca(id, sim === true));
+  atenderPedido('lista:trecho', async (videoId) => {
+    if (!/^[\w-]{11}$/.test(videoId ?? '') || !playlists.atual?.nomes) throw erro('pedido-invalido');
+    if (trechos.prontos.has(videoId)) return videoId;
+    trechos.sinal?.abort();
+    const c = trechos.sinal = new AbortController(), pasta = trechos.pasta ??= await youtube.pastaNova(), f = await youtube.trecho(videoId, { pasta, sinal: c.signal });
+    if (trechos.pasta !== pasta) throw erro('cancelado');
+    trechos.prontos.set(videoId, f);
+    return videoId;
+  });
   atenderPedido('lista:cancelar', async () => playlists.cancelar());
   atenderPedido('lista:comecar', async (id, r) => { exigirBib(); return playlists.comecar(id, r); });
   atenderPedido('fila:ver', async () => fila.ver());
@@ -699,6 +725,8 @@ async function sair() {
   tradutor.cancelar();
   tradutor.parar();
   playlists.parar();
+  await soltarTrechos();
+  await achador.parar();
   procura.encerrar();
   escuta.cancelarModelo();
   escuta.parar();
@@ -750,6 +778,7 @@ app.whenReady().then(async () => {
     miniatura: (id) => miniaturas.de(id),
     papel: () => (config.d.imagem ? path.join(DADOS, path.basename(config.d.imagem)) : null),
     clipe: () => clipe?.arquivo ?? null,
+    trecho: (id) => trechos.prontos.get(id) ?? null,
     capaviva: (n) => (disponivel && bib ? bib.vivas.arquivo(n) : null),
     gif: () => { const g = gifNovo ?? config.d.gif; return g ? path.join(DADOS, path.basename(g.arquivo)) : null; },
     animacao: (n) => (/^gif[1-6](_parado)?\.webp$/.test(n) ? path.join(DADOS, PASTA_GIFS, n) : null),
