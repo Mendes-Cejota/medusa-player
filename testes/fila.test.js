@@ -145,6 +145,12 @@ test('gênero: a escolha da pessoa vence a sugestão atrasada, e a pasta só nas
   assert.deepEqual([g.a0, g.a1, g.a2, g.a3], ['Forró', 'Rap', 'Rock', 'Vaporwave']);
   assert.equal(m.fila.trocarGenero(id, [3], 'Outro'), 0, 'depois de pronta, é Organizar');
 });
+test('nomes que chegam depois completam a fila, sem mexer na escolha da pessoa', async (t) => {
+  const m = await mesa(t, { demora: 60 }), id = await junta(m, 5, { itens: { 3: { titulo: '', artista: '', genero: 'Forró', de: 'pessoa' }, 4: { titulo: '' } } });
+  m.fila.completar(id, [{ i: 3, titulo: 'Nova', artista: 'Z', duracao: 9, genero: 'Rock', capa: '', videoId: 'a3', url: 'https://x/a3', motivo: null }, { i: 4, titulo: 'Só prévia', artista: 'Z', videoId: 'a4', motivo: 'previa' }]); m.fila.completou(id);
+  const l = lote(m, id).itens; assert.deepEqual([l[3].titulo, l[3].genero, l[4].estado, l[4].motivo], ['Nova', 'Forró', 'falhou', 'previa']);
+  await acabou(m, id); assert.deepEqual(contar(lote(m, id)), { total: 5, prontas: 4, tenho: 0, falhas: 1, faltam: 0 });
+});
 test('modos: um gênero para todas e pasta Geral; álbum leva número da faixa', async (t) => {
   const m = await mesa(t), a = await junta(m, 2, { modo: 'um', genero: 'Samba', playlist: null }); await acabou(m, a);
   assert.ok((await audiosReais(m.casa)).every((p) => p.startsWith('Generos/Samba/')));

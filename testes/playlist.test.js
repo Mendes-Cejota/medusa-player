@@ -4,7 +4,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { lerEntrada, lerLink, seguirCurto } from '../src/download/link.js';
 import { lerLista, separarDono } from '../src/download/lista.js';
-import { classificar } from '../src/download/youtube.js';
+import { classificar, arrumarInfo } from '../src/download/youtube.js';
 import { converter, daBiblioteca, lerMusicBrainz, MusicBrainz, sugerir, artistasDe } from '../src/download/generos.js';
 import { Playlists, Miniaturas } from '../src/principal/playlists.js';
 import { Biblioteca } from '../src/principal/biblioteca.js';
@@ -85,6 +85,24 @@ test('nomes estranhos não quebram nada', async () => {
   assert.equal(cabeca.titulo, 'Nomes <b>estranhos</b>/..');
 });
 
+test('"Música - Artista" ao contrário: quem publicou diz qual é o artista', () => {
+  const f = (title, channel) => { const { titulo, artista } = arrumarInfo({ id: 'x', title, channel }); return [titulo, artista]; };
+  assert.deepEqual(f('Maré Alta [CC-BY] - Lia Prado', 'Lia Prado'), ['Maré Alta [CC-BY]', 'Lia Prado']);
+  assert.deepEqual(f('Lado B - Parte 2 - Lia Prado', 'Lia Prado - Topic'), ['Lado B - Parte 2', 'Lia Prado']);
+  assert.deepEqual(f('Lia Prado - Maré Alta (Official Video)', 'Lia Prado'), ['Maré Alta', 'Lia Prado']);
+  assert.deepEqual(f('Lia Prado - Maré Alta', 'Selo Qualquer'), ['Maré Alta', 'Lia Prado']);
+  assert.deepEqual(f('Lia Prado - Lia Prado', 'Lia Prado'), ['Lia Prado', 'Lia Prado']);
+});
+test('SoundCloud: dá para começar antes de os nomes chegarem, e eles seguem para a fila', async (t) => {
+  const u = 'https://soundcloud.com/lia-prado/sets/vento-leste', plana = amostra('nuvem').map((l) => { const j = JSON.parse(l); return JSON.stringify({ ...j, url: `https://api-v2.soundcloud.com/tracks/${j.id}`, webpage_url: `https://api-v2.soundcloud.com/tracks/${j.id}` }); });
+  const seguiu = [], { p, chegou, lotes, y } = await mesa(t, { [u]: { plana, detalhes: amostra('nuvem-detalhes') } }, { fila: { juntar: async (l) => { lotes.push(l); return 'lote1'; }, completar: (id, l) => seguiu.push(...l.filter((x) => !x.lendo)), completou: (id) => seguiu.push(id) } });
+  let solta; const de = y._ytdlp; y._ytdlp = async (a, o) => { if (!a.includes('--flat-playlist')) await new Promise((r) => { solta = r; }); return de(a, o); };
+  const { id } = await p.ler(u); await esperar(() => chegou.lido && solta); assert.equal(chegou.completa, undefined);
+  await p.comecar(id, { marcadas: [0, 1, 2, 3, 4, 5], modo: 'auto' });
+  assert.deepEqual(lotes[0].itens.map((x) => x.url), [900, 901, 902, 903, 904, 905].map((n) => `sc-numero:${n}`));
+  solta(); await esperar(() => seguiu.at(-1) === 'lote1');
+  assert.deepEqual([seguiu[0].titulo, seguiu[0].videoId, seguiu[1].motivo], ['Maré Alta', 'sc:lia-prado/alta', 'previa']);
+});
 test('gênero: usa o que a pessoa já tem e não cria nomes parecidos', () => {
   assert.equal(converter('Hip-Hop', ['Rap', 'Rock']), 'Rap');
   assert.equal(converter('hip hop', ['Hip-Hop']), 'Hip-Hop');
@@ -155,7 +173,7 @@ test('escolher: 500 músicas em pouco tempo, e a escolha da pessoa vale mais que
   await esperar(() => chegou.generosProntos);
   assert.ok(Date.now() - antes < 3000, `${Date.now() - antes} ms`);
   assert.equal(chegou.itens.length, 520); assert.equal(chegou.itens[7].tenho, ja);
-  assert.ok(chegou.itens.every((x) => !('url' in x)));
+  assert.ok(chegou.itens.every((x) => !('url' in x) && x.baixavel));
   await assert.rejects(p.comecar(id, { marcadas: [], modo: 'auto' }), { codigo: 'lista-nada-marcado' });
   await assert.rejects(p.comecar(id + 1, { marcadas: [1], modo: 'auto' }), { codigo: 'pedido-invalido' });
   const r = await p.comecar(id, { marcadas: [0, 1, 2], modo: 'auto', generos: { 1: 'Samba', 2: '' }, letras: true, playlist: { nome: 'Churrasco' } });

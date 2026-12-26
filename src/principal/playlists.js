@@ -39,7 +39,7 @@ export class Miniaturas {
 
 export class Playlists {
   /** @param {{youtube: object, fila: object, mb: object, bib: () => object, idioma: () => string, formato: () => string, mandar: (p: object) => void, miniaturas: Miniaturas}} op */
-  constructor(op) { Object.assign(this, op); this.atual = null; this.n = 0; }
+  constructor(op) { Object.assign(this, op); this.atual = null; this.n = 0; this.seguindo = new Set(); }
 
   /** Diz o que a pessoa colou, sem ler nada do site. O link curto é seguido aqui. */
   async entrada(texto) {
@@ -49,6 +49,8 @@ export class Playlists {
     return { musica: e.musica?.url ?? null, lista: e.lista ?? null };
   }
   cancelar() { const a = this.atual; this.atual = null; a?.c.abort(); }
+  // Ao fechar o app ou trocar de biblioteca, para também as que já estão na fila e ainda recebiam os nomes.
+  parar() { this.cancelar(); for (const a of this.seguindo) a.c.abort(); this.seguindo.clear(); }
 
   async ler(texto) {
     const { lista } = await this.entrada(texto);
@@ -60,17 +62,21 @@ export class Playlists {
     const vale = () => this.atual === a;
     const mandar = () => { clearTimeout(relogio); relogio = null; if (vale() && Object.keys(junta).length) { this.mandar({ id: a.id, ...junta }); } junta = {}; };
     const por = (p) => { for (const [k, v] of Object.entries(p)) junta[k] = Array.isArray(v) ? [...(junta[k] ?? []), ...v] : v; relogio ??= setTimeout(mandar, 120); };
-    const publico = (x) => { x.tenho = x.lendo ? null : comparar(x)?.id ?? null; const { capa, numero, url, ...y } = x; return { ...y }; };
+    const publico = (x) => { x.tenho = x.lendo ? null : comparar(x)?.id ?? null; const { capa, numero, url, ...y } = x; return { ...y, baixavel: Boolean(url) }; };
     (async () => {
       const f = await fsp.statfs(b.raiz).catch(() => null);
       por({ espaco: { livre: f ? f.bavail * f.bsize : null, ...taxaDe(this.formato()) } });
       await lerLista({ youtube: this.youtube, lista, sinal: a.c.signal, aoChegar: (p) => {
+        if (a.lote) { if (p.mudou) { this.miniaturas.lembrar(p.mudou); this.fila.completar(a.lote, p.mudou); } return; }
         if (!vale()) return;
+        if (p.plana) { a.lido = true; por({ lido: true }); }
         if (p.cabeca) { a.cabeca = p.cabeca; por({ cabeca: p.cabeca }); }
         for (const k of ['itens', 'mudou']) if (p[k]) { if (k === 'itens') a.itens.push(...p[k]); this.miniaturas.lembrar(p[k]); por({ [k]: p[k].map(publico) }); }
       } });
-      a.lido = true;
-      por({ lido: true });
+      if (a.lote) { this.seguindo.delete(a); this.fila.completou(a.lote); return; }
+      if (!vale()) return;
+      a.completa = true;
+      por({ completa: true });
       mandar();
       // Os gêneros vêm depois, em segundo plano. Dá para começar a baixar sem esperar.
       const musicas = Object.values(b.dados.musicas);
@@ -79,6 +85,7 @@ export class Playlists {
       por({ generosProntos: true });
       mandar();
     })().catch((e) => {
+      if (a.lote) { this.seguindo.delete(a); this.fila.completou(a.lote); return; }
       if (!vale() || e.codigo === 'cancelado') return;
       // Já deu para ler uma parte: ela continua valendo, com o aviso.
       if (!e.codigo) console.error('lista', e);
@@ -114,7 +121,10 @@ export class Playlists {
       if (ja && !['juntar', 'outra'].includes(r.playlist.se)) return { existe: { nome: ja.nome, total: ja.musicas.length } };
       if (ja && r.playlist.se === 'outra') { let i = 2; while (b.acharPlaylist(`${n} ${i}`)) i++; playlist = { nome: `${n} ${i}` }; } else playlist = ja ? { nome: ja.nome, id: ja.id } : { nome: n };
     }
-    this.cancelar();
-    return { lote: await this.fila.juntar({ cabeca: { ...a.cabeca, titulo: a.cabeca.titulo || 'Playlist' }, itens, modo: r.modo, genero, playlist, letras: r.letras === true }) };
+    // Os nomes que ainda não chegaram vão direto para a fila.
+    this.atual = null;
+    const lote = await this.fila.juntar({ cabeca: { ...a.cabeca, titulo: a.cabeca.titulo || 'Playlist' }, itens, modo: r.modo, genero, playlist, letras: r.letras === true });
+    if (a.completa) a.c.abort(); else { a.lote = lote; this.seguindo.add(a); this.fila.completar(lote, a.itens.filter((x) => !x.lendo)); }
+    return { lote };
   }
 }

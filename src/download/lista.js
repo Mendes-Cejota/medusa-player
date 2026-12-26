@@ -34,7 +34,7 @@ const idDaNuvem = (url) => { const l = lerLink(url ?? ''); return l.site === 'so
 export function itemDaNuvem(j, album) {
   const l = idDaNuvem(j.webpage_url) ?? idDaNuvem(j.url);
   // Na primeira leitura, o SoundCloud só entrega os endereços. O nome vem na segunda.
-  if (!j.title) return { videoId: l?.id ?? null, url: l?.url ?? null, numero: String(j.id ?? ''), titulo: l ? texto(l.id.split('/')[1].replace(/[-_]+/g, ' ')) : '', artista: '', album: album || '', duracao: 0, genero: '', capa: '', motivo: null, lendo: true };
+  if (!j.title) return { videoId: l?.id ?? null, url: l?.url ?? (/^\d{1,20}$/.test(j.id ?? '') ? `sc-numero:${j.id}` : null), numero: String(j.id ?? ''), titulo: l ? texto(l.id.split('/')[1].replace(/[-_]+/g, ' ')) : '', artista: '', album: album || '', duracao: 0, genero: '', capa: '', motivo: null, lendo: true };
   if (!l) return null;
   const f = arrumarFaixa(j, l), capa = (j.thumbnails ?? []).find((t) => t.id === 'large')?.url ?? j.thumbnail ?? '';
   return { videoId: l.id, url: l.url, numero: String(j.id ?? ''), titulo: separarDono(f.titulo, f.artista), artista: f.artista, album: album || '', duracao: Number(f.duracao) || 0, genero: f.genero, capa, motivo: faixaSoTemPrevia(j) ? 'previa' : null };
@@ -44,7 +44,7 @@ export const motivoCurto = (codigo) => MOTIVOS[codigo] ?? 'removida';
 
 /**
  * @param {{youtube: object, lista: object, sinal: AbortSignal, aoChegar: (p: object) => void}} op
- * aoChegar recebe {cabeca}, {itens: [...]} e {mudou: [...]}. Cada item tem a sua posição em "i".
+ * aoChegar recebe {cabeca}, {itens: [...]}, {plana: true} quando a lista inteira apareceu, e {mudou: [...]}. Cada item tem a sua posição em "i".
  */
 export async function lerLista({ youtube, lista, sinal, aoChegar }) {
   const limite = lista.mix ? LIMITE_MIX : LIMITE_LISTA, itens = [], vistos = new Set();
@@ -63,6 +63,8 @@ export async function lerLista({ youtube, lista, sinal, aoChegar }) {
   const linha = (f) => (l) => { if (l[0] !== '{') return; let j; try { j = JSON.parse(l); } catch { return; } f(j); };
   await youtube._ytdlp(['--flat-playlist', '--lazy-playlist', '--yes-playlist', '--no-warnings', '--playlist-end', String(limite), '-j', '--', lista.url], { tempo: 300000, sinal, aoLinha: linha(por) });
   if (!itens.length) throw erro('lista-vazia');
+  // A partir daqui já dá para baixar. No SoundCloud, os nomes continuam chegando.
+  aoChegar({ plana: true });
   if (lista.site === 'soundcloud') await detalhesDaNuvem({ youtube, lista, sinal, itens, vistos, album: cabeca.album ? cabeca.titulo : '', aoChegar, linha });
   if (itens.every((x) => x.motivo && x.motivo !== 'repetida')) throw erro('lista-sem-musica');
   return { cabeca, itens };
@@ -83,7 +85,7 @@ async function detalhesDaNuvem({ youtube, lista, sinal, itens, vistos, album, ao
   };
   const aoErro = (d) => { resto += d; const l = resto.split('\n'); resto = l.pop(); for (const t of l) { const m = /ERROR: \[soundcloud\] ([^:\s]+):/i.exec(t); if (m) falhas.set(m[1], motivoCurto(classificar(t))); } };
   try {
-    await youtube._ytdlp(['--lazy-playlist', '--yes-playlist', '--ignore-errors', '--no-warnings', '--playlist-end', String(itens.length), '--sleep-requests', '0.25', '-j', '--', lista.url], { tempo: 0, sinal, aoLinha: linha(receber), aoErro });
+    await youtube._ytdlp(['--lazy-playlist', '--yes-playlist', '--ignore-errors', '--no-warnings', '--playlist-end', String(itens.length), '-j', '--', lista.url], { tempo: 0, sinal, aoLinha: linha(receber), aoErro });
   } catch (e) {
     // Com alguma faixa fora do ar, o yt-dlp termina com erro mesmo tendo lido as outras.
     if (e.codigo === 'cancelado' || (['sem-internet', 'sc-espere', 'site-espere'].includes(e.codigo) && itens.every((x) => x.lendo))) throw e;
@@ -91,7 +93,7 @@ async function detalhesDaNuvem({ youtube, lista, sinal, itens, vistos, album, ao
   for (const x of itens) {
     if (!x.lendo) continue;
     delete x.lendo;
-    x.motivo ??= falhas.get(x.numero) ?? falhas.get(x.videoId?.slice(3)) ?? (x.videoId ? null : 'removida');
+    x.motivo ??= falhas.get(x.numero) ?? falhas.get(x.videoId?.slice(3)) ?? null;
     // Não consegui ler esta agora, mas ela tem endereço: tenta de verdade na hora de baixar.
     aoChegar({ mudou: [x] });
   }

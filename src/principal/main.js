@@ -134,7 +134,7 @@ async function ativar(reg) {
   try { dados = JSON.parse(await fsp.readFile(copiaIndice(reg.id), 'utf8')); } catch { /* ainda não há cópia */ }
   bib = criarBib(reg, dados);
   procura.outraBiblioteca();
-  playlists.cancelar();
+  playlists.parar();
   fila.outraBiblioteca();
   config.mudar({ atual: reg.id });
   try { await bib.abrir(); disponivel = true; await bib.vivas.ler(); } catch (e) { disponivel = false; if (e.codigo !== 'disco-fora') { mandarBib(); throw e; } }
@@ -299,7 +299,7 @@ function registrarPedidos() {
   atenderPedido('desinstalar:fazer', async (x) => {
     if (!INSTALADO) throw erro('nao-instalado');
     await descartar();
-    playlists.cancelar();
+    playlists.parar();
     await fila.encerrar();
     await bib?._vez;
     // Daqui em diante, nada mais escreve na biblioteca.
@@ -692,7 +692,7 @@ async function sair() {
   bandeja?.encerrar();
   tradutor.cancelar();
   tradutor.parar();
-  playlists.cancelar();
+  playlists.parar();
   procura.encerrar();
   escuta.cancelarModelo();
   escuta.parar();

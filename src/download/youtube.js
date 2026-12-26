@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { rodar, ambienteLimpo } from '../principal/processos.js';
+import { chave } from '../principal/nomes.js';
 import { lerLink, seguirCurto } from './link.js';
 import { escolherLegendas } from '../letras/video-letra.js';
 
@@ -40,8 +41,10 @@ export function arrumarInfo(j) {
   let titulo = j.track || '';
   let artista = j.artists?.join(', ') || j.artist || j.creator || '';
   if (!titulo) {
-    const t = limpar(j.title);
-    const m = /^(.{1,80}?)\s+[-–—]\s+(.+)$/.exec(t);
+    const t = limpar(j.title), fim = /^(.+)\s+[-–—]\s+([^-–—]+)$/.exec(t);
+    // "Música - Artista", ao contrário: quem publicou diz qual dos lados é o artista.
+    const virado = fim && chave(canal) && chave(fim[2]) === chave(canal) && chave(fim[1]) !== chave(canal);
+    const m = virado ? [t, fim[2], fim[1]] : /^(.{1,80}?)\s+[-–—]\s+(.+)$/.exec(t);
     if (m && !artista) { artista = m[1].trim(); titulo = m[2].trim(); } else titulo = m && artista ? m[2].trim() : t;
   }
   const minis = (j.thumbnails ?? []).filter((t) => /^https:\/\//.test(t.url ?? ''));
@@ -102,13 +105,16 @@ export class YouTube {
 
   /** Com guardar, a resposta do site fica em um arquivo, e baixar não precisa perguntar de novo. */
   async info(texto, { sinal, guardar } = {}) {
-    let l = lerLink(texto);
+    // Em playlists, o SoundCloud às vezes só dá o número da faixa. O endereço de verdade vem na resposta.
+    const numero = /^sc-numero:(\d{1,20})$/.exec(texto)?.[1];
+    let l = numero ? { site: 'soundcloud', url: `https://api-v2.soundcloud.com/tracks/${numero}` } : lerLink(texto);
     if (l.curto) l = await seguirCurto(l.curto, this.buscar);
     if (l.erro) throw erro(l.erro);
     const { saida } = await this._ytdlp(['-J', '--', l.url], { tempo: 90000, sinal });
     const j = JSON.parse(saida);
     if (guardar) await fsp.writeFile(guardar, saida);
     if (l.site === 'soundcloud') {
+      if (numero) { l = lerLink(j.webpage_url); if (l.erro || l.site !== 'soundcloud') throw erro('sc-removida'); }
       if (j._type === 'playlist' || j.entries) throw erro('link-varias');
       if (!/^soundcloud$/i.test(j.extractor_key ?? j.extractor ?? '')) throw erro('link-invalido');
       const f = arrumarFaixa(j, l);

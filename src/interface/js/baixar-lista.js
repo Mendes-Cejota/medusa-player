@@ -15,9 +15,9 @@ const desenhar = () => { if (naTela()) avisar('desenhar'); };
 
 /* ---------- peças ---------- */
 function miniatura(m, classe = '') {
-  const vazio = () => h('span', { class: `mini-capa ${classe}`, 'aria-hidden': 'true' }, icone('nota', 18));
+  const vazio = () => h('span', { class: `mini-capa ${classe}`, 'aria-hidden': 'true', 'data-de': m?.videoId ?? null }, icone('nota', 18));
   if (!m?.videoId) return vazio();
-  const i = h('img', { class: `mini-capa ${classe}`, src: `medusa://miniatura/${encodeURIComponent(m.videoId)}`, alt: '', draggable: 'false', decoding: 'async' });
+  const i = h('img', { class: `mini-capa ${classe}`, 'data-de': m.videoId, src: `medusa://miniatura/${encodeURIComponent(m.videoId)}`, alt: '', draggable: 'false', decoding: 'async' });
   i.addEventListener('error', () => i.replaceWith(vazio()), { once: true });
   return i;
 }
@@ -37,6 +37,9 @@ function listaLonga(quem, total, linha, rotulo) {
     e.setAttribute('role', 'listitem'); e.setAttribute('aria-posinset', i + 1); e.setAttribute('aria-setsize', total());
     vivas.set(i, e);
     if (velha) {
+      // A mesma imagem continua: a linha muda de situação sem piscar.
+      const a = velha.querySelector('.mini-capa'), b = e.querySelector('.mini-capa');
+      if (a?.dataset.de && a.dataset.de === b?.dataset.de) b.replaceWith(a);
       const k = velha.contains(document.activeElement) ? document.activeElement.dataset.foco : null, v = k && document.activeElement.matches(':focus-visible');
       velha.replaceWith(e);
       if (k) e.querySelector(`[data-foco="${CSS.escape(k)}"]`)?.focus({ preventScroll: true, focusVisible: v });
@@ -61,7 +64,7 @@ const nomeDoSite = (c) => (c.album ? x('albumDe', { site: SITES[c.site] }) : c.m
 const MODOS = ['auto', 'um', 'geral'];
 const colunaModos = (modo, usar, extra) => [h('h3', {}, x('organizar')), h('div', { class: 'modos', role: 'group', 'aria-label': x('organizar') }, MODOS.map((k) => [h(usar ? 'button' : 'div', { ...(usar ? { type: 'button', onclick: () => usar(k), 'aria-pressed': String(modo === k), 'data-foco': `modo:${k}` } : {}), class: `modo${modo === k ? ' ligado' : ''}` }, h('b', {}, x(`modo.${k}`)), h('span', {}, x(`modoTexto.${k}`))), k === 'um' && modo === 'um' ? extra : null]))];
 const botaoGenero = (nome, rotulo, foco, clique, classe = '') => h('button', { type: 'button', class: `genero-botao ${classe}`, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': rotulo, 'data-foco': foco, onclick: (e) => clique(e.currentTarget) }, h('span', {}, nome), icone('baixo', 18, { traco: 2.4 }));
-const nomes = (m) => h('span', { class: 'nomes' }, h('b', { title: m.titulo || null }, m.titulo || x('semNome')), h('small', {}, m.artista || ' '));
+const nomes = (m) => h('span', { class: 'nomes' }, h('b', { title: m.titulo || null }, m.titulo || x(m.lendo ? 'lendoUma' : 'semNome')), h('small', {}, m.artista || ' '));
 
 /* ---------- escolher ---------- */
 export const temLista = () => Boolean(L);
@@ -69,7 +72,7 @@ export function largarLista() { if (!L) return; A.cancelar(); L = null; }
 export async function lerLista(link) {
   largarLista();
   for (const l of [...fila.lotes.values()]) if (l.estado === 'fim' && !l.conta.falhas) F.dispensar(l.id);
-  const eu = L = { id: null, link, cabeca: null, itens: [], fora: new Set(), dentro: new Set(), modo: 'auto', generos: {}, um: null, criar: true, letras: true, lido: false, prontos: false, espaco: null, chegou: [] };
+  const eu = L = { id: null, link, cabeca: null, itens: [], fora: new Set(), dentro: new Set(), modo: 'auto', generos: {}, um: null, criar: true, letras: true, lido: false, completa: false, prontos: false, espaco: null, chegou: [] };
   desenhar();
   const r = await A.ler(link);
   if (L !== eu) return null;
@@ -79,12 +82,12 @@ export async function lerLista(link) {
   for (const p of L.chegou.splice(0)) receber(p);
   return null;
 }
-const pode = (m) => !m.motivo && m.videoId;
+const pode = (m) => !m.motivo && m.baixavel;
 // Marcada: a pessoa decide. Sem decisão, vêm todas, menos as que ela já tem.
 const marcada = (m) => pode(m) && (L.dentro.has(m.i) || (!m.tenho && !L.fora.has(m.i)));
 const marcadas = () => L.itens.filter(marcada);
 const generoDe = (m) => L.generos[m.i] ?? m.sugestao ?? null;
-const rotuloGenero = (m) => { const g = generoDe(m); return g === null ? (L.prontos || (L.lido && !m.artista) ? nomeGenero('') : x('procurandoGenero')) : nomeGenero(g); };
+const rotuloGenero = (m) => { const g = generoDe(m); return g === null ? (L.prontos || (L.completa && !m.artista) ? nomeGenero('') : x('procurandoGenero')) : nomeGenero(g); };
 const doMesmo = (m) => { const k = chave(m.artista); return k ? L.itens.filter((y) => pode(y) && chave(y.artista) === k && (!y.tenho || L.dentro.has(y.i))) : [m]; };
 function marcar(m, sim) { L.fora.delete(m.i); L.dentro.delete(m.i); if (sim && m.tenho) L.dentro.add(m.i); else if (!sim && !m.tenho) L.fora.add(m.i); }
 
@@ -114,6 +117,7 @@ function textoAviso(n) {
   if (L.erro) return textoErro(L.erro) + (L.itens.length ? ` ${x('parte')}` : '');
   if (!L.lido) return x('lendoTexto', { n: L.itens.length });
   const l = [];
+  if (L.itens.some((m) => m.lendo)) return x('lendoNomes', { n: L.itens.filter((m) => m.lendo).length });
   if (L.cabeca.mix) l.push(x('mixAviso'));
   else if (L.itens.some((m) => m.tenho)) l.push(x('jaTem'));
   if (n && L.espaco) l.push(x('espaco', { quanto: tamanho(bytes()) }));
@@ -152,9 +156,9 @@ async function comecar() {
   } finally { l.indo = false; contas(); }
 }
 // Pergunta com bolinhas de escolha. A primeira vem marcada.
-function qualDas(titulo, texto, opcoes, sim = t('baixar.continuar')) {
+function qualDas(titulo, texto, opcoes, sim = t('baixar.continuar'), nao = t('comum.cancelar')) {
   let v = opcoes[0][0];
-  return dialogo(titulo, h('div', { class: 'escolhas' }, texto ? h('p', {}, texto) : null, opcoes.map(([k, nome], i) => h('label', { class: 'marcar' }, h('input', { type: 'radio', name: 'qual', checked: i === 0, autofocus: i === 0, onchange: () => { v = k; } }), h('span', {}, nome)))), [{ texto: t('comum.cancelar') }, { texto: sim, principal: true, valor: () => v }]);
+  return dialogo(titulo, h('div', { class: 'escolhas' }, texto ? h('p', {}, texto) : null, opcoes.map(([k, nome], i) => h('label', { class: 'marcar' }, h('input', { type: 'radio', name: 'qual', checked: i === 0, autofocus: i === 0, onchange: () => { v = k; } }), h('span', {}, nome)))), [{ texto: nao }, { texto: sim, principal: true, valor: () => v }]);
 }
 export const umaOuTodas = (mix) => qualDas(x('umaOuTodas'), '', [['uma', x('soEsta')], ['todas', x(mix ? 'aMix' : 'aPlaylist')]]);
 
@@ -169,14 +173,16 @@ function receber(p) {
   for (const m of p.mudou ?? []) { L.itens[m.i] = { ...L.itens[m.i], ...m }; if (!m.lendo) delete L.itens[m.i].lendo; mexidas.push(m.i); }
   // O que a pessoa escolheu fica em L.generos, e a sugestão nunca passa por cima.
   for (const g of p.generos ?? []) if (L.itens[g.i]) { L.itens[g.i].sugestao = g.genero; mexidas.push(g.i); }
+  const acabouDeLer = p.lido && !L.lido;
   if (p.lido) L.lido = true;
+  if (p.completa) L.completa = true;
   if (p.generosProntos) L.prontos = true;
   if (p.erro) {
     if (!p.lido) { const e = textoErro(p); L = null; avisar('lista-falhou', e); return desenhar(); }
     L.erro = p;
   }
   if (!naTela()) return;
-  if ((!antes && L.cabeca) || (p.lido && L.cabeca)) return desenhar();
+  if ((!antes && L.cabeca) || (acabouDeLer && L.cabeca)) return desenhar();
   peca?.mudou(p.generosProntos ? null : mexidas);
   contas();
 }
@@ -213,7 +219,14 @@ export function progressoFila(p) {
     if (!l) { if (itens.length < resto.conta.total) { lerFila(); return; } fila.lotes.set(resto.id, arrumar(resto, itens)); nova = true; } else {
       nova = l.estado !== resto.estado;
       Object.assign(l, resto);
-      for (const m of itens) { const n = l.mapa.get(m.i); if (n !== undefined) { l.itens_[n] = m; mexidas.push(n); } }
+      for (const m of itens) {
+        const n = l.mapa.get(m.i), antes = l.itens_[n];
+        if (n === undefined) continue;
+        l.itens_[n] = m;
+        // Só a porcentagem mudou: troca o texto e pronto.
+        const e = antes.estado === 'baixando' && m.estado === 'baixando' && antes.titulo === m.titulo && document.querySelector(`[data-anda="${l.id}:${m.i}"]`);
+        if (e) e.textContent = situacao(m); else mexidas.push(n);
+      }
     }
   }
   if (p.fim) terminou(fila.lotes.get(p.fim));
@@ -224,6 +237,8 @@ export function progressoFila(p) {
 const resumo = (c) => [x('baixaram', { n: c.prontas }), c.tenho ? x('jaTinha', { n: c.tenho }) : '', c.falhas ? x('falharam', { n: c.falhas }) : ''].filter(Boolean).join(' ');
 function terminou(l) {
   if (!l) return;
+  // Quem está olhando para a lista já vê o resumo nela.
+  if (naTela() && !L && E.visivel !== false && atual()?.id === l.id) return undefined;
   const pl = l.criar && Object.values(dados().playlists).find((p) => chave(p.nome) === chave(l.titulo));
   if (l.conta.falhas || !pl) return aviso('salva', x('fim', { nome: l.titulo }), resumo(l.conta), x('ver'), () => { vendo = l.id; avisar('ir', 'baixar'); }, { fica: true });
   aviso('salva', x('fim', { nome: l.titulo }), resumo(l.conta), t('avisos.tocarAgora'), () => { const m = Object.values(dados().playlists).find((p) => p.id === pl.id)?.musicas; if (m?.length) P.tocarLista(m, 0); }, { fica: true });
@@ -242,12 +257,13 @@ function linhaFila(n) {
   return h('div', { class: 'linha-lista' }, h('span', { class: 'rotulo' }, miniatura(m), nomes(m)), troca ? botaoGenero(nome, x('trocarGenero', { titulo: m.titulo, genero: nome }), `fgenero:${m.i}`, (b) => {
     const k = chave(m.artista), outras = k ? l.itens_.filter((y) => y.estado === 'fila' && chave(y.artista) === k) : [m];
     escolherGenero(b, { titulo: m.titulo, atual: m.genero, sugestao: m.sugestao, outras: outras.length > 1 ? { n: outras.length, artista: m.artista } : null, aoEscolher: (g, todas) => pedir(F.genero(l.id, (todas ? outras : [m]).map((y) => y.i), g)) });
-  }, 'discreto') : null, h('span', { class: `situacao estado${['pronta', 'baixando'].includes(m.estado) ? ' forte' : m.estado === 'falhou' ? ' ruim' : ''}` }, situacao(m)), h('span', { class: 'dura' }, m.duracao ? tempo(m.duracao) : ''));
+  }, 'discreto') : null, h('span', { class: `situacao estado${['pronta', 'baixando'].includes(m.estado) ? ' forte' : m.estado === 'falhou' ? ' ruim' : ''}`, 'data-anda': `${l.id}:${m.i}` }, situacao(m)), h('span', { class: 'dura' }, m.duracao ? tempo(m.duracao) : ''));
 }
 function textosDaFila(l) {
   const c = l.conta, total = c.total - c.tenho, v = { n: c.prontas, total };
   const parado = fila.espera?.motivo;
-  const titulo = l.estado === 'fim' ? x(c.falhas ? 'terminouCom' : 'terminou') : x(fila.pausada ? 'pausado' : 'baixando', v);
+  const antes = emOrdem().find((y) => y.estado === 'andando'), espera = antes && antes !== l && !l.conta.prontas && !l.itens_.some((m) => m.estado === 'baixando');
+  const titulo = l.estado === 'fim' ? x(c.falhas ? 'terminouCom' : 'terminou') : fila.pausada ? x('pausado', v) : espera ? x('suaVez') : x('baixando', v);
   const texto = l.estado === 'fim' ? resumo(c) : ['disco-cheio', 'sem-permissao'].includes(fila.pausada) ? x(`parou.${fila.pausada}`) : fila.pausada ? x('pausadoTexto') : parado ? x(`espera.${parado}`) : x('podeUsar');
   // A barra anda com as músicas prontas e com o pedaço das que estão no meio.
   const meio = l.itens_.reduce((n, m) => n + (m.estado === 'baixando' ? m.parte : 0), 0);
@@ -266,7 +282,7 @@ function numeros() {
 async function cancelar(l) {
   const c = l.conta.prontas;
   if (!c) { if (await confirmar(x('cancelarTitulo'), x('cancelarTexto'), x('cancelarSim'), x('cancelarNao'))) await pedir(F.cancelar(l.id, false)); return; }
-  const v = await qualDas(x('cancelarTitulo'), x('cancelarFicam', { n: c }), [['ficam', x('ficam')], ['apagar', x('apagar')]], x('cancelarSim'));
+  const v = await qualDas(x('cancelarTitulo'), x('cancelarFicam', { n: c }), [['ficam', x('ficam')], ['apagar', x('apagar')]], x('cancelarSim'), x('cancelarNao'));
   if (!v) return;
   const r = await pedir(F.cancelar(l.id, v === 'apagar'));
   if (r) recado(v === 'apagar' ? x(r.falhas ? 'apagueiMenos' : 'apaguei', { n: r.falhas }) : x('ficaram', { n: r.ficaram }));

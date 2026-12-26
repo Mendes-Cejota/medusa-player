@@ -124,10 +124,26 @@ export class Fila {
     return { ficaram: apagar ? falhas : novas.length, falhas };
   }
 
+  /** Nome, duração e gênero que chegaram depois de a pessoa começar. A escolha dela e o que já andou não mudam. */
+  completar(id, itens) {
+    const l = this.d.lotes.find((x) => x.id === id);
+    if (!l || l.estado !== 'andando') return;
+    const novos = new Map(itens.map((x) => [x.i, x])), m = [];
+    for (const x of l.itens) {
+      const n = novos.get(x.i);
+      if (!n || x.estado !== 'fila' || this.ativos.has(x)) continue;
+      Object.assign(x, { titulo: n.titulo, artista: n.artista, duracao: n.duracao, doSite: n.genero, capa: n.capa, videoId: n.videoId, url: n.url ?? x.url });
+      if (n.motivo) Object.assign(x, n.motivo === 'repetida' ? { estado: 'fila' } : { estado: 'falhou', motivo: n.motivo });
+      m.push(x);
+    }
+    if (m.length) { this._guardar(); this._avisar(l, m); }
+  }
+  completou(id) { const l = this.d.lotes.find((x) => x.id === id); if (l) this._sugerir(l); this.andar(); }
+
   /* ---------- gêneros em segundo plano ---------- */
   _sugerir(l) {
     if (l.modo !== 'auto' || l.sugerindo || l.estado !== 'andando') return;
-    const itens = l.itens.filter((x) => x.estado === 'fila' && !x.de), b = this.bib();
+    const itens = l.itens.filter((x) => x.estado === 'fila' && !x.de && (x.artista || x.doSite)), b = this.bib();
     if (!itens.length || !b) return;
     Object.defineProperty(l, 'sugerindo', { value: true, configurable: true, enumerable: false });
     const meus = [...new Set([...Object.values(b.dados.musicas).map((m) => m.genero), ...l.itens.map((x) => x.genero)].filter(Boolean))];

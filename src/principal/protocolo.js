@@ -44,7 +44,7 @@ export function atender({ interfaceDir, som, capa, papel, distro, gif = () => nu
       if (u.host === 'capaviva') { const f = capaviva(id); return f ? await comFaixa(pedido, f) : nada(); }
       const arq = u.host === 'capa' ? await capa(id) : u.host === 'papel' ? papel() : u.host === 'distro' ? distro() : u.host === 'gif' ? gif() : u.host === 'animacao' ? animacao(id) : u.host === 'miniatura' ? await miniatura(id) : null;
       if (!arq) return nada();
-      if (arq.dados) return new Response(arq.dados, { headers: { 'Content-Type': arq.tipo, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': 'medusa://app' } });
+      if (arq.dados) return new Response(arq.dados, { headers: { 'Content-Type': arq.tipo, 'Cache-Control': u.host === 'miniatura' ? 'max-age=3600' : 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': 'medusa://app' } });
       return new Response(await fsp.readFile(arq), { headers: { 'Content-Type': TIPOS[path.extname(arq).toLowerCase()] ?? 'image/jpeg', 'Cache-Control': u.host === 'capa' ? 'max-age=86400' : 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': 'medusa://app' } });
     } catch { return nada(); }
   };

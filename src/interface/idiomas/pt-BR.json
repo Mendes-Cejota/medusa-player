@@ -1267,7 +1267,7 @@
   "buscarGenero": "Buscar gênero",
   "nenhumGenero": "Nenhum gênero com esse nome. Crie abaixo.",
   "escolherGenero": "Escolher o gênero",
-  "procurandoGenero": "Procurando…",
+  "procurandoGenero": "Buscando",
   "trocarGenero": "Trocar o gênero de {titulo}. Agora: {genero}",
   "usarNas": "Usar nas {n} de {artista}",
   "playlistDe": "Playlist do {site}",
@@ -1363,6 +1363,9 @@
    "internet": "Site não respondeu",
    "modulo": "Atualize o módulo",
    "erro": "Não baixou"
-  }
+  },
+  "suaVez": "Na fila, começa depois da outra",
+  "lendoNomes_um": "Lendo os nomes, falta {n}. Já dá para baixar.",
+  "lendoNomes_outros": "Lendo os nomes, faltam {n}. Já dá para baixar."
  }
 }

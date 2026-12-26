@@ -1267,7 +1267,7 @@
   "buscarGenero": "Search genres",
   "nenhumGenero": "No genre with that name. Create it below.",
   "escolherGenero": "Choose the genre",
-  "procurandoGenero": "Looking…",
+  "procurandoGenero": "Looking",
   "trocarGenero": "Change the genre of {titulo}. Now: {genero}",
   "usarNas": "Use for all {n} by {artista}",
   "playlistDe": "{site} playlist",
@@ -1363,6 +1363,9 @@
    "internet": "Site didn't answer",
    "modulo": "Update the module",
    "erro": "Not downloaded"
-  }
+  },
+  "suaVez": "Waiting, starts after the other one",
+  "lendoNomes_um": "Reading the names, {n} left. You can already download.",
+  "lendoNomes_outros": "Reading the names, {n} left. You can already download."
  }
 }

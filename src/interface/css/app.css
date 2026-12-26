@@ -826,3 +826,4 @@ span.mini-capa{display:grid;place-items:center;color:var(--tx2)}
 .escolhas p{margin-bottom:8px}
 @media (max-width:1180px){.lista-caixa{grid-template-columns:300px minmax(0,1fr);gap:22px;padding:22px 20px}.mosaico{width:84px;height:84px}.mosaico .mini-capa{width:42px;height:42px}.mosaico.uma .mini-capa{width:84px;height:84px}.lista-cabeca h2{font-size:21px}}
 @media (max-width:900px){.lista-caixa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 460px;flex:none}.lista-lado{overflow:visible}}
+.generos-rol button:focus-visible{outline-offset:-3px}
