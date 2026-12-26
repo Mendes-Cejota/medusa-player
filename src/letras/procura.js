@@ -7,7 +7,7 @@ import { chaveNome } from './nomes-letra.js';
 
 const ARQUIVO = `${PASTA_LETRAS}/procura.json`;
 export const FONTES = ['lrclib', 'youtube', 'descricao', 'ouvir'];
-const PESO = { todas: 0, nova: 1, aberta: 2, nome: 3, ouvir: 3 };
+const PESO = { todas: 0, lote: 0.5, nova: 1, aberta: 2, nome: 3, ouvir: 3 };
 const ESPERA = 30 * 86400000; // um "não achei" vale um mês
 const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
 const nomeDe = (m) => chaveNome(`${m.titulo}|${m.artista}`);
@@ -91,6 +91,8 @@ export class Procura {
     if (this.naRede !== j && this.ouvindo !== j) this._terminar(j, 'parada');
     return true;
   }
+  /** Há letra sendo procurada ou escrita agora? */
+  trabalhando() { return Boolean(this.naRede || this.ouvindo || this.filaRede.length || this.filaOuvir.length); }
   encerrar() { this.encerrada = true; for (const j of [...this.trabalhos.values()]) { j.calado = true; j.c.abort(); } this.trabalhos.clear(); this.filaRede = []; this.filaOuvir = []; }
   // Trocou de biblioteca: o que estava andando era da outra.
   outraBiblioteca() { const b = this.bib(); for (const j of [...this.trabalhos.values()]) if (j.b !== b) { j.troca = true; this.parar(j.id, true); } this._dados = this._de = null; }
@@ -118,6 +120,7 @@ export class Procura {
     this.naRede = null;
     if (r === 'ouvir' && !j.c.signal.aborted) { j.fase = 'ouvir'; this.filaOuvir.push(j); this._avisar(j); this._andarOuvir(); } else await this._terminar(j, j.c.signal.aborted ? 'parada' : r.fim ?? r, r.extra);
     this._andarRede();
+    this._andarOuvir();
   }
   _por(j, fonte, estado) { j.fontes[fonte] = estado; this._avisar(j); }
   // Só grava se a música continuar sem letra, ou se a pessoa pediu outra.
@@ -175,11 +178,14 @@ export class Procura {
     if (this.ouvindo) {
       // A música que a pessoa abriu passa na frente da que está sendo feita para a biblioteca.
       const a = this.ouvindo, melhor = this.filaOuvir.reduce((n, x) => Math.max(n, x.peso), -1);
-      if (melhor > a.peso && a.peso === PESO.todas && !a.volta) { a.volta = true; a.c2.abort(); }
+      if (melhor >= PESO.nova && a.peso < PESO.nova && !a.volta) { a.volta = true; a.c2.abort(); }
       return;
     }
-    const j = this._proxima(this.filaOuvir);
+    // As letras de uma playlist: primeiro todos os caminhos rápidos. Ouvir fica por último, e nunca junto com downloads.
+    const espera = (x) => x.jeito === 'lote' && x.peso === PESO.lote && (this.naRede || this.filaRede.length > 0 || this.segurar?.());
+    const j = this._proxima(this.filaOuvir.filter((x) => !espera(x)));
     if (!j) return;
+    this.filaOuvir.splice(this.filaOuvir.indexOf(j), 1);
     this.ouvindo = j;
     j.volta = false;
     j.c2 = new AbortController();

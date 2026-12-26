@@ -277,6 +277,8 @@ export class Biblioteca extends EventEmitter {
   async _porNoAlbum(m, nome) {
     const a = this.acharAlbum(nome) ?? await this._nova('albuns', nome, { artista: m.artista || '' });
     if (!a.musicas.includes(m.id)) a.musicas.push(m.id);
+    // Com o número de cada faixa, o álbum fica na ordem certa mesmo que elas cheguem fora dela.
+    if (m.faixa && a.musicas.every((id) => this.dados.musicas[id]?.faixa)) a.musicas.sort((x, y) => this.dados.musicas[x].faixa - this.dados.musicas[y].faixa);
     this._artistaDoAlbum(a);
     return a;
   }
@@ -334,15 +336,29 @@ export class Biblioteca extends EventEmitter {
       || l.find((m) => chave(m.titulo) && chave(m.titulo) === chave(titulo) && chave(m.artista) === chave(artista)) || null;
   }
 
+  // Em uma playlist ninguém confere música por música: aqui a duração também precisa bater, para não confundir versões.
+  // Devolve uma função, para comparar uma lista grande sem percorrer a biblioteca a cada música.
+  comparador() {
+    const porId = new Map(), porNome = new Map(), k = (x) => { const t = chave(x.titulo), a = chave(x.artista); return t && a ? `${t}|${a}` : null; };
+    for (const m of Object.values(this.dados.musicas)) {
+      if (m.videoId && !porId.has(m.videoId)) porId.set(m.videoId, m);
+      const n = k(m);
+      if (n && m.duracao > 0) porNome.set(n, [...(porNome.get(n) ?? []), m]);
+    }
+    return (x) => (x.videoId && porId.get(x.videoId)) || (x.duracao > 0 && porNome.get(k(x))?.find((m) => Math.abs(m.duracao - x.duracao) <= Math.max(3, x.duracao * 0.015))) || null;
+  }
+  acharIgual(x) { return this.comparador()(x); }
+
   // Recebe um arquivo pronto (com capa e informações dentro) e guarda em Generos, ou em Geral quando a pessoa está com pressa.
   adicionarArquivo(origem, meta, { copiar = false } = {}) {
     return this._emFila(async () => {
       await this.exigirDisco();
       const ext = path.extname(origem).toLowerCase();
       if (!EXTENSOES.has(ext)) throw erro('formato');
-      const repetida = this.procurarRepetida(meta);
+      // De uma playlist (lote), a comparação é mais cuidadosa, e a pessoa pode ter pedido para baixar de novo.
+      const repetida = meta.deNovo ? null : meta.lote ? this.acharIgual(meta) : this.procurarRepetida(meta);
       if (repetida) throw erro('repetida', { id: repetida.id });
-      if (meta.geral) meta = { ...meta, genero: '', album: '', playlists: [] };
+      if (meta.geral) meta = meta.lote ? { ...meta, genero: '' } : { ...meta, genero: '', album: '', playlists: [] };
       const pastaG = meta.geral ? await this._pastaGeral() : `Generos/${limparNome(meta.genero, 'Sem genero')}`;
       await this._pasta(pastaG);
       const base = limparNome([meta.artista, meta.titulo].filter(Boolean).join(' - '), 'Sem nome', 200);
@@ -525,6 +541,32 @@ export class Biblioteca extends EventEmitter {
       await this._sincronizar(e);
       await this._salvar();
       return e;
+    });
+  }
+
+  /**
+   * Põe músicas em uma playlist na ordem da lista de origem, mesmo que cheguem fora de ordem.
+   * "minhas" são as que esta lista já colocou: as da pessoa, e a ordem que ela mudou, não são mexidas.
+   */
+  porEmOrdem(idEntrada, ids, ordem, minhas = [], { sincronizar = true } = {}) {
+    return this._emFila(async () => {
+      await this.exigirDisco();
+      const e = this.dados.playlists[idEntrada];
+      if (!e) throw erro('nao-existe');
+      const lugar = new Map(ordem.map((id, i) => [id, i])), nossas = new Set(minhas), novas = [];
+      for (const id of ids) {
+        if (!this.dados.musicas[id] || e.musicas.includes(id)) continue;
+        const n = lugar.get(id) ?? Infinity, vizinhas = e.musicas.filter((x) => nossas.has(x) && lugar.has(x));
+        const antes = vizinhas.filter((x) => lugar.get(x) < n).sort((a, b) => lugar.get(b) - lugar.get(a))[0], depois = vizinhas.filter((x) => lugar.get(x) > n).sort((a, b) => lugar.get(a) - lugar.get(b))[0];
+        const onde = antes ? e.musicas.indexOf(antes) + 1 : depois ? e.musicas.indexOf(depois) : e.musicas.length;
+        e.musicas.splice(onde, 0, id);
+        nossas.add(id);
+        novas.push(id);
+      }
+      // Refazer os atalhos a cada música seria lento em playlists grandes: quem chama escolhe a hora.
+      if (sincronizar) await this._sincronizar(e);
+      if (novas.length || sincronizar) await this._salvar();
+      return novas;
     });
   }
 

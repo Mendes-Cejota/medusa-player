@@ -11,6 +11,11 @@ const erro = (codigo, detalhe) => Object.assign(new Error(codigo), { codigo, det
 
 export function classificar(texto) {
   const t = String(texto ?? '');
+  if (/No space left on device|Errno 28/i.test(t)) return 'disco-cheio';
+  // O YouTube diz "try again later" quando limita: não é um vídeo removido.
+  if (!/\[soundcloud/i.test(t) && /HTTP Error 429|Too Many Requests|rate-limited by YouTube|content isn.t available, try again later/i.test(t)) return 'site-espere';
+  if (/\[youtube:tab\]/i.test(t) && /playlist does not exist|playlist is private|HTTP Error 40[034]|unviewable|not available|No longer available/i.test(t)) return 'lista-fora';
+  if (/\[soundcloud:set\]/i.test(t) && /HTTP Error 40[134]/.test(t)) return 'lista-fora';
   if (/\[soundcloud/i.test(t)) {
     if (/HTTP Error 404/.test(t)) return 'sc-removida';
     if (/HTTP Error 40[13]/.test(t)) return 'sc-privada';
@@ -27,6 +32,7 @@ export function classificar(texto) {
   return 'falha-download';
 }
 
+export const generoDoSite = (j) => String((Array.isArray(j.genres) ? j.genres[0] : null) || j.genre || '').trim().slice(0, 80);
 // "Artista - Música (Official Video)" vira artista e título; a pessoa ainda pode corrigir.
 export function arrumarInfo(j) {
   const limpar = (s) => String(s ?? '').replace(/\s*[([](?:official|oficial|clipe|video|vídeo|lyric|letra|audio|áudio|visualizer|hd|4k)[^)\]]*[)\]]/gi, '').replace(/\s+/g, ' ').trim();
@@ -42,7 +48,7 @@ export function arrumarInfo(j) {
   const quadrada = minis.filter((t) => t.width && t.width === t.height).sort((a, b) => b.width - a.width)[0];
   const maior = [...minis].sort((a, b) => (b.width ?? 0) - (a.width ?? 0) || (b.preference ?? -99) - (a.preference ?? -99))[0];
   return {
-    videoId: j.id, titulo: titulo || j.id, artista: artista || canal, album: j.album || '', ano: String(j.release_year || ''), duracao: j.duration || 0,
+    videoId: j.id, titulo: titulo || j.id, artista: artista || canal, album: j.album || '', ano: String(j.release_year || ''), genero: generoDoSite(j), duracao: j.duration || 0,
     capas: [...new Set([quadrada?.url, maior?.url, j.thumbnail, `https://i.ytimg.com/vi/${j.id}/hqdefault.jpg`].filter(Boolean))], aoVivo: Boolean(j.is_live)
   };
 }
@@ -53,7 +59,7 @@ export function arrumarFaixa(j, link) {
   const s = arrumarInfo({ id: '', title: titulo });
   const minis = (j.thumbnails ?? []).filter((t) => /^https:\/\//.test(t.url ?? ''));
   return {
-    site: 'soundcloud', videoId: link.id, url: link.url, titulo: titulo || link.id, artista: j.artists?.join(', ') || j.artist || dono, album: j.album || '', ano: String(j.release_year || ''), duracao: j.duration || 0,
+    site: 'soundcloud', videoId: link.id, url: link.url, titulo: titulo || link.id, artista: j.artists?.join(', ') || j.artist || dono, album: j.album || '', ano: String(j.release_year || ''), genero: generoDoSite(j), duracao: j.duration || 0,
     sugestao: s.artista && s.titulo ? { artista: s.artista, titulo: s.titulo } : null,
     capas: [...new Set([minis.find((t) => t.id === 'original')?.url, minis.find((t) => t.id === 't500x500')?.url, j.thumbnail].filter(Boolean))], aoVivo: false, soPrevia: faixaSoTemPrevia(j)
   };
@@ -94,12 +100,14 @@ export class YouTube {
     }
   }
 
-  async info(texto) {
+  /** Com guardar, a resposta do site fica em um arquivo, e baixar não precisa perguntar de novo. */
+  async info(texto, { sinal, guardar } = {}) {
     let l = lerLink(texto);
     if (l.curto) l = await seguirCurto(l.curto, this.buscar);
     if (l.erro) throw erro(l.erro);
-    const { saida } = await this._ytdlp(['-J', '--', l.url], { tempo: 90000 });
+    const { saida } = await this._ytdlp(['-J', '--', l.url], { tempo: 90000, sinal });
     const j = JSON.parse(saida);
+    if (guardar) await fsp.writeFile(guardar, saida);
     if (l.site === 'soundcloud') {
       if (j._type === 'playlist' || j.entries) throw erro('link-varias');
       if (!/^soundcloud$/i.test(j.extractor_key ?? j.extractor ?? '')) throw erro('link-invalido');
@@ -167,7 +175,7 @@ export class YouTube {
   }
 
   // Devolve o caminho de um arquivo pronto. Quem guarda na biblioteca é a Biblioteca.
-  async baixar({ info, meta, formato, capa, pasta, aoProgresso, sinal }) {
+  async baixar({ info, meta, formato, capa, pasta, aoProgresso, sinal, respostaDoSite }) {
     // O áudio vem do mesmo link que a pessoa colou. Prévia do SoundCloud nunca entra na escolha.
     const l = lerLink(info.site === 'soundcloud' ? info.url : `https://www.youtube.com/watch?v=${info.videoId}`), sc = l.site === 'soundcloud';
     if (l.erro) throw erro(l.erro);
@@ -176,7 +184,7 @@ export class YouTube {
     await this._ytdlp([
       '-f', quais, '--newline', '--progress',
       '--progress-template', 'download:MEDUSA %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s',
-      '--no-part', '--no-mtime', '-o', path.join(pasta, 'audio.%(ext)s'), '--', l.url
+      '--no-part', '--no-mtime', '-o', path.join(pasta, 'audio.%(ext)s'), ...(respostaDoSite ? ['--load-info-json', respostaDoSite] : ['--', l.url])
     ], {
       sinal,
       aoLinha: (x) => {

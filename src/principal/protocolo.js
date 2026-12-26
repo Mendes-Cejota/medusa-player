@@ -1,4 +1,5 @@
 // medusa://app/...    interface      medusa://som/<id>   áudio, com suporte a avançar
+// medusa://miniatura/<id>  capinha de uma playlist que ainda não foi baixada
 // medusa://capa/<id>  capa embutida  medusa://papel, medusa://distro    medusa://capaviva/<arquivo> capa em vídeo
 import fsp from 'node:fs/promises';
 import fs from 'node:fs';
@@ -27,7 +28,7 @@ async function comFaixa(pedido, arquivo) {
   return new Response(Readable.toWeb(f), { status, headers: h });
 }
 
-export function atender({ interfaceDir, som, capa, papel, distro, gif = () => null, animacao = () => null, capaviva = () => null, clipe = () => null }) {
+export function atender({ interfaceDir, som, capa, papel, distro, gif = () => null, animacao = () => null, capaviva = () => null, clipe = () => null, miniatura = () => null }) {
   return async (pedido) => {
     try {
       const u = new URL(pedido.url);
@@ -41,7 +42,7 @@ export function atender({ interfaceDir, som, capa, papel, distro, gif = () => nu
       if (u.host === 'som') { const f = som(id); return f ? await comFaixa(pedido, f) : nada(); }
       if (u.host === 'clipe') { const f = clipe(); return f ? await comFaixa(pedido, f) : nada(); }
       if (u.host === 'capaviva') { const f = capaviva(id); return f ? await comFaixa(pedido, f) : nada(); }
-      const arq = u.host === 'capa' ? await capa(id) : u.host === 'papel' ? papel() : u.host === 'distro' ? distro() : u.host === 'gif' ? gif() : u.host === 'animacao' ? animacao(id) : null;
+      const arq = u.host === 'capa' ? await capa(id) : u.host === 'papel' ? papel() : u.host === 'distro' ? distro() : u.host === 'gif' ? gif() : u.host === 'animacao' ? animacao(id) : u.host === 'miniatura' ? await miniatura(id) : null;
       if (!arq) return nada();
       if (arq.dados) return new Response(arq.dados, { headers: { 'Content-Type': arq.tipo, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': 'medusa://app' } });
       return new Response(await fsp.readFile(arq), { headers: { 'Content-Type': TIPOS[path.extname(arq).toLowerCase()] ?? 'image/jpeg', 'Cache-Control': u.host === 'capa' ? 'max-age=86400' : 'no-store', 'X-Content-Type-Options': 'nosniff', 'Access-Control-Allow-Origin': 'medusa://app' } });
