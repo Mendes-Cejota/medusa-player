@@ -884,3 +884,6 @@ span.mini-capa{display:grid;place-items:center;color:var(--tx2)}
 #aviso-fila small:empty{display:none}
 #aviso-fila button{flex-shrink:0;height:40px;padding:0 16px;border-radius:20px;background:var(--hv);font-weight:600}
 #aviso-fila button:hover{background:var(--tr)}
+/* Menu recolhido: a foto alinhada com os outros ícones. */
+#menu:not(.aberto) .marca{width:100%;height:38px;margin:-8.5px 0;padding:0;justify-content:center}
+#menu:not(.aberto) .marca img{margin:0}

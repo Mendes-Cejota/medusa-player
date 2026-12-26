@@ -306,6 +306,7 @@ export function painel(qual) {
           h('div', { class: 'cores' }, CABELOS.map((x, j) => h('button', { type: 'button', 'aria-label': t('temas.cores')[j], title: t('temas.cores')[j], 'aria-pressed': String(c.cabelo === x), 'data-foco': `cab:${x}`, onclick: () => cabelo(x) }, h('i', { estilo: { background: x } })))))] : null,
       h('div', {}, h('h3', {}, t('fundo.titulo')), h('div', { class: 'anims' }, anim('parado', t('fundo.parado'), icone('parado', 30)), anim('flores', t('fundo.flores'), icone('flor', 30)), DANCAS.map((d) => anim(d, t(`fundo.${d}`), miniaturaDanca(d, agora))), anim(TODAS, t('fundo.medusa-todas'), icone('aleatorio', 28)), E.personagens.gifs.map((n) => anim(`gif${n}`, `GIF ${n}`, h('img', { src: `medusa://animacao/gif${n}_parado.webp`, alt: '' }))), c.gif ? anim('meu', t('fundo.meuGif'), h('img', { src: urlGif(), alt: '' })) : null)),
       temGif() ? h('div', {}, h('h3', {}, t('fundo.quantos')), h('div', { class: 'segmento largo quantas' }, escolhasDeQuantas('p')), c.quantos === 'unica' ? pilula(t('unica.mudar'), mudarDeLugar, { icone: 'mover', foco: 'mudar-lugar' }) : null) : null,
+      h('div', {}, h('h3', {}, t('fundo.tocando')), h('div', { class: 'segmento largo' }, [[true, 'ligado'], [false, 'desligado']].map(([v, x]) => h('button', { type: 'button', 'aria-pressed': String((c.medusaTocando !== false) === v), 'data-foco': `mt:${v}`, onclick: () => mudar({ medusaTocando: v }) }, t(`fundo.${x}`))))),
       pilula(t('fundo.meu'), escolherGif, { foco: 'meugif' }));
     }
     return folha(

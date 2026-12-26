@@ -166,6 +166,7 @@ export function linhasNovas(bloco) {
     bloco(t('ritmo.titulo'), texto, b('ritmo.devagar', 'devagar'), b('ritmo.rapido', 'rapido'), b('ritmo.medir', 'medir')),
     bloco(t('fundo.titulo'), t(E.personagens.gifs.length ? 'fundo.texto' : 'fundo.textoSem'), pilula(t('fundo.abrir'), () => avisar('painel', 'temas', 'animacoes'), { foco: 'fundo', 'data-painel': 'temas', 'aria-expanded': 'false' }), pilula(t('fundo.meu'), escolherGif, { foco: 'gif' })),
     temGif() ? bloco(t('fundo.quantos'), t('fundo.quantosTexto'), escolhasDeQuantas('a', 'ficha'), c.quantos === 'unica' ? pilula(t('unica.mudar'), mudarDeLugar, { icone: 'mover', foco: 'mudar-lugar-a' }) : null) : null,
+    bloco(t('fundo.tocando'), t('fundo.tocandoTexto'), op('medusaTocando', [[true, 'fundo.ligado'], [false, 'fundo.desligado']])),
     bloco(t('fundo.pausar'), t('fundo.pausarTexto'), op('aoPausar', [['tudo', 'fundo.tudo'], ['fundo', 'fundo.continuar']])),
     linhaDoMonitor(bloco),
     bloco(t('abrirCom.ajuste'), t('abrirCom.ajusteTexto'), op('aoAbrir', [[null, 'abrirCom.perguntar'], ['tocar', 'abrirCom.tocar'], ['importar', 'abrirCom.importarCurto']])),
