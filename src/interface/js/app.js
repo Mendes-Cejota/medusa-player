@@ -4,12 +4,13 @@ import * as P from './tocador.js';
 import * as X from './mixer.js';
 import * as telas from './telas.js';
 import { baixar, progressoBaixar, estadoBaixar, organizar } from './baixar.js';
+import { lerFila, faltamNaFila, progressoLista, progressoFila, seguraDesenho, estadoLista } from './baixar-lista.js';
 import { telaMixer } from './tela-mixer.js';
 import { ajuda, sobre, chegouMonitores, progressoLetras, progressoDoOuvinte } from './telas-novas.js';
 import { tocando, progressoTraducao, progressoTradutor, progressoLetra, progressoEscuta, estadoLetra } from './tela-musica.js';
 import { telaCapa, progressoCapa } from './tela-capa.js';
 import { abrirDeFora, importarMusicas } from './de-fora.js';
-import { abrirAtualizacao } from './atualizar.js';
+import { abrirAtualizacao, contarNovidade } from './atualizar.js';
 import { introducao } from './introducao.js';
 import { conferirCapas } from './capa-viva.js';
 import { garantir, estaMedindo } from './ritmo.js';
@@ -49,6 +50,14 @@ function menuAberto() {
   const v = E.config.menu?.[E.tela];
   return !estreita() && (v ?? !RECOLHIDO.has(E.tela));
 }
+// Quantas músicas ainda faltam baixar, ao lado do item Baixar.
+function contaBaixar() {
+  const e = h('span', { class: 'conta-baixar' });
+  const por = (n) => { e.hidden = !n; e.textContent = n > 999 ? '999+' : n; const b = e.parentElement; if (b) { const r = n ? t('menu.baixarFaltam', { n }) : t('menu.baixar'); b.setAttribute('aria-label', r); if (b.title) b.title = r; } };
+  por(faltamNaFila());
+  queueMicrotask(() => { por(faltamNaFila()); e.parentElement?.addEventListener('conta', (x) => por(x.detail)); });
+  return e;
+}
 function desenharMenu() {
   const aberto = menuAberto();
   const m = P.atual();
@@ -67,7 +76,7 @@ function desenharMenu() {
   }
   nav.replaceChildren(
     h('button', { type: 'button', class: 'marca', 'aria-label': t(aberto ? 'menu.recolher' : 'menu.expandir'), 'data-foco': 'marca', onclick: () => { E.config.menu = { ...E.config.menu, [E.tela]: !aberto }; window.medusa.config({ menu: E.config.menu }); desenharMenu(); } }, h('img', { src: 'arte/icone/icone-64.png', alt: '' }), aberto ? [h('span', {}, 'Medusa Player'), icone('esquerda', 20, { traco: 2 })] : null),
-    h('div', { class: 'itens' }, ITENS.map((i) => h('button', { type: 'button', class: 'item', 'aria-label': t(`menu.${i}`), title: aberto ? null : t(`menu.${i}`), 'aria-current': i === ativo ? 'page' : null, 'data-foco': `i:${i}`, onclick: () => { for (const k of ['album', 'playlist', 'genero']) E.dados[k] = null; ir(i); } }, icone(i, 20), aberto ? h('span', {}, t(`menu.${i}`)) : null))),
+    h('div', { class: 'itens' }, ITENS.map((i) => h('button', { type: 'button', class: 'item', 'aria-label': t(`menu.${i}`), title: aberto ? null : t(`menu.${i}`), 'aria-current': i === ativo ? 'page' : null, 'data-foco': `i:${i}`, onclick: () => { for (const k of ['album', 'playlist', 'genero']) E.dados[k] = null; ir(i); } }, icone(i, 20), aberto ? h('span', {}, t(`menu.${i}`)) : null, i === 'baixar' ? contaBaixar() : null))),
     h('div', { class: 'estica' }), miniEl ?? '', h('div', { class: 'rodape-menu' }, foneMini(20) ?? h('span', {}), distroMini(20, aberto), botao('engrenagem', t('menu.ajustes'), icone('ajustes', 20), () => ir('ajustes'), { 'aria-current': E.tela === 'ajustes' ? 'page' : null, 'data-foco': 'i:ajustes' }), botao('engrenagem', t('bolinha.sair'), icone('sair', 20), () => M.sair(), { 'data-foco': 'i:sair' })));
   desenharBotoes();
 }
@@ -175,10 +184,12 @@ M.ao.biblioteca((b) => {
     if (E.tela === 'inicio' || E.tela === 'playlists') desenhar();
     return;
   }
-  const outra = E.bib?.id !== b?.id;
+  const outra = E.bib?.id !== b?.id, mesmoDisco = E.bib?.disponivel === b?.disponivel;
   E.bib = b;
   if (b && !b.demo) E.dados.bibliotecaMinha = b.id;
   if (outra) { P.restaurar(null); for (const k of ['album', 'playlist', 'genero', 'albumCentro', 'filtro']) E.dados[k] = null; } else P.conferir();
+  if (E.tela === 'baixar' && !outra && mesmoDisco && seguraDesenho()) return;
+  if (outra) lerFila();
   if (conteudo && !['tocando', 'capaviva', 'fila', 'inicio'].includes(E.tela)) desenhar();
 });
 let avisoDisco = null;
@@ -188,12 +199,12 @@ M.ao.discoSaiu(({ nome, total }) => {
   avisoDisco = aviso('saiu', nome ? t('avisos.saiu', { nome }) : t('avisos.saiuSem'), t(total === 1 ? 'avisos.saiuTextoUm' : 'avisos.saiuTexto', { n: total }), t('avisos.verDiscos'), () => ir('discos'), { fica: true });
 });
 M.ao.discoVoltou(({ nome }) => { avisoDisco?.(); recado(nome ? t('avisos.voltou', { nome }) : t('avisos.voltouSem')); });
-M.ao.progresso((p) => ({ exemplo: telas.progressoExemplo, importar: telas.progressoImportar, baixar: progressoBaixar, modulo: telas.progressoModulo, traducao: progressoTraducao, tradutor: progressoTradutor, letra: progressoLetra, letras: progressoLetras, escuta: (p) => { progressoEscuta(p); progressoDoOuvinte(p); }, capaviva: progressoCapa })[p.tipo]?.(p));
+M.ao.progresso((p) => ({ exemplo: telas.progressoExemplo, importar: telas.progressoImportar, baixar: progressoBaixar, lista: progressoLista, fila: progressoFila, modulo: telas.progressoModulo, traducao: progressoTraducao, tradutor: progressoTradutor, letra: progressoLetra, letras: progressoLetras, escuta: (p) => { progressoEscuta(p); progressoDoOuvinte(p); }, capaviva: progressoCapa })[p.tipo]?.(p));
 M.ao.fone((f) => { E.fone = f; avisar('tocador'); if (E.tela === 'tocando') guardandoFoco(desenharMenu); });
 M.ao.comando((c, v) => ({ alternar: P.alternar, proxima: () => P.proxima(), anterior: P.anterior, mudo: P.mudo, volume: () => P.volume(v), posicao: () => P.mover(v), mixer: () => ir('mixer'), tocando: () => ir('tocando'), conferir: async () => { try { X.volumeSaida(0.08); await X.ouvirExemplo(); let n = 0; for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 120)); n = Math.max(n, X.nivel()); } X.pararExemplo(); M.conferido(n); } catch { M.conferido(0); } } })[c]?.());
 M.ao.monitores((l) => chegouMonitores(l));
 M.ao.visivel((v) => { E.visivel = v; F.porVisivel(v); conferirCapas(); });
-M.ao.perguntarSair(async () => { if (!document.querySelector('dialog[open]') && await confirmar(t('sair.titulo'), t('sair.baixando'), t('sair.sim'), t('sair.nao'))) M.sair(true); });
+M.ao.perguntarSair(async (qual) => { if (!document.querySelector('dialog[open]') && await confirmar(t('sair.titulo'), t(qual === 'fila' ? 'sair.playlist' : 'sair.baixando'), t('sair.sim'), t('sair.nao'))) M.sair(true); });
 M.ao.perguntarLugar((lado) => perguntarLugar(lado));
 let ouvinteDesenhado = null;
 M.ao.aparencia(async (c) => {
@@ -293,10 +304,12 @@ if (!r.ensaio) {
   if (r.importar) telas.importar();
 }
 if (E.bib && !E.bib.disponivel) aviso('saiu', E.bib.nome ? t('avisos.saiu', { nome: E.bib.nome }) : t('avisos.saiuSem'), t('avisos.foraAgora'), t('avisos.verDiscos'), () => ir('discos'), { fica: true });
+lerFila();
+if (!r.ensaio) contarNovidade();
 M.ao.deFora(abrirDeFora);
 abrirDeFora();
 // Só para os testes visuais, fora do AppImage.
-if (r.ensaio) Object.assign(window, { ensaio: { introducao, abrirAtualizacao, E, P, X, F, perguntarLugar, perguntarBotoes, perguntarLugares, ir, avisar, aviso, estadoBaixar, estadoLetra, chave, dados, t } });
+if (r.ensaio) Object.assign(window, { ensaio: { introducao, abrirAtualizacao, E, P, X, F, perguntarLugar, perguntarBotoes, perguntarLugares, ir, avisar, aviso, estadoBaixar, estadoLista, estadoLetra, chave, dados, t } });
 
 // Hyprland: arrasta a janela solta pela faixa de cima. Dois cliques expandem.
 if (E.hyprland) {

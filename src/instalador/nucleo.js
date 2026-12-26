@@ -289,7 +289,7 @@ export async function testarInstalado(l, anda = () => {}, { semTela = false } = 
   for (const k of ['APPIMAGE', 'APPDIR', 'ARGV0', 'OWD']) delete env[k];
   let r = null, n = 0;
   try {
-    await rodar(l.appimage, ['--conferir', ...(semTela ? ['--ozone-platform=headless'] : [])], { tempo: 60000, env, aoLinha: (x) => { if (x.startsWith('MEDUSA-PASSO')) anda(++n / 5); if (x.startsWith('MEDUSA-FIM ')) r = JSON.parse(x.slice(11)); } });
+    await rodar(l.appimage, ['--conferir', ...(semTela ? ['--ozone-platform=headless', '--mute-audio'] : [])], { tempo: 60000, env, aoLinha: (x) => { if (x.startsWith('MEDUSA-PASSO')) anda(++n / 5); if (x.startsWith('MEDUSA-FIM ')) r = JSON.parse(x.slice(11)); } });
   } catch (e) { if (!r) return { abriu: false, detalhe: (e.saidaErro ?? e.message).split('\n').filter((x) => x && !/MESA|Fontconfig/.test(x)).slice(-2).join(' ').slice(0, 300) }; } finally { await fsp.rm(t, { recursive: true, force: true, maxRetries: 5 }).catch(() => {}); }
   return r ? { abriu: true, ...r } : { abriu: false, detalhe: 'sem resposta' };
 }

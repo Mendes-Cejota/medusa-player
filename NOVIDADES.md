@@ -1,29 +1,26 @@
 ## Português
 
-- A letra aparece sozinha: o Medusa procura no LRCLIB, na legenda e na descrição do vídeo. Se não achar, ouve a música e escreve, no seu computador.
-- Botão Estou com pressa: salve agora na pasta Geral e organize depois.
-- Minimize a letra quando quiser só a capa.
-- Use um trecho do clipe como capa animada.
-- Abra uma música pelo gerenciador de arquivos com Abrir com, sem mexer na biblioteca.
-- Escolha onde instalar o aplicativo. Cinnamon e Pantheon agora são verificados.
-- Introdução em seis passos e atualização pelo GitHub, sempre com o seu clique.
+- Baixe uma playlist inteira: cole o link do YouTube, do YouTube Music ou do SoundCloud, e escolha as músicas.
+- Cada música vai para o gênero certo. O app sugere, e você troca na setinha ao lado dela.
+- A playlist aparece no Medusa com o mesmo nome e a mesma ordem. O que você já tem não é baixado de novo.
+- Pause, continue ou cancele. Se o app fechar ou a internet cair, o download continua de onde parou.
+- O app agora se atualiza sozinho pelo GitHub quando você o fecha. Dá para desligar em Ajustes.
+- Procurar atualização faz tudo com um clique, sem abrir o navegador.
 
 ## English
 
-- Lyrics show up by themselves: Medusa looks on LRCLIB, in the captions and in the video description. If there are none, it listens to the song and writes them, on your computer.
-- The I'm in a hurry button: save now in the Geral folder and organize later.
-- Minimize the lyrics when you only want the cover.
-- Use a piece of the music video as an animated cover.
-- Open a song from the file manager with Open with, without touching the library.
-- Choose where to install the app. Cinnamon and Pantheon are now verified.
-- A six-step introduction and updates from GitHub, always with your click.
+- Download a whole playlist: paste the YouTube, YouTube Music or SoundCloud link and choose the songs.
+- Each song goes to the right genre. The app suggests, and you change it with the arrow next to the song.
+- The playlist shows up in Medusa with the same name and order. Songs you already have are not downloaded again.
+- Pause, continue or cancel. If the app closes or the internet drops, the download continues where it stopped.
+- The app now updates itself from GitHub when you close it. You can turn it off in Settings.
+- Check for updates does everything with one click, without opening the browser.
 
 ## Español
 
-- La letra aparece sola: Medusa busca en LRCLIB, en los subtítulos y en la descripción del video. Si no la encuentra, escucha la canción y la escribe, en tu computadora.
-- Botón Tengo prisa: guarda ahora en la carpeta Geral y organiza después.
-- Minimiza la letra cuando solo quieras la portada.
-- Usa un trozo del videoclip como portada animada.
-- Abre una canción desde el administrador de archivos con Abrir con, sin tocar la biblioteca.
-- Elige dónde instalar la aplicación. Cinnamon y Pantheon ahora están verificados.
-- Introducción en seis pasos y actualización desde GitHub, siempre con tu clic.
+- Descarga una playlist entera: pega el enlace de YouTube, YouTube Music o SoundCloud y elige las canciones.
+- Cada canción va al género correcto. La app sugiere, y tú lo cambias con la flecha junto a la canción.
+- La playlist aparece en Medusa con el mismo nombre y el mismo orden. Lo que ya tienes no se descarga otra vez.
+- Pausa, continúa o cancela. Si la app se cierra o falla internet, la descarga continúa donde se quedó.
+- La app ahora se actualiza sola desde GitHub cuando la cierras. Puedes desactivarlo en Ajustes.
+- Buscar actualización hace todo con un clic, sin abrir el navegador.

@@ -33,7 +33,7 @@ async function creditos() {
   const linha = ([nome, dir]) => h('div', {}, h('dt', {}, nome), h('dd', {}, dir));
   const animacoes = [[t('ouvinte.miku'), t('sobre.deMendes')], [t('ouvinte.garoto'), t('sobre.deMendes')], ...(E.personagens.gifs.length ? [[t('sobre.gifs'), t('sobre.doAutor')]] : [])];
   await dialogo(t('sobre.creditos'), h('div', { class: 'coluna creditos' }, h('h3', {}, t('sobre.animacoes')), h('dl', {}, animacoes.map(linha)), h('p', { lang: 'en' }, 'This software features an adaptation of Hatsune Miku, © Crypton Future Media, Inc. 2007, licensed under a CC BY-NC: https://creativecommons.org/licenses/by-nc/3.0/'),
-    h('h3', {}, t('sobre.ferramentas')), h('dl', {}, l.programas.map(linha)), h('p', {}, t('sobre.lrclib')), h('p', {}, t('sobre.licenca'))), [{ texto: t('comum.fechar'), principal: true, valor: () => null }]);
+    h('h3', {}, t('sobre.ferramentas')), h('dl', {}, l.programas.map(linha)), h('p', {}, t('sobre.lrclib')), h('p', {}, t('sobre.musicbrainz')), h('p', {}, t('sobre.licenca'))), [{ texto: t('comum.fechar'), principal: true, valor: () => null }]);
 }
 export function sobre() {
   // A frase é do criador do app: sempre em português e sem nenhuma mudança.

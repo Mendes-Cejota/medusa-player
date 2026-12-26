@@ -36,6 +36,8 @@ O aplicativo é montado com o [electron-builder](https://www.electron.build) (MI
 
 As letras são procuradas no [LRCLIB](https://lrclib.net), um serviço livre e gratuito.
 
+O gênero dos artistas de uma playlist é sugerido com a ajuda do [MusicBrainz](https://musicbrainz.org), uma enciclopédia de música livre e gratuita.
+
 ## FFmpeg
 
 O Medusa Player usa o FFmpeg pela licença **LGPL 3.0**, como programa separado e com bibliotecas dinâmicas. Nada nele foi modificado. Ele fica em `resources/binarios/ffmpeg/` e você pode trocar os arquivos pelos seus.

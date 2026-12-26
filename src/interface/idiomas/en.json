@@ -16,7 +16,9 @@
   "mixer": "Medusa Mixer",
   "sobre": "About",
   "ajuda": "Help",
-  "tocando": "Now playing"
+  "tocando": "Now playing",
+  "baixarFaltam_um": "Download, {n} song left",
+  "baixarFaltam_outros": "Download, {n} songs left"
  },
  "janela": {
   "fechar": "Close and keep the bubble",
@@ -137,8 +139,8 @@
  },
  "baixar": {
   "titulo": "Download music",
-  "link": "Paste a YouTube or SoundCloud link",
-  "buscar": "Find song",
+  "link": "Paste the link of a song or playlist",
+  "buscar": "Search",
   "buscando": "Searching…",
   "encontrada": "Song found",
   "capa": "Cover found on the page",
@@ -178,7 +180,7 @@
   "preparando": "Preparing…",
   "cancelar": "Cancel",
   "cancelado": "Download canceled.",
-  "comece": "Paste a video or track link to start. One song at a time.",
+  "comece": "Paste the link of a song or a whole playlist to start.",
   "semBiblioteca": "First choose where your music lives.",
   "direto": "Downloading straight from SoundCloud, in the version the artist published.",
   "separar": "The name seems to include both the artist and the song.",
@@ -338,9 +340,9 @@
   "modulo-desatualizado": "The download module seems outdated. Update it in Settings and try again.",
   "falha-download": "I couldn't download this song. {detalhe}",
   "sem-audio": "This video has no audio.",
-  "link-invalido": "This link does not look like a YouTube video or a SoundCloud track.",
+  "link-invalido": "This link doesn't look like a song or playlist from YouTube or SoundCloud.",
   "link-outro-site": "I only accept YouTube and SoundCloud links.",
-  "link-playlist": "This link is for a whole playlist. Paste the link to a single video.",
+  "link-playlist": "I didn't recognize this playlist. Open it on the site, click Share and copy the link again.",
   "disco-fora": "The drive with your music is disconnected.",
   "sem-permissao": "I don't have permission to write in this folder. Choose another one.",
   "disco-cheio": "There is no free space on the drive.",
@@ -358,7 +360,7 @@
   "grande": "This file is too big. The limit is 60 MB.",
   "nao-instalado": "Medusa Player isn't installed on this computer.",
   "baixando": "A download is in progress. Wait for it to finish or cancel it in Download.",
-  "link-varias": "This link is a SoundCloud profile or playlist. I download one song at a time: open the track and paste its link.",
+  "link-varias": "This link is a SoundCloud profile or page. Open a song or a playlist and paste its link.",
   "sc-removida": "I could not find this track. It was removed, or it is private and the link came without the share code.",
   "sc-privada": "This track is private. Only public tracks can be downloaded.",
   "sc-regiao": "This track is blocked in your region.",
@@ -400,7 +402,13 @@
   "atualizar-espaco": "There is not enough space on this disk for the update.",
   "atualizar-permissao": "I am not allowed to write to the app folder.",
   "atualizar-nao-abriu": "The new version did not open in the test, so I kept today's.",
-  "atualizar-solto": "You are using it without installing. Get the new version on the GitHub page."
+  "atualizar-solto": "You are using it without installing. Get the new version on the GitHub page.",
+  "lista-fora": "I couldn't open this playlist. It may be private or deleted. If it's yours, make it public or unlisted and try again.",
+  "lista-vazia": "This playlist is empty. Check the link or choose another one.",
+  "lista-sem-musica": "No song in this playlist is available to download. Try another one.",
+  "lista-nada-marcado": "Select at least one song.",
+  "site-espere": "The site asked to wait a little. Try again in a few minutes.",
+  "atualizar-ocupado": "Downloads, lyrics or an import are in progress. Wait for them to finish or pause the downloads, then click Reopen now."
  },
  "bolinha": {
   "pergunta": "Minimize to where?",
@@ -544,12 +552,20 @@
     "It runs on your computer, without internet. On first use, the app downloads the translator. If you find a mistake, use Edit lyrics."
    ],
    [
+    "Can I download a whole playlist?",
+    "Yes. In Download, paste the link of the playlist or album, select the songs and choose how to organize them. The playlist must be public or open by link. If you close the app, it continues next time."
+   ],
+   [
+    "A song in the playlist didn't download. Why?",
+    "It may have been removed, be private, be blocked in your region, or the site didn't answer. The reason appears next to it. At the end, click Try the missing ones. If all of them fail, update the download module in Settings."
+   ],
+   [
     "What can I download from SoundCloud?",
-    "Public tracks, one at a time. Subscriber-only tracks, or tracks that only offer a preview, are not downloaded."
+    "Public songs, playlists and albums. Subscriber-only tracks, or tracks that only offer a preview, are not downloaded."
    ],
    [
     "What is the Geral folder?",
-    "It holds the songs saved with I'm in a hurry. In Genres, open Geral, tick the songs and click Organize."
+    "It holds the songs saved with I'm in a hurry, and the ones from a playlist when I don't know the genre. In Genres, open Geral, tick the songs and click Organize."
    ],
    [
     "How do I open a song that is not in the library?",
@@ -557,7 +573,7 @@
    ],
    [
     "How does the app update?",
-    "Once a day it asks GitHub if there is a new version. It only downloads if you click. If the new one does not open, the previous one comes back by itself."
+    "It asks GitHub when it opens and once a day. If there is a new version, it downloads in the background and switches when you close the app. If the new one does not open, the previous one comes back by itself. In Settings, you can turn off Update by itself."
    ]
   ],
   "introducao": "See the introduction"
@@ -577,7 +593,8 @@
   "deMendes": "Animation by Mendes_Cejota",
   "gifs": "Background GIFs",
   "doAutor": "from their original authors",
-  "licenca": "The Medusa Player code is free software under the GPL 3.0 license. Medusa, the name, the icon and the animations belong to Mendes_Cejota."
+  "licenca": "The Medusa Player code is free software under the GPL 3.0 license. Medusa, the name, the icon and the animations belong to Mendes_Cejota.",
+  "musicbrainz": "MusicBrainz: artist genres, a free and open service."
  },
  "ouvinte": {
   "titulo": "Who listens to the music",
@@ -804,7 +821,8 @@
   "titulo": "Quit during a download?",
   "baixando": "The song being downloaded will be canceled.",
   "sim": "Quit",
-  "nao": "Keep downloading"
+  "nao": "Keep downloading",
+  "playlist": "The remaining songs continue by themselves the next time you open the app."
  },
  "letra": {
   "procurar": "Search online",
@@ -1178,7 +1196,7 @@
    ],
    [
     "Download your music",
-    "Open Download and paste a YouTube or SoundCloud link. I ask for the genre, album and playlist, and keep everything in the right folder. No time now? Click I'm in a hurry and organize later."
+    "Open Download and paste the link of a song or a whole playlist, from YouTube or SoundCloud. I help with the genre, album and playlist, and keep everything in the right folder. No time now? Click I'm in a hurry and organize later."
    ],
    [
     "Listen with the lyrics",
@@ -1216,6 +1234,135 @@
   "entendi": "Got it",
   "igual": "You already have the newest version, {v}.",
   "voltei": "The new version did not open",
-  "volteiTexto": "Version {ruim} did not work here. I went back to {v}, with everything in place."
+  "volteiTexto": "Version {ruim} did not work here. I went back to {v}, with everything in place.",
+  "temSolto": "You use {atual} without installing. {nova} is on the GitHub page.",
+  "abrirPagina": "Open the page",
+  "denovo": "Try again",
+  "procurando": "Looking for a new version…",
+  "esperando": "Downloads, lyrics or an import are in progress. I'll wait for them to finish, then update.",
+  "trocou": "Medusa Player updated itself",
+  "trocouTexto": "You were on {atual}. Now you're on {nova}.",
+  "sozinho": "Update by itself",
+  "sozinhoTexto": "Downloads the new version from GitHub in the background and switches when you close the app. When off, it only tells you.",
+  "ligado": "On",
+  "desligado": "Off",
+  "naoDeu": "I couldn't update myself",
+  "tentoDepois": "I'll try again later."
+ },
+ "playlist": {
+  "organizar": "How to organize?",
+  "modo": {
+   "auto": "Split by genre",
+   "um": "One genre for all",
+   "geral": "Everything in the Geral folder"
+  },
+  "modoTexto": {
+   "auto": "The app suggests. To change it, click the arrow next to the song.",
+   "um": "You choose only once.",
+   "geral": "No questions. You organize later."
+  },
+  "geral": "Geral",
+  "sugestao": "Suggested",
+  "novoGenero": "New genre",
+  "buscarGenero": "Search genres",
+  "nenhumGenero": "No genre with that name. Create it below.",
+  "escolherGenero": "Choose the genre",
+  "procurandoGenero": "Looking…",
+  "trocarGenero": "Change the genre of {titulo}. Now: {genero}",
+  "usarNas": "Use for all {n} by {artista}",
+  "playlistDe": "{site} playlist",
+  "albumDe": "{site} album",
+  "mixDe": "YouTube Mix",
+  "encontrada": "Playlist found",
+  "musicas": "Playlist songs",
+  "semNome": "Untitled song",
+  "semTitulo": "Playlist",
+  "lendo": "Reading the playlist…",
+  "lendoCurto": "Reading…",
+  "lendoUma": "Reading…",
+  "lendoTexto_um": "{n} song so far.",
+  "lendoTexto_outros": "{n} songs so far.",
+  "parte": "I'm showing only the ones I could read.",
+  "marcadas": "{n} of {total} selected",
+  "marcarTodas": "Select all",
+  "desmarcarTodas": "Clear selection",
+  "baixarUma": "Download {titulo}",
+  "jaEsta": "Already in Medusa",
+  "jaTem": "Songs you already have are not selected.",
+  "mixAviso": "A YouTube Mix never ends, so I took the first 50.",
+  "espaco": "They will take about {quanto}.",
+  "baixar_um": "Download {n} song",
+  "baixar_outros": "Download {n} songs",
+  "criar": "Create this playlist in Medusa",
+  "letras": "Look for the lyrics later",
+  "umaOuTodas": "Only this song or the whole playlist?",
+  "soEsta": "Only this song",
+  "aPlaylist": "The whole playlist",
+  "aMix": "The first 50 of the Mix",
+  "naoCabe": "There may not be enough space",
+  "naoCabeTexto": "These songs need about {precisa}, and the disk has {livre} free. Clear some of them or free up space.",
+  "mesmoAssim": "Download what fits",
+  "jaExiste": "You already have a playlist with this name",
+  "jaExisteTexto_um": "{nome} has {n} song.",
+  "jaExisteTexto_outros": "{nome} has {n} songs.",
+  "juntar": "Add to it, without repeating",
+  "criarOutra": "Create another one",
+  "baixando": "Downloading, {n} of {total} ready",
+  "pausado": "Paused, {n} of {total} ready",
+  "terminou": "All done",
+  "terminouCom": "Finished, but some are missing",
+  "podeUsar": "You can use the app. I'll keep downloading.",
+  "pausadoTexto": "Click Continue whenever you want.",
+  "espera": {
+   "site": "The site asked to wait. I'll continue by myself soon.",
+   "internet": "The internet failed. I'll continue by myself when it's back.",
+   "disco": "The music disk is gone. I'll continue when you connect it again."
+  },
+  "parou": {
+   "disco-cheio": "The disk is full. Free up space and click Continue.",
+   "sem-permissao": "I can't write to the music folder. Check the folder and click Continue."
+  },
+  "pausar": "Pause",
+  "continuar": "Continue",
+  "denovo": "Try the missing ones",
+  "concluir": "Done",
+  "ver": "See",
+  "fim": "Playlist ready: {nome}",
+  "naFila": "Waiting",
+  "pronta": "Ready",
+  "jaTenho": "Already have it",
+  "baixaram_um": "{n} song downloaded.",
+  "baixaram_outros": "{n} songs downloaded.",
+  "jaTinha_um": "{n} already existed.",
+  "jaTinha_outros": "{n} already existed.",
+  "falharam_um": "{n} failed.",
+  "falharam_outros": "{n} failed.",
+  "cancelarTitulo": "Cancel this playlist?",
+  "cancelarTexto": "The remaining songs leave the queue.",
+  "cancelarFicam_um": "{n} song was already downloaded. What should I do with it?",
+  "cancelarFicam_outros": "{n} songs were already downloaded. What should I do with them?",
+  "ficam": "Keep in the library",
+  "apagar": "Move to the trash",
+  "cancelarSim": "Cancel playlist",
+  "cancelarNao": "Keep downloading",
+  "ficaram_um": "Canceled. {n} song stayed in the library.",
+  "ficaram_outros": "Canceled. {n} songs stayed in the library.",
+  "apaguei": "Canceled, and moved what was downloaded to the trash.",
+  "apagueiMenos_um": "Canceled, but {n} item didn't go to the trash.",
+  "apagueiMenos_outros": "Canceled, but {n} items didn't go to the trash.",
+  "motivo": {
+   "removida": "Removed",
+   "privada": "Private",
+   "ao-vivo": "Live",
+   "regiao": "Blocked in your region",
+   "assinantes": "Subscribers only",
+   "previa": "Preview only",
+   "idade": "Age restricted",
+   "repetida": "Repeated in the list",
+   "sem-audio": "No audio",
+   "internet": "Site didn't answer",
+   "modulo": "Update the module",
+   "erro": "Not downloaded"
+  }
  }
 }

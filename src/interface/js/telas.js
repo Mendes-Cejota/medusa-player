@@ -270,8 +270,9 @@ export function ajustes() {
     bloco(t('ajustes.sair'), t(c.semBolinha ? 'semBolinha.sair' : 'ajustes.sairTexto'), pilula(t('ajustes.sair'), () => window.medusa.sair(), { foco: 'sair' })),
     ...linhasNovas(bloco).filter(Boolean),
     bloco('Medusa Player', t('ajustes.medusaTexto'), pilula(t('ajuda.titulo'), () => ir('ajuda'), { foco: 'ajuda' }), pilula(t('sobre.titulo'), () => ir('sobre'), { foco: 'sobre' })),
+    E.instalado ? bloco(t('atualizar.sozinho'), t('atualizar.sozinhoTexto'), [[true, 'atualizar.ligado'], [false, 'atualizar.desligado']].map(([v, k]) => ficha(t(k), (c.atualizarSozinho !== false) === v, () => { mudar({ atualizarSozinho: v }); avisar('desenhar'); }, `f:atu${v}`))) : null,
     E.instalado ? bloco(t('desinstalar.linha'), t('desinstalar.instalado', { v: E.versao }), pilula(t('atualizar.procurar'), procurarAtualizacao, { foco: 'procurar-atualizacao' }), pilula(t('desinstalar.titulo'), desinstalar, { foco: 'desinstalar' }))
-      : bloco(t('desinstalar.linha'), t('desinstalar.solto'), pilula(t('atualizar.procurar'), () => pedir(window.medusa.atualizar.pagina()), { foco: 'procurar-atualizacao' }), pilula(t('desinstalar.instalar'), abrirInstalador, { foco: 'instalar' }))));
+      : bloco(t('desinstalar.linha'), t('desinstalar.solto'), pilula(t('atualizar.procurar'), procurarAtualizacao, { foco: 'procurar-atualizacao' }), pilula(t('desinstalar.instalar'), abrirInstalador, { foco: 'instalar' }))));
 }
 
 /* ---------- Painéis de tema e papel de parede ---------- */

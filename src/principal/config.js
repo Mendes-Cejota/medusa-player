@@ -11,6 +11,7 @@ const PADRAO = {
   ouvinte: 'miku', cabelo: 'tema', animacao: 'parado', quantos: 'medio', aoPausar: 'tudo', bandeja: true, semBolinha: false, fundoBolinha: 'tema', gif: null,
   letraBusca: true, letraModo: 'dupla', letraPara: null, letraAberta: true, ouvirLetra: null,
   introducao: null, // 'nova' (primeira vez), 'anterior' (veio de outra versão) ou 'vista'
+  atualizarSozinho: true,
   atualizacao: {}, // quando procurou, versão adiada e versão que não abriu
   aoAbrir: null // "Abrir com": null pergunta; 'tocar' ou 'importar'
 };

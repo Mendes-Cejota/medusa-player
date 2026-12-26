@@ -16,7 +16,9 @@
   "mixer": "Medusa Mixer",
   "sobre": "Sobre",
   "ajuda": "Ajuda",
-  "tocando": "Tocando agora"
+  "tocando": "Tocando agora",
+  "baixarFaltam_um": "Baixar, falta {n} música",
+  "baixarFaltam_outros": "Baixar, faltam {n} músicas"
  },
  "janela": {
   "fechar": "Fechar e deixar na bolinha",
@@ -137,8 +139,8 @@
  },
  "baixar": {
   "titulo": "Baixar música",
-  "link": "Cole o link do YouTube ou do SoundCloud",
-  "buscar": "Buscar música",
+  "link": "Cole o link de uma música ou playlist",
+  "buscar": "Buscar",
   "buscando": "Buscando…",
   "encontrada": "Música encontrada",
   "capa": "Capa encontrada na página",
@@ -178,7 +180,7 @@
   "preparando": "Preparando…",
   "cancelar": "Cancelar",
   "cancelado": "Download cancelado.",
-  "comece": "Cole o link de um vídeo ou de uma faixa para começar. É uma música por vez.",
+  "comece": "Cole o link de uma música ou de uma playlist inteira para começar.",
   "semBiblioteca": "Escolha primeiro onde ficam as suas músicas.",
   "direto": "Baixando direto do SoundCloud, na versão que o artista publicou.",
   "separar": "O nome parece ter o artista e a música juntos.",
@@ -338,9 +340,9 @@
   "modulo-desatualizado": "O módulo de download parece desatualizado. Atualize em Ajustes e tente de novo.",
   "falha-download": "Não consegui baixar esta música. {detalhe}",
   "sem-audio": "Este vídeo não tem áudio.",
-  "link-invalido": "Este link não parece ser de um vídeo do YouTube nem de uma faixa do SoundCloud.",
+  "link-invalido": "Este link não parece ser de uma música nem de uma playlist do YouTube ou do SoundCloud.",
   "link-outro-site": "Só aceito links do YouTube e do SoundCloud.",
-  "link-playlist": "Este link é de uma playlist inteira. Cole o link de um vídeo só.",
+  "link-playlist": "Não reconheci esta playlist. Abra a playlist no site, clique em Compartilhar e copie o link de novo.",
   "disco-fora": "O disco das suas músicas está desconectado.",
   "sem-permissao": "Não tenho permissão para gravar nesta pasta. Escolha outra.",
   "disco-cheio": "Não há espaço livre no disco.",
@@ -358,7 +360,7 @@
   "grande": "Este arquivo é grande demais. O limite é 60 MB.",
   "nao-instalado": "O Medusa Player não está instalado neste computador.",
   "baixando": "Há um download em andamento. Espere terminar ou cancele em Baixar.",
-  "link-varias": "Este link é de um perfil ou de uma playlist do SoundCloud. Baixo uma música por vez: abra a faixa e cole o link dela.",
+  "link-varias": "Este link é de um perfil ou de uma página do SoundCloud. Abra uma música ou uma playlist e cole o link dela.",
   "sc-removida": "Não achei esta faixa. Ela foi removida, ou é privada e o link veio sem o código de compartilhamento.",
   "sc-privada": "Esta faixa é privada. Só dá para baixar faixas públicas.",
   "sc-regiao": "Esta faixa está bloqueada na sua região.",
@@ -400,7 +402,13 @@
   "atualizar-espaco": "Não há espaço neste disco para baixar a atualização.",
   "atualizar-permissao": "Não tenho permissão para gravar na pasta do aplicativo.",
   "atualizar-nao-abriu": "A versão nova não abriu no teste, então fiquei com a de hoje.",
-  "atualizar-solto": "Você está usando sem instalar. Baixe a versão nova na página do GitHub."
+  "atualizar-solto": "Você está usando sem instalar. Baixe a versão nova na página do GitHub.",
+  "lista-fora": "Não consegui abrir esta playlist. Ela pode ser privada ou ter sido apagada. Se ela é sua, mude para pública ou “Não listada” e tente de novo.",
+  "lista-vazia": "Esta playlist está vazia. Confira o link ou escolha outra.",
+  "lista-sem-musica": "Nenhuma música desta playlist está disponível para baixar. Tente outra.",
+  "lista-nada-marcado": "Marque pelo menos uma música.",
+  "site-espere": "O site pediu para esperar um pouco. Tente de novo em alguns minutos.",
+  "atualizar-ocupado": "Há downloads, letras ou importação em andamento. Espere terminar ou pause os downloads, e clique em Reabrir agora."
  },
  "bolinha": {
   "pergunta": "Minimizar para onde?",
@@ -544,12 +552,20 @@
     "Ela é feita no seu computador, sem internet. No primeiro uso, o app baixa o tradutor. Se achar um erro, use Editar letra."
    ],
    [
+    "Posso baixar uma playlist inteira?",
+    "Sim. Em Baixar, cole o link da playlist ou do álbum, marque as músicas e escolha como organizar. A playlist precisa ser pública ou aberta por link. Se você fechar o app, ela continua na próxima vez."
+   ],
+   [
+    "Uma música da playlist não baixou. Por quê?",
+    "Ela pode ter sido removida, ser privada, estar bloqueada na sua região ou o site não respondeu. O motivo aparece ao lado dela. No fim, clique em Tentar as que faltaram. Se falharem todas, atualize o módulo de download em Ajustes."
+   ],
+   [
     "O que dá para baixar do SoundCloud?",
-    "Faixas públicas, uma por vez. Faixas só para assinantes ou que só liberam uma prévia não são baixadas."
+    "Músicas, playlists e álbuns públicos. Faixas só para assinantes ou que só liberam uma prévia não são baixadas."
    ],
    [
     "O que é a pasta Geral?",
-    "É onde ficam as músicas salvas com Estou com pressa. Em Gêneros, abra Geral, marque as músicas e clique em Organizar."
+    "É onde ficam as músicas salvas com Estou com pressa, e as de uma playlist quando não sei o gênero. Em Gêneros, abra Geral, marque as músicas e clique em Organizar."
    ],
    [
     "Como abro uma música que não está na biblioteca?",
@@ -557,7 +573,7 @@
    ],
    [
     "Como o app se atualiza?",
-    "Uma vez por dia ele pergunta ao GitHub se existe versão nova. Só baixa se você clicar. Se a nova não abrir, a anterior volta sozinha."
+    "Ele pergunta ao GitHub ao abrir e uma vez por dia. Se houver versão nova, baixa sem atrapalhar e troca quando você fechar o app. Se a nova não abrir, a anterior volta sozinha. Em Ajustes, dá para desligar Atualizar sozinho."
    ]
   ],
   "introducao": "Ver a introdução"
@@ -577,7 +593,8 @@
   "deMendes": "Animação de Mendes_Cejota",
   "gifs": "GIFs do fundo",
   "doAutor": "dos seus autores originais",
-  "licenca": "O código do Medusa Player é livre, na licença GPL 3.0. A Medusa, o nome, o ícone e as animações são de Mendes_Cejota."
+  "licenca": "O código do Medusa Player é livre, na licença GPL 3.0. A Medusa, o nome, o ícone e as animações são de Mendes_Cejota.",
+  "musicbrainz": "MusicBrainz: gênero dos artistas, serviço livre e gratuito."
  },
  "ouvinte": {
   "titulo": "Quem ouve a música",
@@ -804,7 +821,8 @@
   "titulo": "Sair com um download em andamento?",
   "baixando": "A música que está baixando será cancelada.",
   "sim": "Sair",
-  "nao": "Continuar baixando"
+  "nao": "Continuar baixando",
+  "playlist": "As músicas que faltam continuam sozinhas na próxima vez que você abrir o app."
  },
  "letra": {
   "procurar": "Procurar na internet",
@@ -1178,7 +1196,7 @@
    ],
    [
     "Baixe suas músicas",
-    "Abra Baixar e cole um link do YouTube ou do SoundCloud. Eu pergunto o gênero, o álbum e a playlist, e guardo tudo na pasta certa. Sem tempo agora? Clique em Estou com pressa e organize depois."
+    "Abra Baixar e cole o link de uma música ou de uma playlist inteira, do YouTube ou do SoundCloud. Eu ajudo com o gênero, o álbum e a playlist, e guardo tudo na pasta certa. Sem tempo agora? Clique em Estou com pressa e organize depois."
    ],
    [
     "Ouça com a letra",
@@ -1216,6 +1234,135 @@
   "entendi": "Entendi",
   "igual": "Você já tem a versão mais nova, a {v}.",
   "voltei": "A versão nova não abriu",
-  "volteiTexto": "A {ruim} não funcionou aqui. Voltei para a {v}, com tudo no lugar."
+  "volteiTexto": "A {ruim} não funcionou aqui. Voltei para a {v}, com tudo no lugar.",
+  "temSolto": "Você usa a {atual} sem instalar. A {nova} está na página do GitHub.",
+  "abrirPagina": "Abrir a página",
+  "denovo": "Tentar de novo",
+  "procurando": "Procurando versão nova…",
+  "esperando": "Há downloads, letras ou importação em andamento. Espero terminar e depois atualizo.",
+  "trocou": "O Medusa Player se atualizou",
+  "trocouTexto": "Você estava na {atual}. Agora está na {nova}.",
+  "sozinho": "Atualizar sozinho",
+  "sozinhoTexto": "Baixa a versão nova do GitHub sem atrapalhar e troca quando você fechar o app. Desligado, só avisa.",
+  "ligado": "Ligado",
+  "desligado": "Desligado",
+  "naoDeu": "Não consegui me atualizar",
+  "tentoDepois": "Tento de novo depois."
+ },
+ "playlist": {
+  "organizar": "Como organizar?",
+  "modo": {
+   "auto": "Separar por gênero",
+   "um": "Um gênero para todas",
+   "geral": "Tudo na pasta Geral"
+  },
+  "modoTexto": {
+   "auto": "O app sugere. Para trocar, clique na setinha ao lado da música.",
+   "um": "Você escolhe uma vez só.",
+   "geral": "Sem perguntas. Você organiza depois."
+  },
+  "geral": "Geral",
+  "sugestao": "Sugestão",
+  "novoGenero": "Novo gênero",
+  "buscarGenero": "Buscar gênero",
+  "nenhumGenero": "Nenhum gênero com esse nome. Crie abaixo.",
+  "escolherGenero": "Escolher o gênero",
+  "procurandoGenero": "Procurando…",
+  "trocarGenero": "Trocar o gênero de {titulo}. Agora: {genero}",
+  "usarNas": "Usar nas {n} de {artista}",
+  "playlistDe": "Playlist do {site}",
+  "albumDe": "Álbum do {site}",
+  "mixDe": "Mix do YouTube",
+  "encontrada": "Playlist encontrada",
+  "musicas": "Músicas da playlist",
+  "semNome": "Música sem nome",
+  "semTitulo": "Playlist",
+  "lendo": "Lendo a playlist…",
+  "lendoCurto": "Lendo…",
+  "lendoUma": "Lendo…",
+  "lendoTexto_um": "{n} música até agora.",
+  "lendoTexto_outros": "{n} músicas até agora.",
+  "parte": "Mostro só as que consegui ler.",
+  "marcadas": "{n} de {total} marcadas",
+  "marcarTodas": "Marcar todas",
+  "desmarcarTodas": "Desmarcar todas",
+  "baixarUma": "Baixar {titulo}",
+  "jaEsta": "Já está no Medusa",
+  "jaTem": "As que você já tem ficam desmarcadas.",
+  "mixAviso": "O Mix do YouTube não tem fim, então peguei as primeiras 50.",
+  "espaco": "Vão ocupar cerca de {quanto}.",
+  "baixar_um": "Baixar {n} música",
+  "baixar_outros": "Baixar {n} músicas",
+  "criar": "Criar esta playlist no Medusa",
+  "letras": "Procurar as letras depois",
+  "umaOuTodas": "Só esta música ou a playlist inteira?",
+  "soEsta": "Só esta música",
+  "aPlaylist": "A playlist inteira",
+  "aMix": "As primeiras 50 do Mix",
+  "naoCabe": "Pode faltar espaço",
+  "naoCabeTexto": "Estas músicas precisam de cerca de {precisa}, e o disco tem {livre} livres. Desmarque algumas ou libere espaço.",
+  "mesmoAssim": "Baixar o que couber",
+  "jaExiste": "Você já tem uma playlist com esse nome",
+  "jaExisteTexto_um": "{nome} tem {n} música.",
+  "jaExisteTexto_outros": "{nome} tem {n} músicas.",
+  "juntar": "Juntar nela, sem repetir",
+  "criarOutra": "Criar outra",
+  "baixando": "Baixando, {n} de {total} prontas",
+  "pausado": "Pausado, {n} de {total} prontas",
+  "terminou": "Tudo pronto",
+  "terminouCom": "Terminei, mas faltaram algumas",
+  "podeUsar": "Pode usar o app. Eu continuo baixando.",
+  "pausadoTexto": "Clique em Continuar quando quiser.",
+  "espera": {
+   "site": "O site pediu para esperar. Continuo sozinho daqui a pouco.",
+   "internet": "A internet falhou. Continuo sozinho quando ela voltar.",
+   "disco": "O disco das músicas saiu. Continuo quando você conectar de novo."
+  },
+  "parou": {
+   "disco-cheio": "O disco está cheio. Libere espaço e clique em Continuar.",
+   "sem-permissao": "Não consigo gravar na pasta das músicas. Confira a pasta e clique em Continuar."
+  },
+  "pausar": "Pausar",
+  "continuar": "Continuar",
+  "denovo": "Tentar as que faltaram",
+  "concluir": "Concluir",
+  "ver": "Ver",
+  "fim": "Playlist pronta: {nome}",
+  "naFila": "Na fila",
+  "pronta": "Pronta",
+  "jaTenho": "Já tenho",
+  "baixaram_um": "{n} música baixou.",
+  "baixaram_outros": "{n} músicas baixaram.",
+  "jaTinha_um": "{n} já existia.",
+  "jaTinha_outros": "{n} já existiam.",
+  "falharam_um": "{n} falhou.",
+  "falharam_outros": "{n} falharam.",
+  "cancelarTitulo": "Cancelar esta playlist?",
+  "cancelarTexto": "As músicas que faltam saem da fila.",
+  "cancelarFicam_um": "{n} música já baixou. O que faço com ela?",
+  "cancelarFicam_outros": "{n} músicas já baixaram. O que faço com elas?",
+  "ficam": "Ficam na biblioteca",
+  "apagar": "Vão para a lixeira",
+  "cancelarSim": "Cancelar playlist",
+  "cancelarNao": "Continuar baixando",
+  "ficaram_um": "Cancelei. {n} música ficou na biblioteca.",
+  "ficaram_outros": "Cancelei. {n} músicas ficaram na biblioteca.",
+  "apaguei": "Cancelei e mandei para a lixeira o que tinha baixado.",
+  "apagueiMenos_um": "Cancelei, mas {n} música não foi para a lixeira.",
+  "apagueiMenos_outros": "Cancelei, mas {n} itens não foram para a lixeira.",
+  "motivo": {
+   "removida": "Removida",
+   "privada": "Privada",
+   "ao-vivo": "Ao vivo",
+   "regiao": "Bloqueada na região",
+   "assinantes": "Só para assinantes",
+   "previa": "Só tem prévia",
+   "idade": "Pede idade",
+   "repetida": "Repetida na lista",
+   "sem-audio": "Sem áudio",
+   "internet": "Site não respondeu",
+   "modulo": "Atualize o módulo",
+   "erro": "Não baixou"
+  }
  }
 }

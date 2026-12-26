@@ -1,12 +1,13 @@
-// Tela Baixar: link do YouTube ou do SoundCloud, quatro perguntas, progresso.
+// Tela Baixar: link do YouTube ou do SoundCloud, quatro perguntas, progresso. As playlists ficam em baixar-lista.js.
 // As mesmas perguntas servem para importar um arquivo e para organizar o que está na pasta Geral.
-import { E, h, t, icone, dados, musica, textoErro, avisar, ordemNome } from './nucleo.js';
+import { E, h, t, icone, dados, musica, textoErro, avisar, ao, ordemNome } from './nucleo.js';
 import * as P from './tocador.js';
 import { generosUsados } from './telas.js';
 import { capa, pilula, ficha, aviso, recado, pedir } from './pecas.js';
 import { lerLetra, idiomaDe } from './letra-base.js';
 import { M as ML, alvoDe, resumo, primeiras, paraSalvar } from './letras.js';
 import { listaOpcoes } from './tela-musica.js';
+import { lerLista, largarLista, umaOuTodas, telaLista, telaFila, temFila, temLista } from './baixar-lista.js';
 
 const vazio = () => ({ fonte: 'link', ids: [], fase: 'link', link: '', info: null, erro: '', passo: 1, genero: '', generos: [], album: null, albuns: [], sim: false, playlists: [], listas: [], novoA: '', novoP: '', parte: 0, etapa: '', soJuntar: false, sugestao: null, letra: { modo: null, estado: '', escolhida: null, opcoes: [], texto: '', nome: '', arquivo: '', chave: '', traducao: '' } });
 let S = vazio();
@@ -16,11 +17,29 @@ const limpar = (s) => String(s).normalize('NFC').replace(/[\u0000-\u001f<>:"/\\|
 
 async function buscar() {
   if (S.fase === 'buscando' || S.fase === 'baixando' || !S.link.trim()) return;
-  const link = S.link;
-  S = { ...vazio(), link, fase: 'buscando' };
+  const link = S.link, eu = S = { ...vazio(), link, fase: 'buscando' };
+  largarLista();
   desenhar();
-  const r = await M().info(link);
-  if (S.fase !== 'buscando') return;
+  const erroDe = (texto) => { S.fase = 'link'; S.erro = texto; desenhar(); };
+  // Primeiro, o que é o link: uma música, uma playlist ou uma música dentro de uma playlist.
+  const que = await window.medusa.lista.entrada(link);
+  if (S !== eu) return;
+  if (que.erro) return erroDe(textoErro(que));
+  let { musica: alvo, lista } = que.ok;
+  if (alvo && lista) {
+    const v = await umaOuTodas(lista.mix);
+    if (S !== eu) return;
+    if (!v) { S.fase = 'link'; return desenhar(); }
+    if (v === 'uma') lista = null;
+  }
+  if (lista) {
+    S.fase = 'link';
+    const e = await lerLista(link);
+    if (e && S === eu) erroDe(e);
+    return;
+  }
+  const r = await M().info(alvo);
+  if (S !== eu) return;
   if (r.erro) { S.fase = 'link'; S.erro = textoErro(r); return desenhar(); }
   const i = r.ok, d = dados();
   const usados = generosUsados();
@@ -110,6 +129,8 @@ function importouVarias({ novas, repetidas, falhas }, pressa) {
   aviso('salva', t('abrirCom.importadas', { n: novas.length }), texto, t('avisos.tocarAgora'), () => P.tocarLista(novas.map((m) => m.id), 0));
 }
 
+// A leitura da playlist parou antes de mostrar qualquer música.
+ao('lista-falhou', (texto) => { S.erro = texto; });
 export function progressoBaixar(p) {
   if (p.fase === 'copiando') { S.parte = p.parte; S.etapa = 'copiando'; S.conta = p; const e = document.getElementById('progresso-baixar'); if (e) pintar(e); return; }
   // Baixar vale 85% da barra; gravar música e capa, o resto.
@@ -219,6 +240,10 @@ export function baixar() {
     h('input', { type: 'text', inputmode: 'url', 'aria-label': t('baixar.link'), placeholder: t('baixar.link'), value: S.link, disabled: ocupado, 'data-foco': 'link', maxlength: 2000, oninput: (e) => { S.link = e.target.value; } }),
     h('button', { type: 'submit', class: 'pilula cheia', disabled: ocupado || !E.bib?.disponivel, 'data-foco': 'buscar' }, t(S.fase === 'buscando' ? 'baixar.buscando' : 'baixar.buscar')));
   let caixa;
+  const lista = !S.info && !casa && S.fase !== 'buscando' && !S.erro ? telaLista() : null;
+  if (lista) return h('div', { class: 'pagina folga com-lista' }, h('header', { class: 'cabeca' }, h('h1', {}, t('baixar.titulo'))), topo, lista);
+  // Um link com erro não esconde a fila que está andando.
+  const embaixo = !S.info && !casa && S.erro && temFila() && !temLista() ? telaFila() : null;
   if (!S.info) caixa = h('p', { class: S.erro ? 'erro solto' : 'dica', role: S.erro ? 'alert' : 'status' }, S.erro || (E.bib ? (S.fase === 'buscando' ? t('baixar.buscando') : t('baixar.comece')) : t('baixar.semBiblioteca')));
   else {
     const rep = S.repetida && !S.soJuntar;
@@ -238,6 +263,6 @@ export function baixar() {
       h('p', {}, org ? t('organizar.lado') : deCasa ? t(S.ids.length > 1 ? 'abrirCom.ladoVarias' : 'abrirCom.lado') : S.info.site === 'soundcloud' ? t('baixar.direto') : t(E.config.formato === 'm4a' ? 'baixar.dentroM4A' : 'baixar.dentroMP3')),
       S.fase === 'perguntas' && !S.repetida && !org ? botaoPressa() : null), h('div', { class: 'lado-perguntas' }, lado));
   }
-  return h('div', { class: 'pagina folga' }, h('header', { class: 'cabeca' }, h('h1', {}, t(S.fonte === 'organizar' ? 'organizar.titulo' : casa ? 'abrirCom.importar' : 'baixar.titulo')), casa ? topo : null), casa ? null : [topo, h('p', { class: 'direito' }, t('baixar.direito'))], caixa);
+  return h('div', { class: 'pagina folga' }, h('header', { class: 'cabeca' }, h('h1', {}, t(S.fonte === 'organizar' ? 'organizar.titulo' : casa ? 'abrirCom.importar' : 'baixar.titulo')), casa ? topo : null), casa ? null : [topo, embaixo ? null : h('p', { class: 'direito' }, t('baixar.direito'))], caixa, embaixo);
 }
 export const estadoBaixar = { ver: () => S, por: (v) => { S = { ...vazio(), ...v }; }, buscar, salvar };
