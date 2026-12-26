@@ -1,0 +1,36 @@
+# O que mudou
+
+## 1.1.2
+
+Primeira versão pública.
+
+- **A letra aparece sozinha.** O app procura no LRCLIB com uma busca melhor, depois na legenda e na descrição do vídeo. Se não achar, ouve a música e escreve, no seu computador.
+- **Estou com pressa.** Salva a música na pasta Geral sem perguntas. Depois é só marcar e organizar.
+- **Letra minimizada.** Deixe só a capa e abra a letra quando quiser.
+- **Trecho do clipe.** Escolha de 3 a 15 segundos do vídeo como capa animada.
+- **Abrir com.** Toque um arquivo do computador sem mexer na biblioteca, ou importe uma cópia.
+- **Instalador.** Escolha onde o aplicativo fica. Cinnamon e Pantheon agora são verificados.
+- **Introdução** em seis passos, que você pode rever em Ajuda.
+- **Atualização pelo GitHub**, sempre com o seu clique. Se a versão nova não abrir, a anterior volta.
+
+## 1.1.1
+
+- Escolha do monitor da bolinha e da gavetinha.
+- Passo Lugares no instalador, com a pasta das músicas.
+- Clique no ícone da bandeja abre e fecha a gavetinha.
+- A bolinha pode ser escondida ou ter o fundo transparente.
+
+## 1.1.0
+
+- Download de faixas públicas do SoundCloud.
+- Letra das músicas com tradução feita no computador.
+- Tela Tocando agora e capas animadas.
+
+## 1.0.1
+
+- Desinstalar pela tela, com a escolha de guardar ou apagar as músicas.
+- Botão de sair e correções na personagem que ouve a música.
+
+## 1.0
+
+- Player, biblioteca em pastas, HD externo, bolinha, gavetinha, Medusa Mixer, temas e instalador.

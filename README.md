@@ -1,0 +1,230 @@
+<div align="center">
+
+<img src="docs/banner.png" alt="Medusa Player, seu player de música, local e feito para Linux" width="100%">
+
+<br>
+
+[![Versão](https://img.shields.io/github/v/release/Mendes-Cejota/medusa-player?label=vers%C3%A3o&color=f3d3ae&labelColor=262d39)](https://github.com/Mendes-Cejota/medusa-player/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Mendes-Cejota/medusa-player/total?label=downloads&color=f3d3ae&labelColor=262d39)](https://github.com/Mendes-Cejota/medusa-player/releases)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-f3d3ae?labelColor=262d39)](LICENSE)
+![Linux](https://img.shields.io/badge/feito%20para-Linux-f3d3ae?labelColor=262d39&logo=linux&logoColor=white)
+
+**[⬇️ Baixar](https://github.com/Mendes-Cejota/medusa-player/releases/latest)** &nbsp; **[📸 Ver as telas](#-telas)** &nbsp; **[🚀 Instalar](#-instalar)** &nbsp; **[🔧 Debaixo do capô](#-debaixo-do-capô)** &nbsp; **[💬 Relatar um erro](https://github.com/Mendes-Cejota/medusa-player/issues)**
+
+Português | [English](README.en.md) | [Español](README.es.md)
+
+</div>
+
+<br>
+
+O **Medusa Player** toca as músicas que estão no seu computador. Não pede conta, não mostra anúncio e guarda tudo em pastas que você escolhe. A Medusa acompanha você do instalador até a última música da fila.
+
+<div align="center">
+<img src="docs/telas/demonstracao.gif" alt="Medusa Player trocando de álbum, mostrando a letra e virando uma bolinha" width="90%">
+</div>
+
+## ✨ O que ele faz
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/icones/letra.svg" width="44" alt=""><br>
+<b>🎤 Letra e tradução</b><br>
+Procura a letra sozinho e mostra a tradução ao lado. Se não achar, ouve a música no seu computador e escreve.
+</td>
+<td width="50%" valign="top">
+<img src="docs/icones/mixer.svg" width="44" alt=""><br>
+<b>🎚️ Medusa Mixer</b><br>
+Grave, batida, corpo, voz e brilho, com misturas prontas. O 8D e o 9D fazem o som girar no fone.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="docs/icones/bolinha.svg" width="44" alt=""><br>
+<b>🫧 Bolinha na tela</b><br>
+Minimize e o player vira uma bolinha na borda. Segure Ctrl e arraste para a esquerda, a direita ou o topo.
+</td>
+<td valign="top">
+<img src="docs/icones/temas.svg" width="44" alt=""><br>
+<b>🎨 Do seu jeito</b><br>
+Temas escuros e claros, papel de parede, flores animadas, capas em movimento e uma personagem que balança a cabeça na batida.
+</td>
+</tr>
+<tr>
+<td valign="top">
+<img src="docs/icones/baixar.svg" width="44" alt=""><br>
+<b>⚡ Organização rápida</b><br>
+Adicione por link ou importe arquivos. Escolha gênero, álbum e playlist ou clique em <b>Estou com pressa</b> e organize depois.
+</td>
+<td valign="top">
+<img src="docs/icones/disco.svg" width="44" alt=""><br>
+<b>💾 Seu disco, suas pastas</b><br>
+Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam quando o disco voltar.
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>Ver a lista completa</b></summary>
+
+- **Letra:** acompanha a música, com original e tradução em português, inglês e espanhol. Dá para editar, colar, enviar TXT ou LRC, minimizar e ajustar para versões slowed.
+- **Capas em movimento:** movimento suave, um GIF ou vídeo seu, ou um trecho do clipe.
+- **Formatos:** toca e importa MP3, M4A, FLAC, OGG, Opus e WAV. Baixa em MP3 ou M4A.
+- **Abrir com:** toque um arquivo do computador sem mexer na biblioteca, ou importe uma cópia.
+- **Bolinha e gavetinha:** troque de música, mude o volume e veja a capa sem abrir a janela. Funciona com mais de um monitor.
+- **Temas:** oito da Medusa (Noite, Nord, Azul, Amarelo, Verde, Vermelho, Roxo e Rosa) e clássicos como Vidro, Preto, Dracula, Gruvbox, Everforest e Catppuccin.
+- **Quem ouve com você:** Miku ou Garoto de fone, com o cabelo na cor do tema.
+- **Biblioteca:** gêneros, álbuns, playlists, fila, favoritos e busca. Uma música pode estar em várias playlists sem ocupar mais espaço.
+- **Teclado:** <kbd>Espaço</kbd> toca, <kbd>Ctrl</kbd>+<kbd>→</kbd> passa, <kbd>Ctrl</kbd>+<kbd>F</kbd> busca e <kbd>F1</kbd> mostra todos.
+- **Idiomas:** português, inglês e espanhol.
+
+</details>
+
+## 📸 Telas
+
+<table>
+<tr>
+<td width="50%"><img src="docs/telas/inicio.png" alt="Tela inicial"><br><div align="center"><b>Início</b></div></td>
+<td width="50%"><img src="docs/telas/albuns.png" alt="Álbuns em capas"><br><div align="center"><b>Álbuns</b></div></td>
+</tr>
+<tr>
+<td><img src="docs/telas/letra.png" alt="Letra com tradução ao lado"><br><div align="center"><b>Letra e tradução</b></div></td>
+<td><img src="docs/telas/mixer.png" alt="Medusa Mixer"><br><div align="center"><b>Medusa Mixer</b></div></td>
+</tr>
+<tr>
+<td><img src="docs/telas/temas.png" alt="Escolha de temas"><br><div align="center"><b>Temas</b></div></td>
+<td><img src="docs/telas/bolinha.png" alt="Bolinha e gavetinha na área de trabalho"><br><div align="center"><b>Bolinha e gavetinha</b></div></td>
+</tr>
+</table>
+
+## 🚀 Instalar
+
+1. Baixe o arquivo `.AppImage` na [página da última versão](https://github.com/Mendes-Cejota/medusa-player/releases/latest).
+2. Clique com o botão direito nele, abra **Propriedades** e permita executar como programa.
+3. Abra o arquivo. A Medusa cuida do resto: idioma, cores, pastas e monitor.
+
+Prefere o terminal?
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Mendes-Cejota/medusa-player/main/instalar.sh -o instalar.sh
+bash instalar.sh
+```
+
+Precisa de Linux de 64 bits (x86_64). O script confere a soma do arquivo antes de abrir o instalador. Não pede senha de administrador.
+
+No instalador você escolhe onde ficam o aplicativo e as músicas. Se preferir, clique em **Só usar, sem instalar**. Para remover, abra **Ajustes > Desinstalar** e escolha se quer guardar as músicas.
+
+## 🖥️ Onde funciona
+
+| Ambiente | Situação |
+|---|---|
+| Hyprland | ✅ Verificado |
+| GNOME | ✅ Verificado |
+| KDE Plasma | ✅ Verificado |
+| Cinnamon | ✅ Verificado |
+| Pantheon | ✅ Verificado |
+| i3, MATE e outros | 🧪 Em teste |
+
+Usa um ambiente em teste? [Conte como foi](https://github.com/Mendes-Cejota/medusa-player/issues).
+
+## 🔒 Privacidade
+
+<img src="docs/icones/privado.svg" width="44" alt="">
+
+Suas músicas, playlists e ajustes ficam no seu computador. O app usa a internet só para baixar o que você pedir, procurar letras e ver, uma vez por dia, se há versão nova. Para achar a letra, só o nome, o artista, o álbum e a duração saem do computador, e dá para desligar em **Ajustes**. A tradução e a função de ouvir e escrever a letra rodam na sua máquina: o áudio nunca sai dela.
+
+## 🔧 Debaixo do capô
+
+O Medusa Player é escrito em **JavaScript** (módulos ES modernos), com **HTML** e **CSS** nas telas. São cerca de 9 mil linhas de código próprio, sem React, sem Vue e sem etapa de compilação: o arquivo que você lê aqui é o mesmo que roda. Ele usa o **[Electron](https://www.electronjs.org)**, que junta uma janela do Chromium com o Node.js.
+
+### As peças
+
+| Peça | O que faz |
+|---|---|
+| **JavaScript + Electron 45** | Janela, bolinha, gavetinha, bandeja e instalador |
+| **Web Audio API** | Toca a música e faz o Medusa Mixer em tempo real, sem mudar o arquivo |
+| **[FFmpeg](https://ffmpeg.org)** | Converte para MP3 ou M4A e prepara capas e trechos de vídeo |
+| **[yt-dlp](https://github.com/yt-dlp/yt-dlp)** | Baixa o link que você colou |
+| **[whisper.cpp](https://github.com/ggml-org/whisper.cpp)** (C++) | Ouve a música e escreve a letra, no processador |
+| **[Bergamot](https://github.com/mozilla/translations)** (WebAssembly) | Traduz a letra no computador. É o mesmo motor da tradução do Firefox |
+| **[LRCLIB](https://lrclib.net)** | Serviço livre onde a letra é procurada primeiro |
+| **AppImage + electron-updater** | Um arquivo só, que se atualiza pelo GitHub quando você clica |
+
+### Como o app acha a letra
+
+1. **LRCLIB:** limpa o título ("Official Video", "Remaster", nome do canal), tenta variações e confere artista e duração. Resposta parecida, mas errada, é recusada.
+2. **Legenda do vídeo:** se a música veio de um link, usa a legenda feita por gente.
+3. **Descrição do vídeo:** aproveita a letra quando ela está escrita ali.
+4. **Ouvir e escrever:** separa as partes com voz, transcreve com o Whisper e marca o tempo de cada frase. A tela avisa que pode ter erros. O modelo é baixado uma vez, só se você quiser (190 MB ou 574 MB).
+
+A letra que você escreve ou corrige nunca é trocada.
+
+### Como o Medusa Mixer funciona
+
+O som passa por cinco filtros (grave, batida, corpo, voz e brilho), um compressor e um limitador que protege o ouvido. No **8D**, tudo acima do grave gira em volta da cabeça com áudio espacial HRTF, e o grave fica no centro. No **9D**, a voz gira para um lado e o brilho para o outro. O eco de sala e o chiado de vinil são gerados na hora, por conta matemática.
+
+A personagem que balança a cabeça também segue a música de verdade: o app mede a batida (BPM) de cada faixa uma vez e guarda o resultado.
+
+### Como as músicas ficam guardadas
+
+```text
+Medusa/
+├── Generos/        um arquivo de áudio por música, na pasta do gênero
+│   └── MPB/
+├── Geral/          o que você salvou com "Estou com pressa"
+├── Albuns/         atalhos para as músicas, sem copiar o áudio
+├── Playlists/      atalhos para as músicas, sem copiar o áudio
+└── .medusa/        índice, letras e capas animadas
+```
+
+São arquivos comuns, com nome, artista e capa dentro. Se um dia você deixar o Medusa Player, suas músicas abrem em qualquer outro programa. Os discos são reconhecidos pelo número de identificação (UUID), então a biblioteca é encontrada mesmo que o HD apareça em outro caminho.
+
+### Segurança
+
+- As telas rodam isoladas (`contextIsolation` e `sandbox`) e **não acessam a internet nem o disco**. Elas só pedem ao processo principal, que confere cada pedido.
+- Programas externos são chamados com lista de argumentos, nunca por linha de comando montada.
+- Todo download extra e toda atualização têm a soma conferida antes do uso.
+- Antes de trocar de versão, o app testa a nova. Se ela não abrir, a anterior volta.
+- Nada pede senha de administrador. Não há coleta de dados.
+
+### Onde está cada coisa
+
+| Pasta | O que tem |
+|---|---|
+| `src/principal/` | Processo principal: biblioteca, discos, janelas, bandeja, atualização |
+| `src/interface/` | Telas, temas, mixer, bolinha e textos nos três idiomas |
+| `src/letras/` | Busca, limpeza e escuta das letras |
+| `src/tradutor/` | Tradução no computador |
+| `src/download/` | Links do YouTube e do SoundCloud |
+| `src/instalador/` | Instalar, mudar de lugar e desinstalar, com janela ou pelo terminal |
+| `testes/` | Testes automáticos |
+
+## 🛠️ Rodar o código
+
+Precisa de Node.js 22.12 ou mais novo.
+
+```bash
+git clone https://github.com/Mendes-Cejota/medusa-player.git
+cd medusa-player
+npm install
+npm start
+```
+
+Na primeira vez, `npm start` baixa os programas auxiliares (cerca de 100 MB) e confere a soma. `npm run teste` roda os testes e `npm run appimage` monta o aplicativo na pasta `saida/`.
+
+Quer ajudar? Veja como [contribuir](CONTRIBUTING.md).
+
+## ⚖️ Uso responsável
+
+Baixe apenas músicas que são suas, que têm licença livre ou que você tem permissão para guardar. Respeite os direitos dos artistas e as regras de cada site. As letras pertencem aos seus autores. Este projeto não tem ligação com o YouTube nem com o SoundCloud.
+
+## 💛 Quem fez
+
+Criado por **[Mendes_Cejota](https://github.com/Mendes-Cejota)**, com carinho pela comunidade Linux.
+
+O código usa a licença [GPL-3.0](LICENSE). A Medusa, o ícone e as animações têm [regras próprias](ARTE.md). Conheça também os [programas livres](CREDITOS.md) que fazem parte do Medusa Player.
+
+<div align="center">
+<br>
+<b>Gostou? Deixe uma ⭐ no repositório. Isso ajuda outras pessoas a encontrar a Medusa.</b>
+</div>

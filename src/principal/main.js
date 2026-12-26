@@ -1,0 +1,741 @@
+import { app, protocol, ipcMain, dialog, shell, nativeImage, session, clipboard } from 'electron';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Config } from './config.js';
+import { Biblioteca } from './biblioteca.js';
+import { Discos } from './discos.js';
+import { Audio } from './audio.js';
+import { Capas } from './capas.js';
+import { Janelas } from './janelas.js';
+import { atender } from './protocolo.js';
+import { distro, fone, saidaDeSom } from './sistema.js';
+import { MixerDados } from './mixer-dados.js';
+import { temHyprland, verBarra } from './hyprland.js';
+import { LADOS } from './lugar.js';
+import { criarDemo } from './demo.js';
+import { YouTube } from '../download/youtube.js';
+import { DeFora, arquivosDosArgumentos } from './de-fora.js';
+import { lerLink } from '../download/link.js';
+import { Lrclib } from '../letras/lrclib.js';
+import { Letras } from '../letras/letras.js';
+import { Escuta } from '../letras/escuta.js';
+import { Procura } from '../letras/procura.js';
+import { Tradutor } from '../tradutor/tradutor.js';
+import { CapasVivas, ACEITA, MAXIMO, examinar, quadro, prepararCopia, tira } from './capas-vivas.js';
+import { LIMITE, IDIOMAS_LETRA } from '../interface/js/letra-base.js';
+import { Bandeja } from './bandeja.js';
+import { medirRitmo, corrigir, PADRAO as BPM_PADRAO } from './ritmo.js';
+import { olhar, sugerida, daConfig, registrar } from './pasta-musicas.js';
+import { ambiente, modo, pastaDados, lugares, personagensEm, lerRegistro, PASTA_GIFS } from './onde.js';
+import { Atualizador, vigiarReabertura, PAGINA } from './atualizar.js';
+import { desinstalar, apagarAjustes, testarInstalado } from '../instalador/nucleo.js';
+import { levantar, apagarMusicas, apagarExtras } from '../instalador/musicas.js';
+import { CABELOS } from '../interface/js/cabelos.js';
+import { ambienteLimpo, abrirSolto } from './processos.js';
+import { spawn } from 'node:child_process';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const PROJETO = path.resolve(AQUI, '../..');
+// Instalado, os dados ficam na pasta de ajustes da pessoa. Sem instalar, em medusa-dados ao lado do AppImage.
+const DADOS = pastaDados(process.env, PROJETO), INSTALADO = modo() === 'instalado', CONFERIR = process.argv.includes('--conferir');
+fs.mkdirSync(DADOS, { recursive: true });
+app.setName('Medusa Player');
+app.setPath('userData', path.join(DADOS, 'electron'));
+app.setPath('sessionData', path.join(DADOS, 'electron'));
+app.setPath('crashDumps', path.join(DADOS, 'electron/falhas'));
+app.setAppLogsPath(path.join(DADOS, 'electron/registros'));
+app.commandLine.appendSwitch('disable-features', 'Translate,MediaRouter');
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'medusa', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
+// "Abrir com": os arquivos vêm nos argumentos. Se o app já está aberto, eles vão para a janela dele.
+const deFora = new DeFora(), daqui = arquivosDosArgumentos(process.argv.slice(app.isPackaged ? 1 : 2), process.env.OWD || process.cwd());
+if (!app.requestSingleInstanceLock({ arquivos: daqui })) app.exit(0);
+deFora.chegaram(daqui);
+
+const BIN = app.isPackaged ? path.join(process.resourcesPath, 'binarios') : path.join(PROJETO, 'binarios');
+const INTERFACE = path.join(AQUI, '../interface');
+const config = new Config(DADOS);
+const mixer = new MixerDados(DADOS);
+const audio = new Audio(path.join(BIN, 'ffmpeg'));
+const discos = new Discos();
+const youtube = new YouTube({ embutido: path.join(BIN, 'yt-dlp/yt-dlp'), pastaModulo: path.join(DADOS, 'modulo'), temporaria: path.join(DADOS, 'tmp'), audio, node: process.execPath });
+const lrclib = new Lrclib({ versao: app.getVersion() });
+const tradutor = new Tradutor({ pasta: path.join(DADOS, 'tradutor') });
+const escuta = new Escuta({ programas: path.join(BIN, 'whisper'), pasta: path.join(DADOS, 'escuta'), temporaria: path.join(DADOS, 'tmp'), audio });
+const capas = new Capas(path.join(DADOS, 'capas'), (b) => {
+  const i = nativeImage.createFromBuffer(b);
+  if (i.isEmpty()) return null;
+  const { width, height } = i.getSize();
+  return (Math.max(width, height) > 640 ? i.resize(width >= height ? { width: 640, quality: 'best' } : { height: 640, quality: 'best' }) : i).toJPEG(90);
+});
+
+let bib = null, registro = null, disponivel = false, infoDistro = { nome: 'Linux', icone: null }, infoFone = null, janelas = null, bandeja = null, tocandoAgora = null, baixando = null;
+const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
+const procura = new Procura({ bib: () => bib, disponivel: () => disponivel, lrclib, youtube, escuta, config: () => config.d, avisar: (p) => mandar('progresso', p) });
+
+const avisarBandeja = () => bandeja?.estado({ aberta: janelas.aberta, lado: janelas.lado, semBolinha: config.d.semBolinha });
+// Uma vez só: quem começa responde tudo; quem vem de uma versão antiga, com mais de um monitor, só o monitor.
+function oQuePerguntar() {
+  if (config.d.monitor) return null;
+  if (config.nova && !config.d.bibliotecas.length) return 'tudo';
+  if (janelas.telas.length > 1) return 'monitor';
+  config.mudar({ monitor: 'principal' });
+  return null;
+}
+
+/* ---------- idioma ---------- */
+const IDIOMAS = ['pt-BR', 'en', 'es'];
+const idioma = () => {
+  if (IDIOMAS.includes(config.d.idioma)) return config.d.idioma;
+  const l = (process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || app.getLocale()).toLowerCase();
+  return l.startsWith('pt') ? 'pt-BR' : l.startsWith('es') ? 'es' : 'en';
+};
+const textos = () => JSON.parse(fs.readFileSync(path.join(INTERFACE, 'idiomas', `${idioma()}.json`), 'utf8'));
+
+/* ---------- biblioteca ---------- */
+const copiaIndice = (id) => path.join(DADOS, 'indices', `${id}.json`);
+const estadoBib = () => bib && { disponivel, raiz: bib.raiz, demo: Boolean(registro.demo), nome: registro.nome, id: registro.id, atalhos: bib.aceitaAtalhos, dados: bib.dados };
+const mandar = (canal, ...a) => { if (janelas?.web && !janelas.web.isDestroyed()) janelas.web.send(canal, ...a); };
+const mandarBib = () => mandar('biblioteca', estadoBib());
+
+function criarBib(reg, dados) {
+  const b = new Biblioteca({
+    raiz: reg.caminho, dados, lixeira: (p) => shell.trashItem(p),
+    disponivel: async () => { const p = await discos.localizar(reg); if (!p) return false; b.raiz = p; return true; }
+  });
+  b.letras = new Letras(b);
+  b.vivas = new CapasVivas(b);
+  b.on('mudou', (leve) => {
+    reg.total = Object.keys(b.dados.musicas).length;
+    config.guardar();
+    // Cópia no app: com o disco fora, as músicas aparecem como indisponíveis.
+    fsp.mkdir(path.join(DADOS, 'indices'), { recursive: true }).then(() => fsp.writeFile(copiaIndice(reg.id), JSON.stringify(b.dados))).catch(() => {});
+    if (b !== bib) return;
+    if (leve) mandar('biblioteca', { leve: { historico: b.dados.historico, favoritos: b.dados.favoritos } }); else mandarBib();
+  });
+  return b;
+}
+
+async function ativar(reg) {
+  registro = reg;
+  let dados = null;
+  try { dados = JSON.parse(await fsp.readFile(copiaIndice(reg.id), 'utf8')); } catch { /* ainda não há cópia */ }
+  bib = criarBib(reg, dados);
+  procura.outraBiblioteca();
+  config.mudar({ atual: reg.id });
+  try { await bib.abrir(); disponivel = true; await bib.vivas.ler(); } catch (e) { disponivel = false; if (e.codigo !== 'disco-fora') { mandarBib(); throw e; } }
+  mandarBib();
+  // Uma procura da biblioteca inteira que ficou no meio continua sozinha.
+  if (disponivel && !process.env.MEDUSA_ENSAIO) setTimeout(() => procura.retomar().catch((e) => console.error('procura', e.message)), 4000);
+}
+
+async function usarPasta(pasta, extra = {}) {
+  await fsp.access(pasta, fs.constants.W_OK).catch(() => { throw erro('sem-permissao'); });
+  const reg = await registrar(config.d, pasta, discos, extra);
+  await ativar(reg);
+  return reg;
+}
+
+// O que "Onde fica cada coisa?" mostra na primeira abertura.
+async function estadoLugares() {
+  const atual = await daConfig(config.d, discos), casa = app.getPath('home');
+  return { casa, atual, pasta: atual && !atual.ligada ? null : await olhar(atual?.caminho ?? (await sugerida(casa)), discos), ambiente: ambiente(), sugerido: janelas.sugerido(), lado: config.d.bolinha.lado, ...janelas.listarMonitores() };
+}
+async function pastaDeMusica() {
+  try {
+    const t = await fsp.readFile(path.join(process.env.XDG_CONFIG_HOME || path.join(app.getPath('home'), '.config'), 'user-dirs.dirs'), 'utf8');
+    const m = /^XDG_MUSIC_DIR="(.+)"/m.exec(t)?.[1]?.replace('$HOME', app.getPath('home'));
+    if (m && (await fsp.stat(m)).isDirectory() && path.resolve(m) !== app.getPath('home')) return m;
+  } catch { /* sem pasta definida */ }
+  return path.join(app.getPath('home'), 'Medusa Player');
+}
+
+discos.on('mudou', async ({ chegaram }) => {
+  if (registro?.uuid && chegaram.includes(registro.uuid) && !(await discos.localizar(registro))) {
+    // O disco da biblioteca voltou, mas ninguém montou: monta do jeito normal da sessão.
+    await new Promise((r) => setTimeout(r, 1500));
+    if (!(await discos.localizar(registro))) await discos.montar(registro.uuid).catch(() => {});
+  }
+  if (bib) {
+    const agora = Boolean(await discos.localizar(registro));
+    if (!agora && disponivel) {
+      disponivel = false;
+      mandarBib();
+      mandar('disco-saiu', { nome: registro.nome, total: registro.total });
+    } else if (agora && !disponivel) {
+      try { await bib.abrir(); disponivel = true; await bib.vivas.ler(); mandarBib(); mandar('disco-voltou', { nome: registro.nome, total: registro.total }); } catch { /* tenta na próxima mudança */ }
+    }
+  }
+  mandar('discos');
+});
+
+async function listarDiscos() {
+  const l = await discos.listar();
+  const casa = await pastaDeMusica();
+  const saida = l.map((d) => {
+    const reg = config.d.bibliotecas.find((b) => b.uuid && b.uuid === d.uuid && !b.demo);
+    return { ...d, atual: Boolean(registro && !registro.demo && registro.uuid === d.uuid), pasta: reg && d.ponto ? path.join(d.ponto, reg.rel) : d.sistema ? casa : d.ponto ? path.join(d.ponto, 'Biblioteca') : null };
+  });
+  const presentes = new Set(l.map((d) => d.uuid));
+  const fora = config.d.bibliotecas.filter((b) => b.uuid && !presentes.has(b.uuid)).map((b) => ({ uuid: b.uuid, rotulo: b.nome, fora: true, total: b.total, atual: b === registro }));
+  return [...saida, ...fora];
+}
+
+/* ---------- pedidos da interface ---------- */
+const textoCurto = (s, max = 300) => { if (typeof s !== 'string' || s.length > max) throw erro('pedido-invalido'); return s; };
+const TIPO = (t) => { if (t !== 'albuns' && t !== 'playlists') throw erro('pedido-invalido'); return t; };
+const daCasa = (e) => e.senderFrame?.url.startsWith('medusa://app/');
+function atenderPedido(canal, f) {
+  ipcMain.handle(canal, async (e, ...a) => {
+    if (!daCasa(e)) return { erro: 'pedido-invalido' };
+    try { return { ok: await f(...a) }; } catch (x) {
+      if (!x.codigo) console.error(canal, x);
+      const codigo = x.codigo ?? (['EACCES', 'EPERM', 'EROFS'].includes(x.code) ? 'sem-permissao' : x.code === 'ENOSPC' ? 'disco-cheio' : 'erro');
+      return { erro: codigo, detalhe: x.detalhe ?? (codigo === 'erro' ? x.message : undefined), id: x.id };
+    }
+  });
+}
+const exigirBib = () => { if (!bib) throw erro('sem-biblioteca'); return bib; };
+const MUDAVEIS = { idioma: (v) => IDIOMAS.includes(v), tema: (v) => typeof v === 'string' && v.length < 40, claro: (v) => typeof v === 'boolean', cor: (v) => Number.isInteger(v) && v >= -1 && v < 8, fundo: (v) => ['Flores', 'Serra', 'Floresta', 'Cidade', 'Dunas', 'Minha'].includes(v), embacado: (v) => v >= 0 && v <= 40, escurecer: (v) => v >= 0 && v <= 100, formato: (v) => v === 'mp3' || v === 'm4a', volume: (v) => v >= 0 && v <= 1, menu: (v) => v && typeof v === 'object', ouvinte: (v) => ['miku', 'garoto', 'ninguem'].includes(v), cabelo: (v) => v === 'tema' || v === 'original' || CABELOS.includes(v), animacao: (v) => /^(parado|flores|gif[1-6])$/.test(v) || (v === 'meu' && Boolean(config.d.gif)), quantos: (v) => ['poucas', 'medio', 'muitas'].includes(v), aoPausar: (v) => v === 'tudo' || v === 'fundo', aoAbrir: (v) => [null, 'tocar', 'importar'].includes(v), introducao: (v) => v === 'vista', bandeja: (v) => typeof v === 'boolean', semBolinha: (v) => typeof v === 'boolean', fundoBolinha: (v) => ['tema', 'transparente', 'opaca'].includes(v), letraBusca: (v) => typeof v === 'boolean', letraAberta: (v) => typeof v === 'boolean', ouvirLetra: (v) => typeof v === 'boolean', letraModo: (v) => ['dupla', 'original'].includes(v), letraPara: (v) => v === null || IDIOMAS_LETRA.includes(v), botoes: (v) => v === 'app' || v === 'sistema', bolinha: (v) => v && LADOS.includes(v.lado) && typeof v.lembrar === 'boolean' };
+const publico = () => { const c = config.d; return { idioma: idioma(), tema: c.tema, claro: c.claro, cor: c.cor, fundo: c.fundo, embacado: c.embacado, escurecer: c.escurecer, formato: c.formato, volume: c.volume, menu: c.menu, temImagem: Boolean(c.imagem), papelV: c.papelV ?? 0, botoes: c.botoes, ouvinte: c.ouvinte, cabelo: c.cabelo, animacao: c.animacao, quantos: c.quantos, aoPausar: c.aoPausar, aoAbrir: c.aoAbrir, introducao: c.introducao, bandeja: c.bandeja, semBolinha: c.semBolinha, fundoBolinha: c.fundoBolinha, letraBusca: c.letraBusca, letraAberta: c.letraAberta, ouvirLetra: c.ouvirLetra, letraModo: c.letraModo, letraPara: c.letraPara, gif: c.gif && { v: c.gif.v, tirar: c.gif.tirar }, bolinha: { lado: c.bolinha.lado, lembrar: c.bolinha.lembrar } }; };
+const mandarAparencia = () => { for (const w of [janelas.web, janelas.seta?.webContents]) if (w && !w.isDestroyed()) w.send('aparencia', publico()); };
+
+const abrirNoNavegador = (u) => { if (!process.env.MEDUSA_ENSAIO) spawn('xdg-open', [u], { stdio: 'ignore', detached: true, env: ambienteLimpo() }).on('error', () => {}).unref(); };
+const personagens = () => personagensEm(path.join(INTERFACE, 'arte/personagens'), path.join(DADOS, PASTA_GIFS));
+// Uma medida por vez, em segundo plano.
+let vezDoRitmo = Promise.resolve();
+function medir(id) {
+  const f = async () => {
+    const b = bib, m = b?.dados.musicas[id];
+    if (!m || !disponivel) throw erro('disco-fora');
+    const r = await medirRitmo({ audio, arquivo: b.abs(m.caminho), duracao: m.duracao, temporaria: path.join(DADOS, 'tmp') }).catch((e) => { console.error('ritmo', e.message); return { bpm: BPM_PADRAO, inicio: 0, claro: false }; });
+    await b.porRitmo(id, r).catch(() => {});
+    return r;
+  };
+  const p = vezDoRitmo.then(f);
+  vezDoRitmo = p.catch(() => {});
+  return p;
+}
+const GIFS = ['.gif', '.webp', '.png', '.apng'];
+let gifNovo = null;
+
+function registrarPedidos() {
+  atenderPedido('ritmo', async (id, jeito) => {
+    const m = exigirBib().dados.musicas[textoCurto(id)];
+    if (!m) throw erro('nao-existe');
+    if (jeito === 'medir' || !m.ritmo) return medir(id);
+    if (jeito !== 'devagar' && jeito !== 'rapido') throw erro('pedido-invalido');
+    const r = corrigir(m.ritmo, jeito);
+    await bib.porRitmo(id, r);
+    return r;
+  });
+  atenderPedido('gif:escolher', async () => {
+    const r = await dialog.showOpenDialog(janelas.app, { title: textos().fundo.meu, properties: ['openFile'], filters: [{ name: 'GIF, WebP, PNG', extensions: GIFS.map((x) => x.slice(1)) }] });
+    if (r.canceled) return null;
+    const ext = path.extname(r.filePaths[0]).toLowerCase();
+    if (!GIFS.includes(ext)) throw erro('gif');
+    if ((await fsp.stat(r.filePaths[0])).size > 60e6) throw erro('grande');
+    gifNovo = { arquivo: `gif-meu.${Date.now()}${ext}`, v: Date.now(), tirar: false };
+    await fsp.copyFile(r.filePaths[0], path.join(DADOS, gifNovo.arquivo));
+    return { v: gifNovo.v };
+  });
+  const largarGif = async () => { const g = gifNovo; gifNovo = null; if (g) await fsp.rm(path.join(DADOS, g.arquivo), { force: true }); };
+  atenderPedido('gif:desistir', largarGif);
+  atenderPedido('gif:usar', async (tirar) => {
+    if (!gifNovo) throw erro('pedido-invalido');
+    const velho = config.d.gif?.arquivo;
+    config.mudar({ gif: { ...gifNovo, tirar: tirar === true }, animacao: 'meu' });
+    if (velho && velho !== gifNovo.arquivo) await fsp.rm(path.join(DADOS, path.basename(velho)), { force: true });
+    gifNovo = null;
+    mandarAparencia();
+    return publico();
+  });
+  atenderPedido('creditos', async () => {
+    return JSON.parse(await fsp.readFile(path.join(INTERFACE, 'textos/creditos.json'), 'utf8'));
+  });
+  atenderPedido('atualizar:procurar', () => atualizador.procurar());
+  atenderPedido('atualizar:baixar', () => atualizador.baixar());
+  atenderPedido('atualizar:depois', async () => atualizador.depois());
+  atenderPedido('atualizar:pagina', async () => abrirNoNavegador(PAGINA));
+  atenderPedido('atualizar:reabrir', async () => {
+    if (atualizador.estado !== 'pronta') throw erro('pedido-invalido');
+    if (baixando?.sinal) throw erro('baixando');
+    vigiarReabertura({ l: lugares(), dados: DADOS, versao: atualizador.achada.versao });
+    setTimeout(sair, 200);
+  });
+  // Endereço fixo: a tela não escolhe o que abrir.
+  atenderPedido('abrir-criador', async () => abrirNoNavegador('https://github.com/Mendes-Cejota'));
+  atenderPedido('desinstalar:lista', async () => {
+    if (!INSTALADO || !lerRegistro()) throw erro('nao-instalado');
+    await bib?._vez;
+    return { casa: lugares().casa, musicas: await levantar(config.d.bibliotecas, (r) => discos.localizar(r)) };
+  });
+  atenderPedido('desinstalar:fazer', async (x) => {
+    if (!INSTALADO) throw erro('nao-instalado');
+    await descartar();
+    await bib?._vez;
+    // Daqui em diante, nada mais escreve na biblioteca.
+    if (bib) bib.fechada = true;
+    let r;
+    try { r = await desinstalar({ guardar: true }); } catch (e) { if (bib) bib.fechada = false; throw e; }
+    tradutor.cancelar();
+    tradutor.parar();
+    procura.encerrar();
+    escuta.cancelarModelo();
+    escuta.parar();
+    const musicas = x?.musicas === true ? await apagarMusicas(config.d.bibliotecas, (g) => discos.localizar(g), { definitivo: x.definitivo === true }) : null;
+    const extras = x?.musicas !== true && x?.extras === true ? await apagarExtras(config.d.bibliotecas, (g) => discos.localizar(g)) : null;
+    bib = registro = null;
+    apagarNoFim = true;
+    bandeja?.encerrar();
+    janelas.minimizar = sair;
+    const l = lugares(), saiu = (p) => (r.removidos.includes(p) ? p : null);
+    return { app: saiu(l.appimage), comando: saiu(l.comando), icones: r.icones, linha: r.linha, falhas: r.falhas, ajustes: l.ajustes, musicas, extras };
+  });
+  atenderPedido('abrir-instalador', async () => {
+    if (modo() !== 'solto') throw erro('nao-instalado');
+    if (baixando?.sinal) throw erro('baixando');
+    // Os dois não ficam abertos juntos: seriam duas bolinhas e dois donos da mesma biblioteca.
+    await abrirSolto(process.env.APPIMAGE, ['--instalador']);
+    setTimeout(sair, 400);
+  });
+  atenderPedido('inicio', async () => ({ config: publico(), biblioteca: estadoBib(), sessao: registro ? config.d.sessoes[registro.id] ?? null : null, distro: { nome: infoDistro.nome, icone: Boolean(infoDistro.icone) }, fone: infoFone, tocando: tocandoAgora, estagio: janelas.estagio, mixer: mixer.d, hyprland: temHyprland, barraDoSistema: await verBarra(), versao: app.getVersion(), personagens: personagens(), instalado: INSTALADO, perguntar: oQuePerguntar(), importar: Boolean(config.d.importarDepois && registro?.id === config.d.importarDepois), ensaio: Boolean(process.env.MEDUSA_ENSAIO) && !app.isPackaged }));
+  atenderPedido('config', async (m) => {
+    for (const [k, v] of Object.entries(m)) { if (!MUDAVEIS[k]?.(v)) throw erro('pedido-invalido'); config.d[k] = k === 'bolinha' ? { ...config.d.bolinha, lado: v.lado, lembrar: v.lembrar } : v; }
+    config.guardar();
+    mandarAparencia();
+    if (m.botoes) await janelas.trocarBotoes();
+    if ('ouvinte' in m) janelas.refazer();
+    if (m.bolinha || 'semBolinha' in m) avisarBandeja();
+    if ('semBolinha' in m) janelas.mudouBolinha();
+    if ('bandeja' in m) bandeja?.mostrar(m.bandeja);
+    if (m.idioma) bandeja?.menu();
+    return publico();
+  });
+  ipcMain.on('sessao', (e, s) => {
+    if (!daCasa(e) || !registro || typeof s !== 'object') return;
+    config.d.sessoes[registro.id] = s;
+    config.guardar();
+  });
+  atenderPedido('janela', async (o, v) => {
+    if (apagarNoFim) return sair();
+    if (o === 'minimizar') janelas.minimizar();
+    else if (o === 'bolinha' && LADOS.includes(v?.lado)) janelas.paraBolinha(v.lado, Boolean(v.lembrar));
+    else if (o === 'desistir') janelas.perguntando = false;
+    else if (o === 'aba') janelas.abrirAba();
+    else if (o === 'esconder') janelas.esconderAba();
+    else if (o === 'app' || o === 'mixer') janelas.abrirApp(o === 'mixer' ? 'mixer' : null);
+    else if (o === 'tocando') janelas.abrirApp('tocando');
+    else if (o === 'maximizar') janelas.maximizar();
+  });
+  ipcMain.on('mixer', (e, d) => { if (daCasa(e)) mixer.por(d); });
+  atenderPedido('saida-de-som', async () => saidaDeSom());
+  ipcMain.on('arrastar', (e, d) => { if (daCasa(e) && ['pega', 'inicio', 'meio', 'fim', 'cancela', 'solta'].includes(d?.fase) && Number.isFinite(d.x) && Number.isFinite(d.y)) janelas.arrastar(d); });
+  ipcMain.on('mover-app', (e, d) => { if (daCasa(e) && ['inicio', 'meio', 'fim', 'cancela'].includes(d?.fase) && Number.isFinite(d.x) && Number.isFinite(d.y)) janelas.moverApp(d); });
+  ipcMain.on('devolver-foco', (e, dentro) => { if (daCasa(e)) janelas.devolverFoco(dentro === true); });
+  ipcMain.on('segurar-clique', (e) => { if (daCasa(e)) janelas.segurarClique(); });
+  atenderPedido('sair', async (certeza) => (certeza === true ? sair() : pedirSair()));
+  ipcMain.on('tocando', (e, t) => { if (daCasa(e)) { tocandoAgora = t; bandeja?.estado({ tocando: Boolean(t?.tocando) }); if (!janelas.seta.isDestroyed()) janelas.seta.webContents.send('tocando', t); } });
+  ipcMain.on('comando', (e, c, v) => { if (daCasa(e) && (['alternar', 'proxima', 'anterior', 'mudo'].includes(c) || (['volume', 'posicao'].includes(c) && Number.isFinite(v)))) mandar('comando', c, v); });
+  ipcMain.on('menu-bolinha', (e) => { if (daCasa(e)) janelas.menuBolinha(); });
+
+  atenderPedido('monitores', async () => janelas.listarMonitores());
+  atenderPedido('monitores:usar', async (id) => { if (!janelas.usarMonitor(textoCurto(id, 60))) throw erro('pedido-invalido'); return janelas.listarMonitores(); });
+  atenderPedido('lugares:estado', estadoLugares);
+  atenderPedido('lugares:pasta', async () => {
+    const r = await dialog.showOpenDialog(janelas.app, { title: textos().lugares.pasta, defaultPath: app.getPath('home'), properties: ['openDirectory', 'createDirectory'] });
+    return r.canceled ? null : olhar(r.filePaths[0], discos);
+  });
+  atenderPedido('lugares:salvar', async (v) => {
+    if (typeof v?.pasta === 'string') {
+      if (!path.isAbsolute(v.pasta)) throw erro('pedido-invalido');
+      await fsp.mkdir(v.pasta, { recursive: true });
+      await usarPasta(path.normalize(v.pasta));
+    }
+    if (LADOS.includes(v?.lado)) config.mudar({ bolinha: { ...config.d.bolinha, lado: v.lado, lembrar: true } });
+    if (!janelas.usarMonitor(textoCurto(v?.monitor ?? 'principal', 60))) janelas.usarMonitor('principal');
+    avisarBandeja();
+    return publico();
+  });
+
+  atenderPedido('bib:escolher', async () => {
+    const r = await dialog.showOpenDialog(janelas.app, { title: textos().discos.escolherOutra, defaultPath: bib && !registro.demo ? bib.raiz : app.getPath('home'), properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled) return null;
+    await usarPasta(r.filePaths[0]);
+    return bib.raiz;
+  });
+  atenderPedido('bib:usar-disco', async (uuid) => {
+    const d = (await listarDiscos()).find((x) => x.uuid === uuid && x.ponto);
+    if (!d) throw erro('disco-fora');
+    // Só a última pasta pode ser criada, e só com o disco montado.
+    await fsp.mkdir(d.pasta).catch((e) => { if (e.code === 'EACCES' || e.code === 'EROFS') throw erro('sem-permissao'); if (e.code !== 'EEXIST') throw e; });
+    await usarPasta(d.pasta);
+    return bib.raiz;
+  });
+  atenderPedido('bib:exemplo', async () => {
+    const pasta = path.join(DADOS, 'demo');
+    await fsp.mkdir(pasta, { recursive: true });
+    await usarPasta(pasta, { demo: true });
+    if (!Object.keys(bib.dados.musicas).length) {
+      const fila = await criarDemo({ biblioteca: bib, audio, capas: path.join(INTERFACE, 'arte/capas-exemplo').replace('app.asar', 'app.asar.unpacked'), temporaria: path.join(DADOS, 'tmp'), aoProgresso: (p) => mandar('progresso', { tipo: 'exemplo', ...p }) });
+      config.d.sessoes[registro.id] = { fila, indice: 0, pos: 0 };
+      config.guardar();
+    }
+    return config.d.sessoes[registro.id] ?? null;
+  });
+  atenderPedido('bib:usar', async (id) => {
+    const reg = config.d.bibliotecas.find((b) => b.id === id);
+    if (!reg) throw erro('nao-existe');
+    await ativar(reg);
+    return config.d.sessoes[reg.id] ?? null;
+  });
+  atenderPedido('bib:importar', async () => { const r = await exigirBib().importar((p) => mandar('progresso', { tipo: 'importar', ...p })); if (config.d.importarDepois) config.mudar({ importarDepois: null }); return r; });
+  atenderPedido('bib:criar', async (t, n) => (await exigirBib().criar(TIPO(t), textoCurto(n, 200))).id);
+  atenderPedido('bib:juntar', async (t, e, ids) => { await exigirBib().juntar(TIPO(t), textoCurto(e), ids.map((i) => textoCurto(i))); });
+  atenderPedido('bib:tirar', async (t, e, id) => exigirBib().tirar(TIPO(t), textoCurto(e), textoCurto(id)));
+  atenderPedido('bib:renomear', async (id, n) => exigirBib().renomearPlaylist(textoCurto(id), textoCurto(n, 200)));
+  atenderPedido('bib:apagar', async (id) => exigirBib().apagarPlaylist(textoCurto(id)));
+  atenderPedido('bib:favoritar', async (id, sim) => exigirBib().favoritar(textoCurto(id), Boolean(sim)));
+  atenderPedido('bib:tocou', async (id) => exigirBib().tocou(textoCurto(id)));
+  atenderPedido('bib:remover', async (id) => exigirBib().remover(textoCurto(id)));
+  atenderPedido('bib:organizar', async (ids, r) => {
+    const genero = textoCurto(r.genero).trim();
+    if (!genero || !Array.isArray(ids)) throw erro('nome-vazio');
+    return exigirBib().organizar(ids.map((i) => textoCurto(i)), { genero, album: textoCurto(r.album ?? '').trim(), playlists: (r.playlists ?? []).map((p) => textoCurto(p)) });
+  });
+  atenderPedido('bib:mostrar', async (id) => {
+    const m = exigirBib().dados.musicas[id];
+    janelas.mostrarNaPasta(m ? bib.abs(m.caminho) : bib.raiz);
+  });
+
+  atenderPedido('discos:listar', listarDiscos);
+  atenderPedido('discos:montar', async (uuid) => { await discos.montar(textoCurto(uuid)).catch(() => { throw erro('montar-falhou'); }); await discos.verificar(); });
+
+  atenderPedido('baixar:info', async (link) => {
+    exigirBib();
+    await descartar();
+    const info = await youtube.info(textoCurto(link, 2000));
+    const pasta = await youtube.pastaNova();
+    const capa = await youtube.capa(info, pasta);
+    baixando = { info, pasta, capa };
+    const dados = capa ? `data:image/jpeg;base64,${(nativeImage.createFromPath(capa).resize({ width: 600 })).toJPEG(88).toString('base64')}` : null;
+    return { ...info, capas: undefined, previa: dados, repetida: bib.procurarRepetida(info)?.id ?? null };
+  });
+  atenderPedido('baixar:comecar', async (meta) => {
+    const b = exigirBib();
+    if (!baixando || baixando.sinal) throw erro('pedido-invalido');
+    const m = { titulo: textoCurto(meta.titulo).trim(), artista: textoCurto(meta.artista).trim(), album: textoCurto(meta.album ?? '').trim(), genero: textoCurto(meta.genero ?? '').trim(), geral: meta.geral === true };
+    if (m.geral) m.album = m.genero = '';
+    if (!m.titulo) throw erro('nome-vazio');
+    const playlists = m.geral ? [] : (meta.playlists ?? []).map((p) => textoCurto(p));
+    await b.exigirDisco();
+    const rep = b.procurarRepetida({ ...m, videoId: baixando.info.videoId });
+    if (rep) throw Object.assign(erro('repetida'), { id: rep.id });
+    const c = new AbortController();
+    baixando.sinal = c;
+    try {
+      const formato = config.d.formato;
+      const r = await youtube.baixar({ info: baixando.info, meta: { ...m, artistaAlbum: m.artista, ano: baixando.info.ano }, formato, capa: baixando.capa, pasta: baixando.pasta, sinal: c.signal, aoProgresso: (p) => mandar('progresso', { tipo: 'baixar', ...p }) });
+      const nova = await b.adicionarArquivo(r.arquivo, { ...m, ano: baixando.info.ano, duracao: r.duracao, videoId: baixando.info.videoId, playlists, capa: Boolean(baixando.capa) });
+      await descartar();
+      return nova;
+    } catch (e) { if (baixando) baixando.sinal = null; throw e; }
+  });
+  atenderPedido('baixar:cancelar', async () => { baixando?.sinal?.abort(); });
+  atenderPedido('baixar:descartar', descartar);
+  atenderPedido('baixar:modulo', async () => { const { versao, origem } = await youtube.modulo(); return { versao, origem }; });
+  atenderPedido('baixar:atualizar', async () => { const r = await youtube.atualizar((p) => mandar('progresso', { tipo: 'modulo', parte: p })); return { versao: r.versao, origem: r.origem, jaEra: Boolean(r.jaEra) }; });
+
+  /* letras: textos puros, conferidos aqui antes de gravar */
+  const linhasDe = (l, n) => { if (!Array.isArray(l) || !l.length || l.length > LIMITE.linhas || (n && l.length !== n) || l.some((x) => typeof x !== 'string' || x.length > LIMITE.linha)) throw erro('pedido-invalido'); return l; };
+  const temposDe = (t, n) => { if (t === null || t === undefined) return null; if (!Array.isArray(t) || t.length !== n || t.some((x) => x !== null && !Number.isFinite(x))) throw erro('pedido-invalido'); return t; };
+  const lingua = (x) => { if (!IDIOMAS_LETRA.includes(x)) throw erro('pedido-invalido'); return x; };
+  const letras = () => { const b = exigirBib(); if (!disponivel) throw erro('disco-fora'); return b.letras; };
+  atenderPedido('letra:ler', async (id) => letras().ler(textoCurto(id)));
+  atenderPedido('letra:procurar', async (q, op) => {
+    if (!config.d.letraBusca) throw erro('letra-desligada');
+    return lrclib.procurar({ titulo: textoCurto(q.titulo), artista: textoCurto(q.artista ?? ''), album: textoCurto(q.album ?? ''), duracao: Number(q.duracao) || 0 }, { sempreEscolher: op?.sempreEscolher === true });
+  });
+  atenderPedido('letra:abrir', async (id) => procura.abrir(textoCurto(id)));
+  atenderPedido('letra:achar', async (id, jeito, nome) => {
+    if (!['aberta', 'nova', 'nome', 'ouvir'].includes(jeito)) throw erro('pedido-invalido');
+    letras();
+    await procura.dados();
+    if (jeito === 'nome' && !config.d.letraBusca) throw erro('letra-desligada');
+    procura.comecar(textoCurto(id), { jeito, nome: jeito === 'nome' ? { titulo: textoCurto(nome?.titulo ?? ''), artista: textoCurto(nome?.artista ?? '') } : null }).catch(() => {});
+    return procura.abrir(id);
+  });
+  atenderPedido('letra:parar', async (id) => procura.parar(textoCurto(id)));
+  atenderPedido('letra:todas', async (o, v) => {
+    letras();
+    return o === 'comecar' ? procura.todas({ ouvir: v?.ouvir === true, denovo: v?.denovo === true }) : o === 'pausar' ? procura.pausar() : o === 'continuar' ? procura.continuar() : o === 'faltam' ? procura.quantasFaltam() : procura.resumo();
+  });
+  // Abre o navegador da pessoa. O app não lê a página.
+  atenderPedido('letra:google', async (id) => {
+    const m = exigirBib().dados.musicas[textoCurto(id)];
+    if (!m) throw erro('nao-existe');
+    const u = new URL('https://www.google.com/search');
+    u.searchParams.set('q', [m.artista, m.titulo, textos().letra.palavraGoogle].filter(Boolean).join(' '));
+    abrirNoNavegador(u.href);
+  });
+  // A área de transferência só é lida aqui, depois do clique em "Colar letra copiada".
+  atenderPedido('letra:copiada', async () => clipboard.readText().slice(0, LIMITE.texto));
+  atenderPedido('escuta:estado', async () => escuta.estado());
+  atenderPedido('escuta:baixar', async () => { let n = -1; await escuta.baixar((parte) => { const x = Math.floor(parte * 1000); if (x !== n) { n = x; mandar('progresso', { tipo: 'escuta', parte }); } }); config.mudar({ ouvirLetra: true }); mandarAparencia(); return escuta.estado(); });
+  atenderPedido('escuta:cancelar', async () => escuta.cancelarModelo());
+  atenderPedido('escuta:apagar', async () => { await escuta.apagar(); config.mudar({ ouvirLetra: null }); mandarAparencia(); return escuta.estado(); });
+  atenderPedido('letra:salvar', async (id, n, trocar) => {
+    const linhas = n.instrumental === true ? [] : linhasDe(n.linhas);
+    return letras().salvar(textoCurto(id), { linhas, tempos: temposDe(n.tempos, linhas.length), instrumental: n.instrumental === true, duracao: Number(n.duracao) || 0, origem: n.origem, fonte: n.fonte, idioma: n.idioma ? lingua(n.idioma) : null }, { trocar: trocar === true });
+  });
+  atenderPedido('letra:corrigir', async (id, n) => {
+    const linhas = linhasDe(n.linhas), para = n.para ? lingua(n.para) : null;
+    return letras().corrigir(textoCurto(id), { linhas, tempos: temposDe(n.tempos, linhas.length), para, traducao: para && n.traducao ? linhasDe(n.traducao, linhas.length) : null });
+  });
+  atenderPedido('letra:idioma', async (id, i) => letras().porIdioma(textoCurto(id), lingua(i)));
+  atenderPedido('letra:ajustar', async (id, a) => letras().ajustar(textoCurto(id), a));
+  atenderPedido('letra:apagar', async (id) => { await letras().apagar(textoCurto(id)); await procura.anotar(id, 'apagada'); });
+  atenderPedido('letra:arquivo', async () => {
+    const r = await dialog.showOpenDialog(janelas.app, { title: textos().letra.escolherArquivo, properties: ['openFile'], filters: [{ name: 'TXT, LRC', extensions: ['txt', 'lrc'] }] });
+    if (r.canceled) return null;
+    const arq = r.filePaths[0];
+    if (!/\.(txt|lrc)$/i.test(arq)) throw erro('letra-arquivo');
+    if ((await fsp.stat(arq)).size > 1e6) throw erro('letra-grande');
+    return { nome: path.basename(arq), texto: lerTexto(await fsp.readFile(arq)) };
+  });
+  atenderPedido('letra:traduzir', async (id, para, trocar) => {
+    const ls = letras(), l = await ls.ler(textoCurto(id));
+    if (!l?.linhas.length) throw erro('nao-existe');
+    if (!l.idioma) throw erro('sem-idioma');
+    lingua(para);
+    // Antes de gastar processador: se a tradução é da pessoa, ela decide primeiro.
+    if (l.traducoes[para] && !l.traducoes[para].automatica && trocar !== true) throw erro('letra-sua');
+    const saida = await tradutor.traduzir(l.linhas, l.idioma, para, (parte) => mandar('progresso', { tipo: 'traducao', id, para, parte }));
+    return ls.porTraducao(id, para, saida, l.linhas, { trocar: trocar === true });
+  });
+  atenderPedido('tradutor:estado', async () => tradutor.estado());
+  atenderPedido('tradutor:falta', async (de, para) => tradutor.falta(lingua(de), lingua(para)));
+  atenderPedido('tradutor:baixar', async (de, para) => { const { pares } = await tradutor.falta(lingua(de), lingua(para)); await tradutor.baixar(pares, (parte) => mandar('progresso', { tipo: 'tradutor', parte })); return tradutor.estado(); });
+  atenderPedido('tradutor:cancelar', async () => tradutor.cancelar());
+  atenderPedido('tradutor:apagar', async () => { await tradutor.apagar(); return tradutor.estado(); });
+
+  /* "Abrir com" */
+  let copiando = null;
+  atenderPedido('fora:pegar', async () => deFora.pegar((m) => bib?.procurarRepetida(m)?.id ?? null));
+  atenderPedido('fora:importar', async (ids, r) => {
+    const b = exigirBib();
+    if (!Array.isArray(ids) || !ids.length || copiando) throw erro('pedido-invalido');
+    const geral = r.geral === true, resp = { geral, titulo: textoCurto(r.titulo ?? '').trim(), artista: textoCurto(r.artista ?? '').trim(), genero: textoCurto(r.genero ?? '').trim(), album: textoCurto(r.album ?? '').trim(), playlists: (r.playlists ?? []).map((p) => textoCurto(p)) };
+    if (ids.length === 1 && !resp.titulo) throw erro('nome-vazio');
+    copiando = new AbortController();
+    try { return await deFora.importar(b, ids.map((i) => textoCurto(i)), resp, { sinal: copiando.signal, aoProgresso: (p) => mandar('progresso', { tipo: 'baixar', ...p }) }); } finally { copiando = null; }
+  });
+  atenderPedido('fora:cancelar', async () => { copiando?.abort(); });
+
+  /* trecho do clipe: o vídeo fica em uma pasta temporária só enquanto a pessoa escolhe */
+  const soltarClipe = async () => { const c = clipe; clipe = null; c?.sinal.abort(); await c?.fim?.catch(() => {}); if (c) await fsp.rm(c.pasta, { recursive: true, force: true }); };
+  atenderPedido('clipe:baixar', async (id, link) => {
+    const b = exigirBib(), m = b.dados.musicas[textoCurto(id)];
+    if (!m) throw erro('nao-existe');
+    let videoId = m.videoId;
+    if (link) { const l = lerLink(textoCurto(link, 2000)); if (l.erro) throw erro(l.erro); if (l.site !== 'youtube') throw erro('clipe-soundcloud'); videoId = l.id; }
+    if (!videoId) throw erro('clipe-link');
+    if (videoId.startsWith('sc:')) throw erro('clipe-soundcloud');
+    await soltarClipe();
+    const c = clipe = { id, pasta: await youtube.pastaNova(), sinal: new AbortController(), arquivo: null, duracao: 0 };
+    c.fim = (async () => {
+      const arquivo = await youtube.clipe(videoId, { pasta: c.pasta, sinal: c.sinal.signal, aoProgresso: (parte) => mandar('progresso', { tipo: 'capaviva', baixando: true, parte }) });
+      const s = await audio.sondar(arquivo).catch(() => { throw erro('video-ruim'); });
+      c.duracao = Number(s.format?.duration) || 0;
+      if (c.duracao < 3) throw erro('video-ruim');
+      const t = await tira(audio, arquivo, c.duracao, c.pasta, { sinal: c.sinal.signal });
+      c.arquivo = arquivo;
+      return { duracao: c.duracao, quadros: t.quadros.map((x) => `data:image/jpeg;base64,${x}`), parado: t.parado };
+    })();
+    try {
+      const r = await c.fim;
+      // Música antiga, sem link: guarda o que a pessoa informou, para a próxima vez.
+      if (link && !m.videoId) await b.porVideo(id, videoId);
+      return r;
+    } catch (e) { if (clipe === c) await soltarClipe(); throw e; }
+  });
+  atenderPedido('clipe:usar', async (id, inicio, duracao) => {
+    const c = clipe, b = exigirBib();
+    if (!c?.arquivo || c.id !== id || !Number.isFinite(inicio) || !Number.isFinite(duracao)) throw erro('pedido-invalido');
+    const dur = Math.max(3, Math.min(MAXIMO, c.duracao, duracao)), ini = Math.max(0, Math.min(c.duracao - dur, inicio));
+    try {
+      const destino = path.join(c.pasta, 'capa.webm');
+      c.fim = prepararCopia(audio, c.arquivo, { inicio: ini, duracao: dur, destino, sinal: c.sinal.signal, aoProgresso: (parte) => mandar('progresso', { tipo: 'capaviva', parte }) });
+      await c.fim;
+      return mudou(await b.vivas.porVideo(id, destino, 'clipe'));
+    } finally { await soltarClipe(); }
+  });
+  atenderPedido('clipe:soltar', soltarClipe);
+
+  /* capas animadas */
+  let video = null;
+  const idOuTodas = (id) => (id === null ? null : textoCurto(id));
+  const comPasta = async (f) => { const base = path.join(DADOS, 'tmp'); await fsp.mkdir(base, { recursive: true }); const p = await fsp.mkdtemp(path.join(base, 'capa-')); try { return await f(p); } finally { await fsp.rm(p, { recursive: true, force: true }); } };
+  const mudou = (d) => { mandarBib(); return d; };
+  atenderPedido('capaviva:por', async (id, modo) => mudou(await exigirBib().vivas.por(idOuTodas(id), modo)));
+  atenderPedido('capaviva:escolher', async () => {
+    const r = await dialog.showOpenDialog(janelas.app, { title: textos().capaviva.escolher, properties: ['openFile'], filters: [{ name: 'GIF, WebP, MP4, WebM', extensions: ACEITA.map((x) => x.slice(1)) }] });
+    if (r.canceled) return null;
+    const { duracao } = await examinar(audio, r.filePaths[0]);
+    video = { arquivo: r.filePaths[0], duracao };
+    return { duracao, maximo: MAXIMO };
+  });
+  atenderPedido('capaviva:quadro', async (t) => {
+    if (!video || !Number.isFinite(t)) throw erro('pedido-invalido');
+    const v = video;
+    return comPasta(async (p) => `data:image/jpeg;base64,${(await quadro(audio, v.arquivo, Math.max(0, Math.min(v.duracao - 0.05, t)), path.join(p, 'q.jpg'))).toString('base64')}`);
+  });
+  atenderPedido('capaviva:preparar', async (id, inicio, duracao) => {
+    if (!video || video.sinal || !Number.isFinite(inicio) || !Number.isFinite(duracao)) throw erro('pedido-invalido');
+    const v = video, b = exigirBib(), ini = Math.max(0, Math.min(v.duracao - 0.1, inicio)), dur = Math.max(0.1, Math.min(MAXIMO, v.duracao - ini, duracao));
+    v.sinal = new AbortController();
+    try {
+      return await comPasta(async (p) => {
+        const destino = path.join(p, 'capa.webm');
+        await prepararCopia(audio, v.arquivo, { inicio: ini, duracao: dur, destino, sinal: v.sinal.signal, aoProgresso: (parte) => mandar('progresso', { tipo: 'capaviva', parte }) });
+        return mudou(await b.vivas.porVideo(idOuTodas(id), destino));
+      });
+    } finally { v.sinal = null; }
+  });
+  atenderPedido('capaviva:cancelar', async () => { video?.sinal?.abort(); });
+
+  atenderPedido('papel:escolher', async () => {
+    const r = await dialog.showOpenDialog(janelas.app, { title: textos().papel.minha, properties: ['openFile'], filters: [{ name: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'] }] });
+    if (r.canceled) return null;
+    const ext = path.extname(r.filePaths[0]).toLowerCase();
+    if (!['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'].includes(ext)) throw erro('formato');
+    const destino = `papel-de-parede${ext}`;
+    await fsp.copyFile(r.filePaths[0], path.join(DADOS, destino));
+    config.mudar({ imagem: destino, fundo: 'Minha', papelV: Date.now() });
+    mandarAparencia();
+    return publico();
+  });
+}
+
+// TXT pode vir em UTF-8, UTF-16 ou na codificação antiga do Windows.
+function lerTexto(b) {
+  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
+  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); }
+}
+
+async function descartar() {
+  const b = baixando;
+  baixando = null;
+  b?.sinal?.abort();
+  if (b) await fsp.rm(b.pasta, { recursive: true, force: true });
+}
+
+/* ---------- vida do app ---------- */
+let atualizador = null;
+let clipe = null;
+let saindo = false, apagarNoFim = false;
+// Com download em andamento, pergunta antes, na janela do app.
+async function pedirSair() {
+  if (!baixando?.sinal) return sair();
+  await janelas.abrirApp();
+  mandar('perguntar-sair');
+}
+async function sair() {
+  if (saindo) return;
+  saindo = true;
+  // Guarda onde parou, mesmo saindo pela bandeja ou pela bolinha.
+  const s = registro && config.d.sessoes[registro.id], a = tocandoAgora;
+  if (s && a && s.fila?.[s.indice] === a.id) s.pos = Math.min(a.duracao || Infinity, a.pos + (a.tocando ? (Date.now() - a.quando) / 1000 : 0));
+  bandeja?.encerrar();
+  tradutor.cancelar();
+  tradutor.parar();
+  procura.encerrar();
+  escuta.cancelarModelo();
+  escuta.parar();
+  await janelas?.encerrar();
+  await mixer.terminar();
+  discos.parar();
+  await descartar().catch(() => {});
+  if (clipe) { clipe.sinal.abort(); await clipe.fim?.catch(() => {}); await fsp.rm(clipe.pasta, { recursive: true, force: true }).catch(() => {}); }
+  await bib?._vez.catch(() => {});
+  config.agoraMesmo();
+  if (apagarNoFim) {
+    // O Electron ainda grava na pasta dele até fechar: essa parte sai logo depois.
+    await config._vez;
+    await apagarAjustes().catch(() => {});
+    spawn('/bin/sh', ['-c', 'while kill -0 "$2" 2>/dev/null; do sleep .2; done; sleep 1; rm -rf -- "$1/electron"; rmdir -- "$1" 2>/dev/null', 'sh', DADOS, String(process.pid)], { detached: true, stdio: 'ignore', env: ambienteLimpo() }).unref();
+  }
+  app.quit();
+}
+let avisoDeFora = 0;
+app.on('second-instance', (_e, args, _onde, extra) => {
+  if (args.includes('--bolinha')) return;
+  janelas?.abrirApp();
+  // Alguns gerenciadores abrem um processo por arquivo: junta os que chegam quase juntos.
+  if (deFora.chegaram(arquivosDosArgumentos(Array.isArray(extra?.arquivos) ? extra.arquivos : []))) { clearTimeout(avisoDeFora); avisoDeFora = setTimeout(() => mandar('de-fora'), 350); }
+});
+app.on('before-quit', (e) => { if (!saindo) { e.preventDefault(); sair(); } });
+// Se o pedido veio do sistema (SIGTERM), o Electron não termina sozinho depois do preventDefault.
+app.on('window-all-closed', () => { if (saindo) app.exit(0); });
+
+app.whenReady().then(async () => {
+  // Início automático sem bolinha e sem ícone: não haveria nada para mostrar.
+  if (process.argv.includes('--bolinha') && config.d.semBolinha && !config.d.bandeja) return app.exit(0);
+  await fsp.rm(path.join(DADOS, 'tmp'), { recursive: true, force: true }).catch(() => {});
+  session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
+  // A interface nunca acessa a internet: só o módulo de download, fora dela.
+  session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(medusa|devtools|data|blob):/.test(d.url) }));
+  protocol.handle('medusa', atender({
+    interfaceDir: INTERFACE,
+    som: (id) => { const f = deFora.caminho(id); if (f) return f; const m = disponivel && bib?.dados.musicas[id]; return m ? bib.abs(m.caminho) : null; },
+    capa: (id) => { if (deFora.caminho(id)) return deFora.capa(id); const m = bib?.dados.musicas[id]; return m ? capas.de(m, disponivel ? bib.abs(m.caminho) : null) : null; },
+    papel: () => (config.d.imagem ? path.join(DADOS, path.basename(config.d.imagem)) : null),
+    clipe: () => clipe?.arquivo ?? null,
+    capaviva: (n) => (disponivel && bib ? bib.vivas.arquivo(n) : null),
+    gif: () => { const g = gifNovo ?? config.d.gif; return g ? path.join(DADOS, path.basename(g.arquivo)) : null; },
+    animacao: (n) => (/^gif[1-6](_parado)?\.webp$/.test(n) ? path.join(DADOS, PASTA_GIFS, n) : null),
+    distro: () => infoDistro.icone
+  }));
+  if (process.argv.includes('--no-sandbox')) {
+    const t = textos().sandbox;
+    dialog.showMessageBoxSync({ type: 'warning', title: 'Medusa Player', message: t.titulo, detail: t.texto });
+  }
+  infoDistro = await distro();
+  janelas = new Janelas({ preload: path.join(AQUI, 'preload.cjs'), icone: path.join(INTERFACE, 'arte/icone/icone-512.png'), config, textos, aoFechar: pedirSair, aoMudar: avisarBandeja, aoMonitores: () => mandar('monitores', janelas.listarMonitores()), temQuem: () => personagens().ouvintes.includes(config.d.ouvinte) });
+  // O programa de atualização só entra em um app instalado; em testes e no modo solto ele nem é carregado.
+  let motor = null;
+  if (INSTALADO && !CONFERIR) try { ({ autoUpdater: motor } = (await import('electron-updater')).default); } catch (e) { console.error('atualizar', e.message); }
+  atualizador = new Atualizador({ motor, l: lugares(), dados: DADOS, config, idioma, instalado: INSTALADO, avisar: (p) => mandar('atualizacao', p), testar: (arq) => testarInstalado({ ...lugares(), appimage: arq }) });
+  registrarPedidos();
+  await discos.verificar().catch(() => {});
+  const reg = config.d.bibliotecas.find((b) => b.id === config.d.atual);
+  if (reg) await ativar(reg).catch((e) => console.error('biblioteca', e.message));
+  discos.vigiar();
+  await janelas.preparar();
+  await janelas.criarBolinha();
+  const soBolinha = process.argv.includes('--bolinha');
+  janelas.temBandeja = () => Boolean(bandeja?.tray);
+  await janelas.criarApp({ mostrar: !process.env.MEDUSA_ENSAIO && !CONFERIR && !soBolinha });
+  if (!CONFERIR) atualizador.aoAbrir().then((ruim) => { if (ruim) setTimeout(() => mandar('atualizacao', { voltou: ruim }), 2500); });
+  if (CONFERIR) return (await import('./conferir.js')).conferir({ janelas, mandar, ipcMain, sair });
+  if (soBolinha) janelas.comecarNaBolinha();
+  bandeja = new Bandeja({
+    icone: path.join(INTERFACE, 'arte/icone/bandeja-44.png'), textos,
+    acoes: { alternar: () => mandar('comando', 'alternar'), proxima: () => mandar('comando', 'proxima'), anterior: () => mandar('comando', 'anterior'), clique: () => janelas.alternar(), gaveta: (abrir) => (abrir ? janelas.abrirPelaBandeja() : janelas.esconderAba()), menuAberto: (v) => { janelas.menuAberto = v; }, abrir: () => janelas.abrirApp(), sair: pedirSair }
+  });
+  avisarBandeja();
+  if (!process.env.MEDUSA_ENSAIO) bandeja.mostrar(config.d.bandeja);
+  const verFone = async () => {
+    const f = await fone();
+    if (JSON.stringify(f) !== JSON.stringify(infoFone)) { infoFone = f; janelas.fone(Boolean(f)); for (const w of [janelas.web, janelas.seta.webContents]) if (!w.isDestroyed()) w.send('fone', f); }
+    if (!saindo) setTimeout(verFone, 20000);
+  };
+  verFone();
+  // Espera o app assentar. Depois olha de hora em hora se já passou um dia.
+  if (INSTALADO) { setTimeout(() => atualizador.rotina(), 20000); setInterval(() => atualizador.rotina(), 36e5); }
+  if (process.env.MEDUSA_ENSAIO && !app.isPackaged) (await import(path.resolve(process.env.MEDUSA_ENSAIO))).default({ app, janelas, config, sair, mandar });
+});

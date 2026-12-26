@@ -1,0 +1,34 @@
+name: Relatar um erro
+description: Algo não funcionou como deveria.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Não envie músicas, letras completas nem caminhos com o seu nome. English and Spanish are welcome.
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu?
+      description: Conte o que você fez, o que esperava e o que apareceu.
+    validations: { required: true }
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do Medusa Player
+      placeholder: 1.1.2 (está na tela Sobre)
+    validations: { required: true }
+  - type: input
+    id: sistema
+    attributes:
+      label: Distribuição e ambiente
+      placeholder: Fedora 43, GNOME
+    validations: { required: true }
+  - type: dropdown
+    id: modo
+    attributes:
+      label: Como você usa?
+      options: [Instalado, Sem instalar]
+  - type: textarea
+    id: imagens
+    attributes:
+      label: Capturas de tela

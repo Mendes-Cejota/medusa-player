@@ -1,0 +1,6 @@
+html,body{background:transparent}
+#raiz{position:fixed;inset:0;background:rgba(8,16,14,.45);color:#fff;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.zona{position:absolute;display:grid;place-items:center;border:2px dashed var(--ac);border-radius:22px;background:color-mix(in srgb,var(--ac) 20%,transparent);font-size:17px;transition:background .12s}
+.zona.alvo{border-style:solid;background:color-mix(in srgb,var(--ac) 46%,transparent)}
+.fantasma{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;display:grid;place-items:center;background:var(--vf);border:1px solid var(--bd);color:var(--ac)}
+.dica{position:absolute;width:400px;margin:58px 0 0 -200px;text-align:center;font-size:19px}

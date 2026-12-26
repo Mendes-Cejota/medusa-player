@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { Biblioteca } from '../src/principal/biblioteca.js';
+import { DeFora, arquivosDosArgumentos } from '../src/principal/de-fora.js';
+import { pastaTemp, tom, audiosReais } from './apoio.js';
+const soma = async (p) => crypto.createHash('md5').update(await fsp.readFile(p)).digest('hex');
+const foto = async (p) => { const l = []; for (const e of await fsp.readdir(p, { recursive: true, withFileTypes: true })) if (e.isFile()) { const a = path.join(e.parentPath, e.name); l.push(`${a} ${(await fsp.stat(a)).mtimeMs} ${await soma(a)}`); } return l.sort(); };
+test('argumentos: caminhos, file://, nomes difíceis, e nada que não seja música', () => {
+  assert.deepEqual(arquivosDosArgumentos(['--bolinha', "/a/It's “só” um teste – ção.mp3", 'file:///b/Voc%C3%AA%20e%20eu.flac', 'rel/x.OGG', '/a/foto.png', 'https://x.com/a.mp3', '/a/b"c$d`.m4a', '/a/b"c$d`.m4a'], '/casa'), ["/a/It's “só” um teste – ção.mp3", '/b/Você e eu.flac', '/casa/rel/x.OGG', '/a/b"c$d`.m4a']);
+});
+test('só tocar não deixa rastro: biblioteca, índice e arquivo ficam iguais', async (t) => {
+  const base = await pastaTemp(t), raiz = path.join(base, 'bib'), hd = path.join(base, 'HD da Lia');
+  await fsp.mkdir(raiz); await fsp.mkdir(hd);
+  const b = new Biblioteca({ raiz }); await b.abrir();
+  const arq = await tom(path.join(hd, `01 - Lia Prado - "Você" & eu's.mp3`), {}), antes = [await foto(raiz), await foto(hd)];
+  const d = new DeFora(); d.chegaram([arq, path.join(hd, 'sumiu.mp3')]);
+  const r = await d.pegar((m) => b.procurarRepetida(m)?.id ?? null);
+  assert.deepEqual([r.musicas.length, r.falhas], [1, ['sumiu.mp3']]);
+  const [m] = r.musicas;
+  assert.equal(m.arquivo, undefined, 'a tela não recebe o caminho');
+  assert.deepEqual([m.artista, m.titulo, m.repetida, d.caminho(m.id)], ['Lia Prado', `"Você" & eu's`, null, arq]);
+  await d.capa(m.id);
+  assert.deepEqual([await foto(raiz), await foto(hd)], antes);
+  assert.deepEqual((await d.pegar()).musicas, []);
+});
+test('importar copia, não mexe no original, pula repetidas e pode ir para Geral', async (t) => {
+  const base = await pastaTemp(t), raiz = path.join(base, 'bib'), fora = path.join(base, 'fora');
+  await fsp.mkdir(raiz); await fsp.mkdir(fora);
+  const b = new Biblioteca({ raiz }); await b.abrir();
+  const l = []; for (const [i, n] of ['Um', 'Dois', 'Três'].entries()) l.push(await tom(path.join(fora, `${n}.mp3`), { titulo: n, artista: 'Lia', album: i ? 'B' : 'A' }));
+  const antes = await foto(fora), d = new DeFora(); d.chegaram(l);
+  const { musicas } = await d.pegar();
+  let r = await d.importar(b, [musicas[0].id], { titulo: 'Um corrigido', artista: 'Lia', genero: 'Pop', album: '*', playlists: ['Nova'] });
+  assert.deepEqual([r.novas[0].titulo, r.novas[0].caminho, b.acharAlbum('A').musicas.length, b.acharPlaylist('Nova').musicas.length], ['Um corrigido', 'Generos/Pop/Lia - Um corrigido.mp3', 1, 1]);
+  assert.equal(await soma(b.abs(r.novas[0].caminho)), await soma(l[0]), 'cópia igual, byte a byte');
+  r = await d.importar(b, musicas.map((m) => m.id), { genero: '', geral: true });
+  assert.deepEqual([r.novas.length, r.falhas], [3, []]);
+  r = await d.importar(b, musicas.map((m) => m.id), { genero: 'Pop', album: '' });
+  assert.deepEqual([r.novas.length, r.repetidas.length], [0, 3]);
+  assert.deepEqual(await foto(fora), antes);
+  assert.equal((await audiosReais(raiz)).length, 4);
+});
+test('disco cheio no meio: o que já foi copiado fica, e o resto é avisado', async (t) => {
+  const base = await pastaTemp(t), raiz = path.join(base, 'bib');
+  await fsp.mkdir(raiz);
+  let n = 0;
+  const fs = { ...fsp, copyFile: async (a, d, ...x) => { if (/bib\/\.medusa\/tmp/.test(d) && a.startsWith(path.join(base, 'f')) && ++n > 1) { await fsp.writeFile(d, 'x'); throw Object.assign(new Error('cheio'), { code: 'ENOSPC' }); } return fsp.copyFile(a, d, ...x); } };
+  const b = new Biblioteca({ raiz, fs }); await b.abrir();
+  const l = []; for (const x of ['1', '2', '3']) l.push(await tom(path.join(base, `f${x}.mp3`), { titulo: `T${x}`, artista: 'Lia' }));
+  const d = new DeFora(); d.chegaram(l); const { musicas } = await d.pegar();
+  const r = await d.importar(b, musicas.map((m) => m.id), { genero: 'Pop' });
+  assert.deepEqual([r.novas.length, r.falhas], [1, [{ nome: 'f2.mp3', erro: 'disco-cheio' }]]);
+  await assert.rejects(d.importar(b, [musicas[2].id], { titulo: 'T3', artista: 'Lia', genero: 'Pop' }), { code: 'ENOSPC' });
+  assert.deepEqual(await fsp.readdir(path.join(raiz, '.medusa/tmp')), []);
+});

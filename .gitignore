@@ -1,0 +1,33 @@
+# Dependências e programas auxiliares (npm install e npm run preparar)
+node_modules/
+binarios/
+# Resultado da montagem
+saida/
+*.AppImage
+*.blockmap
+latest-linux.yml
+SHA256SUMS
+# Dados de quem usa: ajustes, músicas, letras e capas nunca entram aqui
+.dados-dev/
+medusa-dados/
+animacoes/
+.medusa/
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.opus
+*.wav
+*.lrc
+# Segredos
+.env
+.env.*
+*.pem
+*.key
+cookies*.txt
+# Sistema e editores
+.DS_Store
+*.log
+*~
+.vscode/
+.idea/

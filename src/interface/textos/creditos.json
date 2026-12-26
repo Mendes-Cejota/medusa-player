@@ -1,0 +1,14 @@
+{
+ "programas": [
+  ["Electron", "MIT"],
+  ["electron-updater", "MIT"],
+  ["FFmpeg", "LGPL 3.0"],
+  ["yt-dlp", "Unlicense"],
+  ["whisper.cpp", "MIT"],
+  ["Whisper (OpenAI)", "MIT"],
+  ["Silero VAD", "MIT"],
+  ["Bergamot (Mozilla)", "MPL 2.0"],
+  ["music-metadata", "MIT"],
+  ["Onest", "OFL 1.1"]
+ ]
+}

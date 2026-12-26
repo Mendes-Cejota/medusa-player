@@ -1,0 +1,99 @@
+{
+  "name": "medusa-player",
+  "productName": "Medusa Player",
+  "version": "1.1.2",
+  "description": "Player de música local para Linux",
+  "author": "Mendes_Cejota",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "main": "src/entrada.js",
+  "scripts": {
+    "start": "node ferramentas/preparar.mjs && electron .",
+    "preparar": "node ferramentas/preparar.mjs",
+    "teste": "node --test testes/*.test.js",
+    "teste:simples": "node --test testes/atualizar.test.js testes/discos.test.js testes/idiomas.test.js testes/letras-sozinhas.test.js testes/lugar.test.js testes/mixer.test.js testes/monitores.test.js testes/personagens.test.js testes/tradutor.test.js",
+    "appimage": "node ferramentas/preparar.mjs && electron-builder --linux AppImage --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "music-metadata": "13.7.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/onest": "5.3.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.medusa.player",
+    "productName": "Medusa Player",
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "directories": {
+      "output": "saida"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "src/interface/arte/capas-exemplo/**"
+    ],
+    "extraResources": [
+      {
+        "from": "binarios",
+        "to": "binarios",
+        "filter": [
+          "**/*",
+          "!.completo"
+        ]
+      },
+      {
+        "from": ".",
+        "to": "licencas",
+        "filter": [
+          "LICENSE",
+          "CREDITOS.md",
+          "ARTE.md"
+        ]
+      }
+    ],
+    "electronLanguages": [
+      "pt-BR",
+      "en-US",
+      "es"
+    ],
+    "afterPack": "ferramentas/depois-de-montar.cjs",
+    "npmRebuild": false,
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "executableName": "medusa-player",
+      "icon": "icones",
+      "category": "AudioVideo",
+      "syncDesktopName": true
+    },
+    "appImage": {
+      "artifactName": "MedusaPlayer-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Mendes-Cejota",
+        "repo": "medusa-player",
+        "releaseType": "release"
+      }
+    ],
+    "releaseInfo": {
+      "releaseNotesFile": "NOVIDADES.md"
+    }
+  },
+  "desktopName": "medusa-player.desktop",
+  "homepage": "https://github.com/Mendes-Cejota/medusa-player",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mendes-Cejota/medusa-player.git"
+  }
+}

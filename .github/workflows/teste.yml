@@ -1,0 +1,23 @@
+name: Teste
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Código sem erro de escrita
+        run: find src ferramentas -name '*.js' -o -name '*.mjs' -o -name '*.cjs' | xargs -n1 node --check
+      - name: Testes que não precisam dos programas auxiliares
+        run: npm run teste:simples
+      - name: instalar.sh sem erro de escrita
+        run: sh -n instalar.sh

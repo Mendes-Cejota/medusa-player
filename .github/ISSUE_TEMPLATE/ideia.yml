@@ -1,0 +1,14 @@
+name: Sugerir uma ideia
+description: Algo que deixaria o Medusa Player melhor.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Qual é a sua ideia?
+      description: Conte o que você gostaria de fazer e por que ajudaria. English and Spanish are welcome.
+    validations: { required: true }
+  - type: textarea
+    id: hoje
+    attributes:
+      label: Como você faz isso hoje?

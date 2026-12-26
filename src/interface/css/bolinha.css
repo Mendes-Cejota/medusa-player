@@ -1,0 +1,42 @@
+html,body{background:transparent}
+#raiz{position:relative;height:100%;overflow:hidden}
+button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--tx);flex-shrink:0}
+button:hover{background:var(--hv)}
+.bola,.gavetinha,.aba,.gaveta{background:var(--vc);border:1px solid var(--bd);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.bola{width:100%;height:100%;color:var(--ac);font-size:13px;font-weight:700;touch-action:none}
+.bola:hover{background:var(--vf)}
+.gavetinha{width:100%;height:100%;border-top:0;border-radius:0 0 18px 18px;background:var(--vf);color:var(--ac);font-size:12px;font-weight:700;touch-action:none}
+.aba{position:absolute;inset:0;padding:13px 0;border-radius:42px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;animation:abre .24s cubic-bezier(.2,.8,.2,1)}
+.expandir{background:var(--hv)}
+.capa{width:58px;height:58px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.aba .capa{margin:4px 0}
+.vazia{display:grid;place-items:center;background:var(--hv)}
+.tocar,.tocar:hover{background:var(--ac);color:var(--at)}
+.fone{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;white-space:nowrap}
+.nota{color:var(--ac)}
+.gaveta{position:absolute;inset:0;padding:14px 18px 30px;border-top:0;border-radius:0 0 28px 28px;background:var(--vf);display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:0 14px;animation:desce .32s cubic-bezier(.2,.8,.2,1)}
+.gaveta .capa{width:64px;height:64px;border-radius:14px}
+.grupo{display:flex;align-items:center;gap:8px;height:48px}
+.grupo .tocar{width:48px;height:48px}
+.gaveta svg{display:block}
+.linha-tempo{flex:0 0 100%;display:flex;align-items:center;gap:12px;padding-top:42px;font-size:13px;line-height:18px;font-variant-numeric:tabular-nums}
+.sem-quem .linha-tempo{padding-top:10px}
+.linha-tempo .agora{min-width:27px}
+.musica{flex:1;min-width:0}
+.musica b,.musica small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.musica b{font-size:17px}
+.musica small{margin-top:1px;font-size:15px;color:var(--tx2)}
+input[type=range]{appearance:none;display:block;width:100%;height:5px;border-radius:5px;margin:0;cursor:pointer;background:linear-gradient(to right,var(--ac) var(--p),var(--tr) var(--p))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ac)}
+.volume{display:flex;align-items:center;gap:2px}
+.volume input{width:100px;margin:0}
+.recolher,.recolher:hover{position:absolute;left:50%;bottom:0;width:120px;height:24px;margin-left:-60px;background:none}
+.recolher i{width:44px;height:5px;border-radius:5px;background:color-mix(in srgb,var(--tx) 60%,transparent)}
+@media (max-width:700px){.volume input{width:60px}.gaveta{gap:6px}}
+@keyframes desce{from{transform:translateY(-110%)}}
+@keyframes abre{from{transform:scale(.5)}}
+/* Fundo escolhido em Ajustes. Transparente vale para a bolinha fechada: aberta, os textos precisam de fundo para dar leitura. */
+[data-fundo=transparente] :is(.bola,.gavetinha){background:color-mix(in srgb,var(--fd) 22%,transparent);box-shadow:none}
+[data-fundo=transparente] :is(.bola,.gavetinha):hover{background:var(--vf)}
+[data-fundo=transparente] :is(.bola,.gavetinha) svg{filter:drop-shadow(0 0 2px var(--fd)) drop-shadow(0 0 1px var(--fd))}
+[data-fundo=opaca] :is(.bola,.gavetinha,.aba,.gaveta),[data-fundo=opaca] :is(.bola,.gavetinha):hover{background:linear-gradient(var(--vf),var(--vf)),var(--fd)}
