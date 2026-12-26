@@ -136,7 +136,8 @@ export class Atualizador {
     motor.logger = null;
     // Sem número de identificação: todo computador pede do mesmo jeito.
     motor.requestHeaders = { 'x-user-staging-id': '00000000-0000-0000-0000-000000000000' };
-    motor.setFeedURL(this.teste ? { provider: 'generic', url: this.teste } : FONTE);
+    // Um pedaço por pedido, como no GitHub: é o caminho que trata a internet que cai no meio.
+    motor.setFeedURL(this.teste ? { provider: 'generic', url: this.teste, useMultipleRangeRequest: false } : FONTE);
     motor.on('error', () => {});
     motor.on('download-progress', (p) => { this.sinalDeVida = Date.now(); this.pct = Math.min(99, Math.floor(p.percent)); this._dizer(); });
   }
