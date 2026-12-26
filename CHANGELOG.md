@@ -1,5 +1,15 @@
 # O que mudou
 
+## 1.1.3
+
+- **Playlist inteira por link.** YouTube, YouTube Music e SoundCloud, inclusive álbuns. Você escolhe as músicas, e o que já está na biblioteca não é baixado de novo.
+- **Separar por gênero.** O app sugere pela sua biblioteca, pelo site e pelo MusicBrainz. Troque na setinha ao lado da música, escolha um gênero para todas ou guarde tudo na pasta Geral.
+- **Fila de downloads.** Pause, continue, cancele e tente de novo as que faltaram. Se o app fechar ou a internet cair, continua de onde parou.
+- **Playlist igual à original**, com o mesmo nome e a mesma ordem. Se já existir uma com esse nome, o app pergunta.
+- **Atualizar sozinho.** O app baixa a versão nova do GitHub em segundo plano e troca ao fechar. Dá para desligar em Ajustes.
+- **Procurar atualização** faz tudo com um clique. Se a versão nova travar ao abrir, a anterior volta.
+- Títulos no formato "Música - Artista" agora são reconhecidos.
+
 ## 1.1.2
 
 Primeira versão pública.

@@ -54,7 +54,7 @@ Dark and light themes, wallpapers, animated flowers, moving covers and a charact
 <td valign="top">
 <img src="docs/icones/baixar.svg" width="44" alt=""><br>
 <b>⚡ Quick organizing</b><br>
-Add by link or import files. Choose genre, album and playlist, or click <b>I'm in a hurry</b> and organize later.
+Paste the link of a song or a <b>whole playlist</b>: each song goes to the right genre. No time? Click <b>I'm in a hurry</b> and organize later.
 </td>
 <td valign="top">
 <img src="docs/icones/disco.svg" width="44" alt=""><br>
@@ -69,6 +69,7 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 
 - **Lyrics:** they follow the song, with the original and a translation in Portuguese, English or Spanish. You can edit, paste, upload TXT or LRC, minimize them and adjust them for slowed versions.
 - **Moving covers:** gentle motion, your own GIF or video, or a piece of the music video.
+- **Playlists by link:** from YouTube, YouTube Music and SoundCloud. The app suggests genres, skips what you already have and continues where it stopped.
 - **Formats:** plays and imports MP3, M4A, FLAC, OGG, Opus and WAV. Downloads as MP3 or M4A.
 - **Open with:** play any file on your computer without touching the library, or import a copy.
 - **Bubble and drawer:** change songs, set the volume and see the cover without opening the window. Works with more than one monitor.
@@ -92,8 +93,11 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 <td><img src="docs/telas/mixer.png" alt="Medusa Mixer"><br><div align="center"><b>Medusa Mixer</b></div></td>
 </tr>
 <tr>
+<td><img src="docs/telas/playlist.png" alt="Playlist with a genre for each song"><br><div align="center"><b>Quick organizing</b></div></td>
 <td><img src="docs/telas/temas.png" alt="Theme picker"><br><div align="center"><b>Themes</b></div></td>
-<td><img src="docs/telas/bolinha.png" alt="Bubble and drawer on the desktop"><br><div align="center"><b>Bubble and drawer</b></div></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/telas/bolinha.png" width="50%" alt="Bubble and drawer on the desktop"><br><div align="center"><b>Bubble and drawer</b></div></td>
 </tr>
 </table>
 
@@ -111,6 +115,8 @@ bash instalar.sh
 ```
 
 You need 64-bit Linux (x86_64). The script checks the file's checksum before opening the installer. It never asks for an administrator password. The script's own messages are in Portuguese; the installer speaks your language.
+
+The app updates itself from GitHub, and you can turn that off in **Settings > Update by itself**.
 
 In the installer you choose where the app and the music go. If you prefer, click **Use without installing**. To remove it, open **Settings > Uninstall** and choose whether to keep your music.
 
@@ -131,11 +137,11 @@ Using a desktop in testing? [Tell us how it went](https://github.com/Mendes-Cejo
 
 <img src="docs/icones/privado.svg" width="44" alt="">
 
-Your music, playlists and settings stay on your computer. The app only uses the internet to download what you ask for, look for lyrics and check once a day for a new version. To find lyrics, only the name, artist, album and length leave your computer, and you can turn that off in **Settings**. Translation and the listen-and-write feature run on your machine: the audio never leaves it.
+Your music, playlists and settings stay on your computer. The app only uses the internet to download what you ask for, look for lyrics, suggest genres for the songs in a playlist and check for a new version. To find lyrics, only the name, artist, album and length leave your computer, and you can turn that off in **Settings**. To suggest a genre, only the artist's name goes to MusicBrainz. Translation and the listen-and-write feature run on your machine: the audio never leaves it.
 
 ## 🔧 Under the hood
 
-Medusa Player is written in **JavaScript** (modern ES modules), with **HTML** and **CSS** for the screens. It is about 9 thousand lines of its own code, with no React, no Vue and no build step: the file you read here is the one that runs. It uses **[Electron](https://www.electronjs.org)**, which joins a Chromium window with Node.js. Names and comments in the code are in Portuguese.
+Medusa Player is written in **JavaScript** (modern ES modules), with **HTML** and **CSS** for the screens. It is about 10 thousand lines of its own code, with no React, no Vue and no build step: the file you read here is the one that runs. It uses **[Electron](https://www.electronjs.org)**, which joins a Chromium window with Node.js. Names and comments in the code are in Portuguese.
 
 ### The parts
 
@@ -148,7 +154,8 @@ Medusa Player is written in **JavaScript** (modern ES modules), with **HTML** an
 | **[whisper.cpp](https://github.com/ggml-org/whisper.cpp)** (C++) | Listens to the song and writes the lyrics, on the processor |
 | **[Bergamot](https://github.com/mozilla/translations)** (WebAssembly) | Translates the lyrics on your computer. It is the same engine Firefox uses to translate pages |
 | **[LRCLIB](https://lrclib.net)** | Free service where the lyrics are looked up first |
-| **AppImage + electron-updater** | A single file that updates from GitHub when you click |
+| **[MusicBrainz](https://musicbrainz.org)** | Free encyclopedia that helps suggest each artist's genre |
+| **AppImage + electron-updater** | A single file that updates itself from GitHub |
 
 ### How the app finds the lyrics
 
@@ -195,7 +202,7 @@ They are ordinary files, with name, artist and cover inside. If you ever leave M
 | `src/interface/` | Screens, themes, mixer, bubble and texts in three languages |
 | `src/letras/` | Finding, cleaning and listening for lyrics |
 | `src/tradutor/` | On-device translation |
-| `src/download/` | YouTube and SoundCloud links |
+| `src/download/` | YouTube and SoundCloud links, playlists, genres and queue |
 | `src/instalador/` | Install, move and uninstall, with a window or in the terminal |
 | `testes/` | Automated tests |
 

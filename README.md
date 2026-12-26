@@ -54,7 +54,7 @@ Temas escuros e claros, papel de parede, flores animadas, capas em movimento e u
 <td valign="top">
 <img src="docs/icones/baixar.svg" width="44" alt=""><br>
 <b>⚡ Organização rápida</b><br>
-Adicione por link ou importe arquivos. Escolha gênero, álbum e playlist ou clique em <b>Estou com pressa</b> e organize depois.
+Cole o link de uma música ou de uma <b>playlist inteira</b>: cada uma vai para o gênero certo. Com pressa? Clique em <b>Estou com pressa</b> e organize depois.
 </td>
 <td valign="top">
 <img src="docs/icones/disco.svg" width="44" alt=""><br>
@@ -69,6 +69,7 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 
 - **Letra:** acompanha a música, com original e tradução em português, inglês e espanhol. Dá para editar, colar, enviar TXT ou LRC, minimizar e ajustar para versões slowed.
 - **Capas em movimento:** movimento suave, um GIF ou vídeo seu, ou um trecho do clipe.
+- **Playlists por link:** do YouTube, do YouTube Music e do SoundCloud. O app sugere os gêneros, não baixa o que você já tem e continua de onde parou.
 - **Formatos:** toca e importa MP3, M4A, FLAC, OGG, Opus e WAV. Baixa em MP3 ou M4A.
 - **Abrir com:** toque um arquivo do computador sem mexer na biblioteca, ou importe uma cópia.
 - **Bolinha e gavetinha:** troque de música, mude o volume e veja a capa sem abrir a janela. Funciona com mais de um monitor.
@@ -92,8 +93,11 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 <td><img src="docs/telas/mixer.png" alt="Medusa Mixer"><br><div align="center"><b>Medusa Mixer</b></div></td>
 </tr>
 <tr>
+<td><img src="docs/telas/playlist.png" alt="Playlist com um gênero para cada música"><br><div align="center"><b>Organização rápida</b></div></td>
 <td><img src="docs/telas/temas.png" alt="Escolha de temas"><br><div align="center"><b>Temas</b></div></td>
-<td><img src="docs/telas/bolinha.png" alt="Bolinha e gavetinha na área de trabalho"><br><div align="center"><b>Bolinha e gavetinha</b></div></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/telas/bolinha.png" width="50%" alt="Bolinha e gavetinha na área de trabalho"><br><div align="center"><b>Bolinha e gavetinha</b></div></td>
 </tr>
 </table>
 
@@ -111,6 +115,8 @@ bash instalar.sh
 ```
 
 Precisa de Linux de 64 bits (x86_64). O script confere a soma do arquivo antes de abrir o instalador. Não pede senha de administrador.
+
+O app se atualiza sozinho pelo GitHub, e dá para desligar em **Ajustes > Atualizar sozinho**.
 
 No instalador você escolhe onde ficam o aplicativo e as músicas. Se preferir, clique em **Só usar, sem instalar**. Para remover, abra **Ajustes > Desinstalar** e escolha se quer guardar as músicas.
 
@@ -131,11 +137,11 @@ Usa um ambiente em teste? [Conte como foi](https://github.com/Mendes-Cejota/medu
 
 <img src="docs/icones/privado.svg" width="44" alt="">
 
-Suas músicas, playlists e ajustes ficam no seu computador. O app usa a internet só para baixar o que você pedir, procurar letras e ver, uma vez por dia, se há versão nova. Para achar a letra, só o nome, o artista, o álbum e a duração saem do computador, e dá para desligar em **Ajustes**. A tradução e a função de ouvir e escrever a letra rodam na sua máquina: o áudio nunca sai dela.
+Suas músicas, playlists e ajustes ficam no seu computador. O app usa a internet só para baixar o que você pedir, procurar letras sugerir o gênero das músicas de uma playlist e ver se há versão nova. Para achar a letra, só o nome, o artista, o álbum e a duração saem do computador, e dá para desligar em **Ajustes**. Para sugerir o gênero, só o nome do artista vai para o MusicBrainz. A tradução e a função de ouvir e escrever a letra rodam na sua máquina: o áudio nunca sai dela.
 
 ## 🔧 Debaixo do capô
 
-O Medusa Player é escrito em **JavaScript** (módulos ES modernos), com **HTML** e **CSS** nas telas. São cerca de 9 mil linhas de código próprio, sem React, sem Vue e sem etapa de compilação: o arquivo que você lê aqui é o mesmo que roda. Ele usa o **[Electron](https://www.electronjs.org)**, que junta uma janela do Chromium com o Node.js.
+O Medusa Player é escrito em **JavaScript** (módulos ES modernos), com **HTML** e **CSS** nas telas. São cerca de 10 mil linhas de código próprio, sem React, sem Vue e sem etapa de compilação: o arquivo que você lê aqui é o mesmo que roda. Ele usa o **[Electron](https://www.electronjs.org)**, que junta uma janela do Chromium com o Node.js.
 
 ### As peças
 
@@ -148,7 +154,8 @@ O Medusa Player é escrito em **JavaScript** (módulos ES modernos), com **HTML*
 | **[whisper.cpp](https://github.com/ggml-org/whisper.cpp)** (C++) | Ouve a música e escreve a letra, no processador |
 | **[Bergamot](https://github.com/mozilla/translations)** (WebAssembly) | Traduz a letra no computador. É o mesmo motor da tradução do Firefox |
 | **[LRCLIB](https://lrclib.net)** | Serviço livre onde a letra é procurada primeiro |
-| **AppImage + electron-updater** | Um arquivo só, que se atualiza pelo GitHub quando você clica |
+| **[MusicBrainz](https://musicbrainz.org)** | Enciclopédia livre que ajuda a sugerir o gênero dos artistas |
+| **AppImage + electron-updater** | Um arquivo só, que se atualiza pelo GitHub |
 
 ### Como o app acha a letra
 
@@ -195,7 +202,7 @@ São arquivos comuns, com nome, artista e capa dentro. Se um dia você deixar o 
 | `src/interface/` | Telas, temas, mixer, bolinha e textos nos três idiomas |
 | `src/letras/` | Busca, limpeza e escuta das letras |
 | `src/tradutor/` | Tradução no computador |
-| `src/download/` | Links do YouTube e do SoundCloud |
+| `src/download/` | Links do YouTube e do SoundCloud, playlists, gêneros e fila |
 | `src/instalador/` | Instalar, mudar de lugar e desinstalar, com janela ou pelo terminal |
 | `testes/` | Testes automáticos |
 

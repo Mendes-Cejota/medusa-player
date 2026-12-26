@@ -54,7 +54,7 @@ Temas oscuros y claros, fondos, flores animadas, portadas en movimiento y un per
 <td valign="top">
 <img src="docs/icones/baixar.svg" width="44" alt=""><br>
 <b>⚡ Organización rápida</b><br>
-Agrega por enlace o importa archivos. Elige género, álbum y lista, o haz clic en <b>Tengo prisa</b> y organiza después.
+Pega el enlace de una canción o de una <b>playlist entera</b>: cada una va al género correcto. ¿Sin tiempo? Haz clic en <b>Tengo prisa</b> y organiza después.
 </td>
 <td valign="top">
 <img src="docs/icones/disco.svg" width="44" alt=""><br>
@@ -69,6 +69,7 @@ Funciona con discos externos y memorias USB. Si lo desconectas, la música vuelv
 
 - **Letra:** sigue la canción, con el original y la traducción en portugués, inglés y español. Puedes editarla, pegarla, subir TXT o LRC, minimizarla y ajustarla para versiones slowed.
 - **Portadas en movimiento:** movimiento suave, un GIF o video tuyo, o un trozo del videoclip.
+- **Playlists por enlace:** de YouTube, YouTube Music y SoundCloud. La app sugiere los géneros, no descarga lo que ya tienes y continúa donde se quedó.
 - **Formatos:** reproduce e importa MP3, M4A, FLAC, OGG, Opus y WAV. Descarga en MP3 o M4A.
 - **Abrir con:** reproduce un archivo de tu computadora sin tocar la biblioteca, o importa una copia.
 - **Burbuja y panel:** cambia de canción, ajusta el volumen y mira la portada sin abrir la ventana. Funciona con más de un monitor.
@@ -92,8 +93,11 @@ Funciona con discos externos y memorias USB. Si lo desconectas, la música vuelv
 <td><img src="docs/telas/mixer.png" alt="Medusa Mixer"><br><div align="center"><b>Medusa Mixer</b></div></td>
 </tr>
 <tr>
+<td><img src="docs/telas/playlist.png" alt="Playlist con un género para cada canción"><br><div align="center"><b>Organización rápida</b></div></td>
 <td><img src="docs/telas/temas.png" alt="Elección de temas"><br><div align="center"><b>Temas</b></div></td>
-<td><img src="docs/telas/bolinha.png" alt="Burbuja y panel en el escritorio"><br><div align="center"><b>Burbuja y panel</b></div></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/telas/bolinha.png" width="50%" alt="Burbuja y panel en el escritorio"><br><div align="center"><b>Burbuja y panel</b></div></td>
 </tr>
 </table>
 
@@ -111,6 +115,8 @@ bash instalar.sh
 ```
 
 Necesitas Linux de 64 bits (x86_64). El script verifica la suma del archivo antes de abrir el instalador. No pide contraseña de administrador. Los mensajes del script están en portugués; el instalador habla tu idioma.
+
+La app se actualiza sola desde GitHub, y puedes desactivarlo en **Ajustes > Actualizar solo**.
 
 En el instalador eliges dónde quedan la aplicación y la música. Si prefieres, haz clic en **Solo usar, sin instalar**. Para quitarla, abre **Ajustes > Desinstalar** y elige si quieres conservar la música.
 
@@ -131,11 +137,11 @@ En el instalador eliges dónde quedan la aplicación y la música. Si prefieres,
 
 <img src="docs/icones/privado.svg" width="44" alt="">
 
-Tu música, tus listas y tus ajustes quedan en tu computadora. La app usa internet solo para descargar lo que pides, buscar letras y ver, una vez al día, si hay una versión nueva. Para encontrar la letra, solo el nombre, el artista, el álbum y la duración salen de la computadora, y puedes apagarlo en **Ajustes**. La traducción y la función de escuchar y escribir la letra corren en tu máquina: el audio nunca sale de ella.
+Tu música, tus listas y tus ajustes quedan en tu computadora. La app usa internet solo para descargar lo que pides, buscar letras, sugerir el género de las canciones de una playlist y ver si hay una versión nueva. Para encontrar la letra, solo el nombre, el artista, el álbum y la duración salen de la computadora, y puedes apagarlo en **Ajustes**. Para sugerir el género, solo el nombre del artista va a MusicBrainz. La traducción y la función de escuchar y escribir la letra corren en tu máquina: el audio nunca sale de ella.
 
 ## 🔧 Bajo el capó
 
-Medusa Player está escrito en **JavaScript** (módulos ES modernos), con **HTML** y **CSS** en las pantallas. Son cerca de 9 mil líneas de código propio, sin React, sin Vue y sin paso de compilación: el archivo que lees aquí es el mismo que corre. Usa **[Electron](https://www.electronjs.org)**, que une una ventana de Chromium con Node.js. Los nombres y comentarios del código están en portugués.
+Medusa Player está escrito en **JavaScript** (módulos ES modernos), con **HTML** y **CSS** en las pantallas. Son cerca de 10 mil líneas de código propio, sin React, sin Vue y sin paso de compilación: el archivo que lees aquí es el mismo que corre. Usa **[Electron](https://www.electronjs.org)**, que une una ventana de Chromium con Node.js. Los nombres y comentarios del código están en portugués.
 
 ### Las piezas
 
@@ -148,7 +154,8 @@ Medusa Player está escrito en **JavaScript** (módulos ES modernos), con **HTML
 | **[whisper.cpp](https://github.com/ggml-org/whisper.cpp)** (C++) | Escucha la canción y escribe la letra, en el procesador |
 | **[Bergamot](https://github.com/mozilla/translations)** (WebAssembly) | Traduce la letra en la computadora. Es el mismo motor de la traducción de Firefox |
 | **[LRCLIB](https://lrclib.net)** | Servicio libre donde se busca la letra primero |
-| **AppImage + electron-updater** | Un solo archivo, que se actualiza desde GitHub cuando haces clic |
+| **[MusicBrainz](https://musicbrainz.org)** | Enciclopedia libre que ayuda a sugerir el género de los artistas |
+| **AppImage + electron-updater** | Un solo archivo, que se actualiza desde GitHub |
 
 ### Cómo la app encuentra la letra
 
@@ -195,7 +202,7 @@ Son archivos comunes, con nombre, artista y portada dentro. Si un día dejas Med
 | `src/interface/` | Pantallas, temas, mixer, burbuja y textos en los tres idiomas |
 | `src/letras/` | Búsqueda, limpieza y escucha de las letras |
 | `src/tradutor/` | Traducción en la computadora |
-| `src/download/` | Enlaces de YouTube y de SoundCloud |
+| `src/download/` | Enlaces de YouTube y de SoundCloud, playlists, géneros y cola |
 | `src/instalador/` | Instalar, cambiar de lugar y desinstalar, con ventana o por la terminal |
 | `testes/` | Pruebas automáticas |
 
