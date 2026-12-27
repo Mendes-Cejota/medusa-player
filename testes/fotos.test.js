@@ -67,6 +67,8 @@ test('busca: dúvida só vale depois de escolher; sem internet, todos ficam para
   d.x.procurar([todos[0]]); await d.fim(); assert.equal(d.b.dados.artistas?.bitetti?.foto, undefined); assert.equal(d.x.ver()[0].opcoes.length, 2); await d.x.usar('bitetti', 1); assert.ok(d.b.dados.artistas.bitetti.foto);
   const s = await casa(t, async () => { throw cod('sem-internet'); });
   s.x.procurar(todos); await s.fim(); assert.ok(s.x.ver().every((i) => i.estado === 'depois')); s.x.depois(); assert.equal(s.x.guardados.length, 3); assert.equal(s.x.ver().length, 0);
+  const o = await casa(t, async ({ nome }) => { if (nome === 'Bitetti') throw cod('mb-ocupado'); return { certa: { nome, de: 'YouTube', imagem: JPG } }; });
+  o.x.procurar(todos); await o.fim(); assert.deepEqual(o.x.ver().map((i) => i.estado), ['depois', 'achei', 'achei'], 'serviço cheio só adia quem precisa dele');
   const c = await casa(t, (a, { sinal }) => new Promise((ok, n) => sinal.addEventListener('abort', () => n(cod('cancelado')))));
   c.x.procurar(todos); await new Promise((r) => setTimeout(r, 10)); c.x.cancelar(); await c.fim(); assert.ok(c.x.ver().every((i) => i.estado === 'pulou')); assert.deepEqual(Object.values(c.b.dados.artistas ?? {}).filter((a) => a.foto), []);
 });

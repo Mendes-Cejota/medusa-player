@@ -634,7 +634,7 @@
   "ferramentas": "Programas libres",
   "lrclib": "LRCLIB: búsqueda de letras, servicio libre y gratuito.",
   "licenca": "El código de Medusa Player es libre, con licencia GPL 3.0. Medusa, el nombre, el ícono y las animaciones son de Mendes_Cejota.",
-  "musicbrainz": "MusicBrainz: género de los artistas, servicio libre y gratuito."
+  "musicbrainz": "MusicBrainz: género y foto de los artistas, servicio libre y gratuito."
  },
  "ouvinte": {
   "titulo": "Quién escucha la música",
@@ -1572,7 +1572,6 @@
   "albumCadaTexto": "Lo que vino del enlace. Lo que falte, lo compruebo al descargar.",
   "umAlbum": "Un álbum para todas",
   "artistaCada": "Artista de cada canción",
-  "artistaCadaTexto": "Lo que vino del enlace.",
   "umArtista": "Un artista para todas",
   "nenhum": "Las canciones entran sin álbum. Conservan el nombre del artista.",
   "semAlbum": "Sin álbum",

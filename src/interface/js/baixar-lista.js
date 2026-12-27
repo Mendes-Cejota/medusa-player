@@ -275,7 +275,7 @@ function colunaSeparar() {
     if (v === 'um' && k === 'artista') L.doArtista = {};
     desenhar();
     if (v === 'um' && k === 'artista' && L.umArtista === null) abrir(document.querySelector('[data-foco="um:artista"]'));
-  } }, h('b', {}, y2(r))), v === 'um' && L.separar[k] === 'um' ? botaoGenero(valor() ?? y2(k === 'album' ? 'escolherAlbum' : 'escolherArtista'), y2(k === 'album' ? 'escolherAlbum' : 'escolherArtista'), `um:${k}`, abrir, 'largo') : null]), L.separar[k] === 'cada' ? h('p', { class: 'modo-nota' }, y2(`${k}CadaTexto`)) : null) : null);
+  } }, h('b', {}, y2(r))), v === 'um' && L.separar[k] === 'um' ? botaoGenero(valor() ?? y2(k === 'album' ? 'escolherAlbum' : 'escolherArtista'), y2(k === 'album' ? 'escolherAlbum' : 'escolherArtista'), `um:${k}`, abrir, 'largo') : null]), k === 'album' && L.separar[k] === 'cada' ? h('p', { class: 'modo-nota' }, y2(`${k}CadaTexto`)) : null) : null);
   return [h('h3', {}, y2('como')), chaveDe('album', 'porAlbum'), modos('album', 'umAlbum', () => doRef(L.umAlbum)?.nome, abrirUmAlbum), chaveDe('artista', 'porArtista'), modos('artista', 'umArtista', () => L.umArtista, abrirUmArtista), !L.separar.album && !L.separar.artista ? h('p', { class: 'sem-separar' }, y2('nenhum')) : null, pergunta()];
 }
 const irAoPasso = (n) => { if (!L || L.indo) return; if (n === 2) { if (!marcadas().length || !L.lido || L.modo === 'geral') return; if (L.modo === 'um' && L.um === null) { abrirUm(document.querySelector('[data-foco="um"]')); return; } } L.passo = n; desenhar(); };

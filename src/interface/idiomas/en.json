@@ -634,7 +634,7 @@
   "ferramentas": "Free software",
   "lrclib": "LRCLIB: lyrics search, a free and open service.",
   "licenca": "The Medusa Player code is free software under the GPL 3.0 license. Medusa, the name, the icon and the animations belong to Mendes_Cejota.",
-  "musicbrainz": "MusicBrainz: artist genres, a free and open service."
+  "musicbrainz": "MusicBrainz: artist genres and photos, a free and open service."
  },
  "ouvinte": {
   "titulo": "Who listens to the music",
@@ -1572,7 +1572,6 @@
   "albumCadaTexto": "What came with the link. Anything missing is checked while downloading.",
   "umAlbum": "One album for all",
   "artistaCada": "Each song's artist",
-  "artistaCadaTexto": "What came with the link.",
   "umArtista": "One artist for all",
   "nenhum": "Songs are saved without an album. They keep the artist's name.",
   "semAlbum": "No album",

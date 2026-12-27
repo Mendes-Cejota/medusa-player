@@ -113,7 +113,23 @@ function desenhar() {
     fundoTocando();
   });
   F.atualizar();
+  requestAnimationFrame(linhasInteiras);
 }
+// Nas listas de músicas, a última linha à vista aparece inteira: no começo e quando a rolagem para.
+function linhasInteiras() {
+  const p = conteudo;
+  if (!p?.isConnected || !p.querySelector('.faixa')) return;
+  const m = parseFloat(p.style.marginBottom) || 0, r = p.getBoundingClientRect(), fundo = r.bottom + (p.scrollTop > 1 ? 0 : m), c = cortada(p, fundo);
+  if (p.scrollTop <= 1) p.style.marginBottom = c && c.top > r.top + 120 ? `${Math.round(fundo - c.top)}px` : '';
+}
+const cortada = (p, fundo) => { for (const f of p.querySelectorAll('.faixa')) { const r = f.getBoundingClientRect(); if (r.top >= fundo - 1) return null; if (r.bottom > fundo + 1) return r; } return null; };
+addEventListener('resize', () => requestAnimationFrame(linhasInteiras));
+document.addEventListener('scrollend', (e) => {
+  const p = conteudo;
+  if (e.target !== p || !p.querySelector('.faixa') || p.scrollTop <= 1 || p.scrollHeight - p.clientHeight - p.scrollTop < 2) return;
+  const fundo = p.getBoundingClientRect().bottom, c = cortada(p, fundo);
+  if (c) p.scrollBy({ top: fundo - c.top < (c.bottom - c.top) / 2 ? c.top - fundo : c.bottom - fundo + 1, behavior: 'smooth' });
+}, true);
 const marca = () => [E.tela, E.dados.album, E.dados.playlist, E.dados.genero, E.dados.artista].join('|');
 function fundoTocando() {
   const m = E.tela === 'tocando' ? P.atual() : null;

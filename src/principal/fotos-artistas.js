@@ -56,7 +56,9 @@ export class FotosArtistas {
         } else x.estado = 'nao';
       } catch (e) {
         if (c.signal.aborted || e.codigo === 'cancelado') { if (x.estado === 'procurando') x.estado = 'pulou'; } else if (['sem-internet', 'mb-ocupado', 'disco-fora'].includes(e.codigo)) {
-          // Sem rede ou com o serviço cheio, os outros também ficam para depois: insistir não ajuda.
+          // Só o MusicBrainz está cheio: os outros ainda podem ter a foto no canal do link.
+          if (e.codigo === 'mb-ocupado') { Object.assign(x, { estado: 'depois', motivo: e.codigo }); this._mudou(x); continue; }
+          // Sem rede ou sem o disco, os outros também ficam para depois: insistir não ajuda.
           for (const y of this.itens.values()) if (['fila', 'procurando'].includes(y.estado)) Object.assign(y, { estado: 'depois', motivo: e.codigo });
           this._mudou();
           break;

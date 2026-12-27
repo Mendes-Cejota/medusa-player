@@ -16,12 +16,15 @@ const DESENHOS = [
   (a) => [0, 1, 2, 3, 4, 5].map((i) => forma('ellipse', { cx: 50, cy: 24, rx: 11, ry: 25, transform: `rotate(${i * 60 + a * 60} 50 50)`, class: 'cheia' })),
   (a, b) => [[14 + a * 20, 18, 26], [84, 30 + b * 30, 20], [30, 90, 24], [78, 92, 13]].map(([cx, cy, r]) => forma('circle', { cx, cy, r, class: 'cheia' })),
   (a) => [0, 1, 2, 3, 4, 5, 6].map((i) => forma('path', { d: `M${-30 + i * 24 + a * 14} 110L${10 + i * 24 + a * 14}-10`, class: 'traco largo' })),
-  (a, b) => [0, 1, 2].map((i) => forma('path', { d: `M50 ${8 + i * 13}L${92 - i * 13} 50 50 ${92 - i * 13} ${8 + i * 13} 50z`, transform: `rotate(${a * 45} 50 50) scale(1 ${0.9 + b * 0.1})`, class: 'traco' }))
+  (a, b) => [0, 1, 2].map((i) => forma('path', { d: `M50 ${8 + i * 13}L${92 - i * 13} 50 50 ${92 - i * 13} ${8 + i * 13} 50z`, transform: `rotate(${a * 45} 50 50) scale(1 ${0.9 + b * 0.1})`, class: 'traco' })),
+  (a, b) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => forma('path', { d: `M50 ${96 + b * 14}L${-40 + i * 22} -20h11z`, transform: `rotate(${(a - 0.5) * 50} 50 100)`, class: 'cheia' })),
+  (a, b) => Array.from({ length: 25 }, (_, i) => forma('circle', { cx: 10 + (i % 5) * 20, cy: 10 + Math.floor(i / 5) * 20, r: 2 + ((i * (3 + Math.floor(a * 7)) + Math.floor(b * 9)) % 5) * 1.5, class: 'cheia' })),
+  (a, b) => [0, 1, 2].map((i) => forma('path', { d: `M-5 ${58 + i * 16}L${22 + a * 16} ${30 + i * 16 + b * 8} ${52 + a * 10} ${56 + i * 16} ${78 - b * 8} ${34 + i * 16} 105 ${64 + i * 16}V110H-5z`, class: 'cheia' }))
 ];
 export function generica(nome, classe = '', alt = '') {
   const n = numeroDe(nome), a = ((n >>> 5) % 97) / 97, b = ((n >>> 13) % 89) / 89, s = forma('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true', preserveAspectRatio: 'xMidYMid slice' });
   s.append(...DESENHOS[n % DESENHOS.length](a, b));
-  return h('span', { class: `foto-letra ${classe}`, role: alt ? 'img' : null, 'aria-label': alt || null, 'aria-hidden': alt ? null : 'true', estilo: { '--giro': `${(n >>> 3) % 360}deg`, '--um': `${26 + (n >>> 9) % 22}%`, '--dois': `${8 + (n >>> 17) % 14}%` } }, s, h('b', {}, letraDe(nome)));
+  return h('span', { class: `foto-letra ${classe}`, role: alt ? 'img' : null, 'aria-label': alt || null, 'aria-hidden': alt ? null : 'true', estilo: { '--giro': `${(n >>> 3) % 360}deg`, '--um': `${20 + (n >>> 9) % 38}%`, '--dois': `${6 + (n >>> 17) % 24}%` } }, s, h('b', {}, letraDe(nome)));
 }
 /** a: {nome, foto}. A foto escolhida ou achada; sem ela, a capa genérica. */
 export function fotoDe(a, classe = '', alt = '') {

@@ -42,7 +42,7 @@
 </tr>
 <tr>
 <td colspan="2" align="center"><img src="docs/telas/spotify.png" alt="Spotify and Apple Music playlists" width="70%"><br>
-<b>🔗 Spotify and Apple Music playlists</b><br>The app reads only the names and looks for the songs on YouTube. From Spotify, it reads the first 100. For longer lists, send a CSV or TXT file.</td>
+<b>🔗 Spotify and Apple Music playlists</b><br>The app reads only the names and looks for the songs on YouTube. From Spotify, it reads the first 100.</td>
 </tr>
 </table>
 
@@ -95,7 +95,7 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 - **Lyrics:** they follow the song, with the original and a translation in Portuguese, English or Spanish. You can edit, paste, upload TXT or LRC, minimize them and adjust them for slowed versions.
 - **Moving covers:** gentle motion, your own GIF or video, or a piece of the music video.
 - **Playlists by link:** from YouTube, YouTube Music and SoundCloud. The app suggests genres, skips what you already have and continues where it stopped.
-- **Spotify and Apple Music playlists:** paste the link and the app only reads the names on the public page, then looks for each song on YouTube. No audio comes from Spotify or Apple. For Spotify lists with more than 100 songs, send a CSV or TXT file.
+- **Spotify and Apple Music playlists:** paste the link and the app only reads the names on the public page, then looks for each song on YouTube. No audio comes from Spotify or Apple. From Spotify, it reads the first 100.
 - **Medusa dances:** four dances to the beat, in the background and in Now playing. Choose how many dance and where a single one stays.
 - **Formats:** plays and imports MP3, M4A, FLAC, OGG, Opus and WAV. Downloads as MP3 or M4A.
 - **Open with:** play any file on your computer without touching the library, or import a copy.

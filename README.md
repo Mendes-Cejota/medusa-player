@@ -42,7 +42,7 @@ O **Medusa Player** toca as músicas que estão no seu computador. Não pede con
 </tr>
 <tr>
 <td colspan="2" align="center"><img src="docs/telas/spotify.png" alt="Playlists do Spotify e do Apple Music" width="70%"><br>
-<b>🔗 Playlists do Spotify e do Apple Music</b><br>O app lê só os nomes e procura as músicas no YouTube. Do Spotify, lê as 100 primeiras. Para listas maiores, envie um arquivo CSV ou TXT.</td>
+<b>🔗 Playlists do Spotify e do Apple Music</b><br>O app lê só os nomes e procura as músicas no YouTube. Do Spotify, lê as 100 primeiras.</td>
 </tr>
 </table>
 
@@ -95,7 +95,7 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 - **Letra:** acompanha a música, com original e tradução em português, inglês e espanhol. Dá para editar, colar, enviar TXT ou LRC, minimizar e ajustar para versões slowed.
 - **Capas em movimento:** movimento suave, um GIF ou vídeo seu, ou um trecho do clipe.
 - **Playlists por link:** do YouTube, do YouTube Music e do SoundCloud. O app sugere os gêneros, não baixa o que você já tem e continua de onde parou.
-- **Playlists do Spotify e do Apple Music:** cole o link e o app lê só os nomes, na página pública, e procura cada música no YouTube. Nenhum áudio vem do Spotify nem da Apple. Para listas com mais de 100 músicas no Spotify, envie um arquivo CSV ou TXT.
+- **Playlists do Spotify e do Apple Music:** cole o link e o app lê só os nomes, na página pública, e procura cada música no YouTube. Nenhum áudio vem do Spotify nem da Apple. Do Spotify, lê as 100 primeiras.
 - **Danças da Medusa:** quatro danças no ritmo da música, no fundo e em Tocando agora. Escolha quantas dançam e onde fica a Única.
 - **Formatos:** toca e importa MP3, M4A, FLAC, OGG, Opus e WAV. Baixa em MP3 ou M4A.
 - **Abrir com:** toque um arquivo do computador sem mexer na biblioteca, ou importe uma cópia.

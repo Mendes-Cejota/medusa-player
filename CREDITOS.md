@@ -31,7 +31,9 @@ O aplicativo é montado com o [electron-builder](https://www.electron.build) (MI
 
 As letras são procuradas no [LRCLIB](https://lrclib.net), um serviço livre e gratuito.
 
-O gênero dos artistas de uma playlist é sugerido com a ajuda do [MusicBrainz](https://musicbrainz.org), uma enciclopédia de música livre e gratuita.
+O gênero dos artistas de uma playlist é sugerido com a ajuda do [MusicBrainz](https://musicbrainz.org), uma enciclopédia de música livre e gratuita. Ele também ajuda a confirmar quem é o artista na hora de procurar a foto.
+
+Quando você pede, a foto do artista vem do canal oficial dele no YouTube ou no SoundCloud, ou do [Wikimedia Commons](https://commons.wikimedia.org), que reúne fotos com licença livre. Ela fica só no seu computador, e nenhuma acompanha o aplicativo.
 
 ## FFmpeg
 
