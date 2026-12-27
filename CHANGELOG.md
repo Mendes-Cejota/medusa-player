@@ -1,5 +1,22 @@
 # O que mudou
 
+## 1.1.6
+
+- **Quem canta é o artista.** Cantor, convidado e produção são coisas separadas. Só quem é o principal de alguma música tem cartão. Os cartões errados somem ao abrir, sem mexer nos arquivos.
+- **Sincronizar** em Artistas e em Álbuns, no lugar de Juntar: marque dois ou mais, veja em quem fica tudo, confira as músicas e confirme. Os nomes dentro dos arquivos são atualizados sem converter o áudio. Desfazer devolve tudo, também nos arquivos, e fica em Ajustes até a próxima vez.
+- **Álbuns** podem continuar separados ou virar um só, com nome e capa escolhidos. O mesmo álbum partido entre dois nomes vira um.
+- **O app lembra** da escolha só para aquele cantor. As escolhas podem ser vistas e apagadas em Ajustes.
+- **Participações** na página do artista, e **Detalhes** e **Trocar quem canta** no menu da música. Buscar acha também pelo convidado e por quem produziu.
+- **Confira** marca as músicas em que não há certeza de quem canta. Em uma playlist quase toda de um cantor, o app sugere o nome dele para as outras.
+- **Músicas repetidas:** aviso ao baixar, com Baixar mesmo assim, e comparação lado a lado das que já existem. A que sai vai para a lixeira do sistema.
+- **Download:** uma nova tentativa quando o site recusa por um momento. A mensagem de módulo desatualizado só aparece quando há versão mais nova. O erro completo fica guardado no computador.
+- **Fotos dos artistas:** com o serviço cheio, o app tenta de novo sozinho depois de alguns minutos.
+- Corrigido: com vários artistas, cada nome caía em uma linha. Agora ficam em uma só, e todas as linhas têm a mesma altura.
+- Corrigido: o nome do artista cortado no topo da página.
+- Corrigido: músicas importadas não traziam o gênero nem o artista do álbum.
+
+Criado por Mendes_Cejota. Desenhos e animações: Mendes_Cejota.
+
 ## 1.1.5
 
 - **Tela Artistas.** Um carrossel em pé, que sobe e desce, com busca e ordem de A a Z ou por mais ouvidos. A página de cada artista tem os álbuns com as músicas dentro, as Músicas soltas e os botões Tocar, Aleatório e Pôr na fila.

@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { rodar, ambienteLimpo } from '../principal/processos.js';
 import { chave } from '../principal/nomes.js';
 import { lerLink, seguirCurto } from './link.js';
+import { tirarProducao } from '../interface/js/artistas.js';
 import { escolherLegendas } from '../letras/video-letra.js';
 
 const REPO = 'https://github.com/yt-dlp/yt-dlp/releases';
@@ -29,7 +30,8 @@ export function classificar(texto) {
   if (/not a bot/i.test(t)) return 'youtube-bloqueou';
   if (/confirm your age|age.restricted/i.test(t)) return 'video-idade';
   if (/Private video|Video unavailable|has been removed|not available|is unavailable|account.*terminated|members.only|been terminated|Premieres in|live event will begin/i.test(t) && !/format is not available/i.test(t)) return 'video-indisponivel';
-  if (/HTTP Error 403|Unable to extract|format is not available|challenge solving failed|nsig|Only images are available|HTTP Error 400|HTTP Error 410|out of date/i.test(t)) return 'modulo-desatualizado';
+  // O site recusou ou respondeu de um jeito que o módulo não entendeu. Quem diz se o módulo está velho é novaVez, que confere.
+  if (/HTTP Error 403|Unable to extract|format is not available|challenge solving failed|nsig|Only images are available|HTTP Error 400|HTTP Error 410|out of date/i.test(t)) return 'youtube-recusou';
   return 'falha-download';
 }
 
@@ -40,10 +42,13 @@ export function arrumarInfo(j) {
   const canal = String(j.channel ?? j.uploader ?? '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').trim();
   let titulo = j.track || '';
   let artista = j.artists?.join(', ') || j.artist || j.creator || '';
+  const doSite = j.artists?.length ? [...j.artists] : artista ? [artista] : null;
+  let lados = null;
   if (!titulo) {
-    const t = limpar(j.title), fim = /^(.+)\s+[-–—]\s+([^-–—]+)$/.exec(t);
+    const t = limpar(j.title), separado = tirarProducao(t).texto, corte = /^(.{1,80}?)\s+[-–—]\s+(.+)$/.exec(separado) ? /^(.{1,80}?)\s+[-–—]\s+(.+)$/.exec(t) : null, fim = /^(.+)\s+[-–—]\s+([^-–—]+)$/.exec(t);
     // "Música - Artista", ao contrário: quem publicou diz qual dos lados é o artista.
     const virado = fim && chave(canal) && chave(fim[2]) === chave(canal) && chave(fim[1]) !== chave(canal);
+    if (corte) lados = [corte[1].trim(), corte[2].trim()];
     const m = virado ? [t, fim[2], fim[1]] : /^(.{1,80}?)\s+[-–—]\s+(.+)$/.exec(t);
     if (m && !artista) { artista = m[1].trim(); titulo = m[2].trim(); } else titulo = m && artista ? m[2].trim() : t;
   }
@@ -51,7 +56,10 @@ export function arrumarInfo(j) {
   const quadrada = minis.filter((t) => t.width && t.width === t.height).sort((a, b) => b.width - a.width)[0];
   const maior = [...minis].sort((a, b) => (b.width ?? 0) - (a.width ?? 0) || (b.preference ?? -99) - (a.preference ?? -99))[0];
   return {
-    videoId: j.id, titulo: titulo || j.id, artista: artista || canal, album: j.album || '', ...(/^(various artists|v[áa]rios artistas|varios artistas)$/i.test(j.album_artist ?? j.album_artists?.[0] ?? '') ? { coletanea: true } : {}), ...(j.channel_id ? { canal: { id: j.channel_id, nome: String(j.channel ?? j.uploader ?? '') } } : {}), ano: String(j.release_year || ''), genero: generoDoSite(j), duracao: j.duration || 0,
+    videoId: j.id, titulo: titulo || j.id, artista: artista || canal,
+    // De onde saiu o nome do artista: quem decide quem canta é quem-canta.js, com o que há na biblioteca.
+    pistas: { doSite, lados, canal, oficial: /\s-\sTopic$|VEVO$/i.test(String(j.channel ?? j.uploader ?? '')), tudo: limpar(j.title), texto: String(j.description ?? '').slice(0, 1500) },
+    album: j.album || '', ...(/^(various artists|v[áa]rios artistas|varios artistas)$/i.test(j.album_artist ?? j.album_artists?.[0] ?? '') ? { coletanea: true } : {}), ...(j.channel_id ? { canal: { id: j.channel_id, nome: String(j.channel ?? j.uploader ?? '') } } : {}), ano: String(j.release_year || ''), genero: generoDoSite(j), duracao: j.duration || 0,
     capas: [...new Set([quadrada?.url, maior?.url, j.thumbnail, `https://i.ytimg.com/vi/${j.id}/hqdefault.jpg`].filter(Boolean))], aoVivo: Boolean(j.is_live)
   };
 }
@@ -63,6 +71,7 @@ export function arrumarFaixa(j, link) {
   const minis = (j.thumbnails ?? []).filter((t) => /^https:\/\//.test(t.url ?? ''));
   return {
     site: 'soundcloud', videoId: link.id, url: link.url, titulo: titulo || link.id, artista: j.artists?.join(', ') || j.artist || dono, album: j.album || '', ano: String(j.release_year || ''), genero: generoDoSite(j), duracao: j.duration || 0,
+    pistas: { doSite: j.artists?.length ? [...j.artists] : j.artist ? [j.artist] : null, lados: s.artista && s.titulo ? [s.artista, s.titulo] : null, canal: dono, oficial: false, nuvem: true, tudo: titulo, texto: String(j.description ?? '').slice(0, 1500) },
     sugestao: s.artista && s.titulo ? { artista: s.artista, titulo: s.titulo } : null,
     capas: [...new Set([minis.find((t) => t.id === 'original')?.url, minis.find((t) => t.id === 't500x500')?.url, j.thumbnail].filter(Boolean))], aoVivo: false, soPrevia: faixaSoTemPrevia(j)
   };
@@ -91,7 +100,7 @@ export class YouTube {
   }
 
   async _ytdlp(args, op = {}) {
-    const { caminho } = await this.modulo();
+    const { caminho, versao } = await this.modulo();
     const base = ['--ignore-config', '--no-playlist', '--no-colors', '--socket-timeout', '20', '--retries', '3', '--cache-dir', path.join(this.pastaModulo, 'cache'), '--no-js-runtimes', '--js-runtimes', `node:${this.node}`];
     try {
       return await rodar(caminho, [...base, ...args], { ...op, env: ambienteLimpo({ ELECTRON_RUN_AS_NODE: '1' }) });
@@ -99,8 +108,32 @@ export class YouTube {
       if (e.codigo === 'cancelado') throw e;
       if (e.estourou) throw erro('sem-internet', 'tempo esgotado');
       const linha = (e.saidaErro ?? e.message).split('\n').filter((l) => /ERROR/.test(l)).pop() ?? e.message;
-      throw erro(classificar(e.saidaErro ?? e.message), linha.slice(0, 400));
+      const codigo = classificar(e.saidaErro ?? e.message);
+      this.registro?.anotar({ etapa: op.etapa ?? 'outra', codigo, texto: e.saidaErro ?? e.message, link: args.at(-1), modulo: versao, vez: op.vez });
+      throw erro(codigo, linha.slice(0, 400));
     }
+  }
+
+  // O YouTube às vezes recusa um pedido e aceita o seguinte. Tenta mais uma vez, uma só. Se ele pediu para esperar ou bloqueou, não insiste.
+  async _novaVez(f, sinal) {
+    try { return await f(1); } catch (e) {
+      if (e.codigo !== 'youtube-recusou') throw e;
+      await new Promise((r) => { const t = setTimeout(r, this.espera ?? 2500); sinal?.addEventListener('abort', () => { clearTimeout(t); r(); }, { once: true }); });
+      if (sinal?.aborted) throw erro('cancelado');
+      try { return await f(2); } catch (e2) {
+        if (e2.codigo === 'youtube-recusou' && (await this._haModuloNovo())) throw erro('modulo-desatualizado', e2.detalhe);
+        throw e2;
+      }
+    }
+  }
+  // Pergunta no máximo uma vez por hora. Sem resposta, não afirma nada.
+  async _haModuloNovo() {
+    if (Date.now() - (this._viu?.quando ?? 0) > 36e5) {
+      const versao = await (this.buscar ?? fetch)(`${REPO}/latest`, { redirect: 'follow', signal: AbortSignal.timeout(8000) }).then((r) => /\/tag\/([\d.]+)$/.exec(r.url)?.[1] ?? null, () => null);
+      this._viu = { quando: Date.now(), versao };
+    }
+    const num = (v) => v.split('.').map((n) => n.padStart(6, '0')).join('.'), { versao } = await this.modulo();
+    return Boolean(this._viu.versao && versao && num(this._viu.versao) > num(versao));
   }
 
   /** Com guardar, a resposta do site fica em um arquivo, e baixar não precisa perguntar de novo. */
@@ -110,7 +143,7 @@ export class YouTube {
     let l = numero ? { site: 'soundcloud', url: `https://api-v2.soundcloud.com/tracks/${numero}` } : lerLink(texto);
     if (l.curto) l = await seguirCurto(l.curto, this.buscar);
     if (l.erro) throw erro(l.erro);
-    const { saida } = await this._ytdlp(['-J', '--', l.url], { tempo: 90000, sinal });
+    const { saida } = await this._novaVez((vez) => this._ytdlp(['-J', '--', l.url], { tempo: 90000, sinal, etapa: 'buscar', vez }), sinal);
     const j = JSON.parse(saida);
     if (guardar) await fsp.writeFile(guardar, saida);
     if (l.site === 'soundcloud') {
@@ -197,18 +230,19 @@ export class YouTube {
     if (l.erro) throw erro(l.erro);
     const SEM = '[format_id!*=preview]';
     const quais = sc ? `bestaudio${SEM}/best${SEM}` : formato === 'm4a' ? 'bestaudio[ext=m4a]/bestaudio/best' : 'bestaudio/best';
-    await this._ytdlp([
+    // Na segunda vez pergunta de novo ao site: os endereços da primeira resposta podem ter vencido.
+    await this._novaVez((vez) => this._ytdlp([
       '-f', quais, '--newline', '--progress',
       '--progress-template', 'download:MEDUSA %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s',
-      '--no-part', '--no-mtime', '-o', path.join(pasta, 'audio.%(ext)s'), ...(respostaDoSite ? ['--load-info-json', respostaDoSite] : ['--', l.url])
+      '--no-part', '--no-mtime', '-o', path.join(pasta, 'audio.%(ext)s'), ...(respostaDoSite && vez === 1 ? ['--load-info-json', respostaDoSite] : ['--', l.url])
     ], {
-      sinal,
+      sinal, etapa: 'baixar', vez,
       aoLinha: (x) => {
         const m = /^MEDUSA (\S+) (\S+) (\S+)/.exec(x);
         const total = m && (Number(m[2]) || Number(m[3]));
         if (total) aoProgresso?.({ fase: 'baixando', parte: Math.min(1, Number(m[1]) / total) });
       }
-    });
+    }), sinal);
     const nome = (await fsp.readdir(pasta)).find((n) => n.startsWith('audio.'));
     if (!nome) throw erro('falha-download', 'nenhum arquivo');
     const inteira = async (arq) => { const s = await this.audio.sondar(arq); return Number(s.format.duration) || 0; };

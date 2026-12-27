@@ -45,10 +45,10 @@ const lote = (m, id) => m.fila.d.lotes.find((l) => l.id === id), acabou = (m, id
 const limpo = async (m) => { assert.deepEqual(await fsp.readdir(m.tmp), [], 'sobrou pasta temporária'); assert.ok(!(await fsp.readdir(m.casa, { recursive: true })).some((f) => /\.part$|parcial|\.tmp$/.test(f)), 'arquivo pela metade na biblioteca'); };
 
 test('duas de cada vez, com intervalo, na ordem da playlist e um aviso só no fim', async (t) => {
-  const m = await mesa(t), id = await junta(m, 9);
+  const m = await mesa(t, { demora: 130, op: { intervalo: 60 } }), id = await junta(m, 9);
   await acabou(m, id);
   assert.equal(m.conta.maximo, 2);
-  for (let i = 1; i < m.conta.comecos.length; i++) assert.ok(m.conta.comecos[i] - m.conta.comecos[i - 1] >= 6);
+  for (let i = 1; i < m.conta.comecos.length; i++) assert.ok(m.conta.comecos[i] - m.conta.comecos[i - 1] >= 45);
   assert.deepEqual(contar(lote(m, id)), { total: 9, prontas: 9, tenho: 0, falhas: 0, faltam: 0 });
   const pl = m.bib.acharPlaylist('Churrasco');
   assert.deepEqual(pl.musicas.map((x) => m.bib.dados.musicas[x].videoId), Array.from({ length: 9 }, (_, i) => `a${i}`));

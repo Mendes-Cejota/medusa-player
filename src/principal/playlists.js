@@ -61,17 +61,20 @@ export class Playlists {
     if (!lista) throw erro('link-invalido');
     if (lista.nomes) return this._nomes({ site: lista.site, mix: false, album: lista.album, so: lista.tipo === 'musica' }, (sinal) => lerNomes({ lista, buscar: this.buscar, sinal }));
     this.cancelar();
-    const a = { id: ++this.n, lista, c: new AbortController(), cabeca: null, itens: [], lido: false }, b = this.bib(), comparar = b.comparador();
+    const a = { id: ++this.n, lista, c: new AbortController(), cabeca: null, itens: [], lido: false }, b = this.bib(), comparar = b.comparador(), indice = b.indice();
     this.atual = a;
+    // Quem canta, com o que há na biblioteca.
+    const decidir = (x) => { if (x.pistas && !x.motivo && x.titulo) Object.assign(x, { artistas: undefined, producao: undefined, confira: undefined }, b.quemCanta(x, indice)); return x; };
     let junta = {}, relogio = null;
     const vale = () => this.atual === a;
     const mandar = () => { clearTimeout(relogio); relogio = null; if (vale() && Object.keys(junta).length) { this.mandar({ id: a.id, ...junta }); } junta = {}; };
     const por = (p) => { for (const [k, v] of Object.entries(p)) junta[k] = Array.isArray(v) ? [...(junta[k] ?? []), ...v] : v; relogio ??= setTimeout(mandar, 120); };
-    const publico = (x) => { x.tenho = x.lendo ? null : comparar(x)?.id ?? null; const { capa, numero, url, canal, ...y } = x; return { ...y, baixavel: Boolean(url) }; };
+    const publico = (x) => { x.tenho = x.lendo ? null : comparar(x)?.id ?? null; const { capa, numero, url, canal, pistas, ...y } = x; return { ...y, baixavel: Boolean(url) }; };
     (async () => {
       const f = await fsp.statfs(b.raiz).catch(() => null);
       por({ espaco: { livre: f ? f.bavail * f.bsize : null, ...taxaDe(this.formato()) } });
       await lerLista({ youtube: this.youtube, lista, sinal: a.c.signal, aoChegar: (p) => {
+        for (const x of [...(p.itens ?? []), ...(p.mudou ?? [])]) decidir(x);
         if (a.lote) { if (p.mudou) { this.miniaturas.lembrar(p.mudou); this.fila.completar(a.lote, p.mudou); } return; }
         if (!vale()) return;
         if (p.plana) { a.lido = true; por({ lido: true }); }
@@ -181,11 +184,13 @@ export class Playlists {
   }
   _doPasso2(x, q, s, nome) {
     const canal = x.canal ? { canal: x.canal } : {};
-    if (!s) return { ...canal, ...(x.artistas?.length ? { artistas: x.artistas } : {}) };
+    const sobre = { ...canal, ...(x.producao?.length ? { producao: x.producao } : {}), ...(x.confira ? { confira: true } : {}) };
+    if (!s) return { ...sobre, ...(x.artistas?.length ? { artistas: x.artistas } : {}) };
     const meu = q.artistas && Object.hasOwn(q.artistas, x.i) ? limparArtista(nome(q.artistas[x.i])) : '';
     const deles = nomesDaMusica({ artista: x.artista, artistas: x.artistas, titulo: '' }), l = meu ? [meu, ...deles.slice(1).filter((n) => chaveArtista(n) !== chaveArtista(meu))] : deles;
     const ref = s.album && q.doAlbum && Object.hasOwn(q.doAlbum, x.i) ? q.doAlbum[x.i] : undefined;
-    return { ...canal, artistas: l, ...(meu ? { artista: l.join(', '), principal: meu, artistaMeu: true } : {}), ...(ref === '' ? { semAlbum: true } : typeof ref === 'string' && s.destinos[ref] ? { destino: ref } : {}) };
+    if (meu) delete sobre.confira;
+    return { ...sobre, artistas: l, ...(meu ? { artista: l.join(', '), principal: meu, artistaMeu: true } : {}), ...(ref === '' ? { semAlbum: true } : typeof ref === 'string' && s.destinos[ref] ? { destino: ref } : {}) };
   }
 
   /** Confere tudo o que a tela mandou e põe na fila. */

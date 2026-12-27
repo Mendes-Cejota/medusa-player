@@ -17,6 +17,9 @@ import { LADOS } from './lugar.js';
 import { criarDemo } from './demo.js';
 import { YouTube } from '../download/youtube.js';
 import { Fila } from '../download/fila.js';
+import { Registro } from '../download/registro.js';
+import { falhasDeGravar } from './sincronizar.js';
+import { chaveArtista } from '../interface/js/artistas.js';
 import { MusicBrainz } from '../download/generos.js';
 import { Playlists, Miniaturas } from './playlists.js';
 import { DeFora, arquivosDosArgumentos } from './de-fora.js';
@@ -68,7 +71,7 @@ const config = new Config(DADOS);
 const mixer = new MixerDados(DADOS);
 const audio = new Audio(path.join(BIN, 'ffmpeg'));
 const discos = new Discos();
-const youtube = new YouTube({ embutido: path.join(BIN, 'yt-dlp/yt-dlp'), pastaModulo: path.join(DADOS, 'modulo'), temporaria: path.join(DADOS, 'tmp'), audio, node: process.execPath });
+const youtube = new YouTube({ embutido: path.join(BIN, 'yt-dlp/yt-dlp'), pastaModulo: path.join(DADOS, 'modulo'), temporaria: path.join(DADOS, 'tmp'), audio, node: process.execPath, registro: new Registro(path.join(DADOS, 'registros')) });
 const lrclib = new Lrclib({ versao: app.getVersion() });
 const tradutor = new Tradutor({ pasta: path.join(DADOS, 'tradutor') });
 const escuta = new Escuta({ programas: path.join(BIN, 'whisper'), pasta: path.join(DADOS, 'escuta'), temporaria: path.join(DADOS, 'tmp'), audio });
@@ -159,6 +162,8 @@ async function ativar(reg) {
   try { await bib.abrir(); disponivel = true; await bib.vivas.ler(); } catch (e) { disponivel = false; if (e.codigo !== 'disco-fora') { mandarBib(); throw e; } }
   mandarBib();
   // Uma procura da biblioteca inteira que ficou no meio continua sozinha.
+  // Nomes que ficaram por gravar nos arquivos quando o app fechou.
+  if (!CONFERIR) setTimeout(() => { if (registro === reg) gravarArquivos(); }, 1500);
   if (disponivel && !process.env.MEDUSA_ENSAIO) setTimeout(() => procura.retomar().catch((e) => console.error('procura', e.message)), 4000);
   // As playlists que ficaram no meio também.
   if (!CONFERIR) setTimeout(() => { if (registro === reg) { for (const l of fila.meus()) miniaturas.lembrar(l.itens); fila.retomar(); } }, 2500);
@@ -208,7 +213,7 @@ discos.on('mudou', async ({ chegaram }) => {
       mandar('disco-saiu', { nome: registro.nome, total: registro.total });
       fila.mudouDisco();
     } else if (agora && !disponivel) {
-      try { await bib.abrir(); disponivel = true; await bib.vivas.ler(); mandarBib(); mandar('disco-voltou', { nome: registro.nome, total: registro.total }); fila.mudouDisco(); } catch { /* tenta na próxima mudança */ }
+      try { await bib.abrir(); disponivel = true; await bib.vivas.ler(); mandarBib(); mandar('disco-voltou', { nome: registro.nome, total: registro.total }); fila.mudouDisco(); gravarArquivos(); } catch { /* tenta na próxima mudança */ }
     }
   }
   mandar('discos');
@@ -241,7 +246,7 @@ const daCasa = (e) => e.senderFrame?.url.startsWith('medusa://app/');
 // Enquanto um destes anda, a atualização espera.
 const DEMORADOS = new Set(['baixar:comecar', 'baixar:atualizar', 'bib:importar', 'bib:organizar', 'bib:exemplo', 'fora:importar', 'clipe:baixar', 'clipe:usar', 'capaviva:preparar', 'escuta:baixar', 'tradutor:baixar', 'letra:traduzir', 'lista:trecho', 'lista:trocar']);
 let demorados = 0;
-const ocupado = () => demorados > 0 || fila.ocupada() || procura.trabalhando();
+const ocupado = () => demorados > 0 || Boolean(gravando) || fila.ocupada() || procura.trabalhando();
 function atenderPedido(canal, f) {
   const demora = DEMORADOS.has(canal) ? 1 : 0;
   ipcMain.handle(canal, async (e, ...a) => {
@@ -279,6 +284,16 @@ function medir(id) {
 const lembrarDanca = (nova) => { for (const a of [config.d.animacao, nova]) if (eDanca(a) || a === 'meu') config.d.ultimaDanca = a; };
 const GIFS = ['.gif', '.webp', '.png', '.apng'];
 let gifNovo = null;
+
+// Os nomes dentro dos arquivos, em segundo plano. A música que está carregada no tocador espera a vez dela.
+let gravando = null;
+function gravarArquivos(denovo = false) {
+  const b = bib;
+  if (!b || !disponivel) return Promise.resolve();
+  b.varios = textos().albuns.varios;
+  const p = (gravando ?? Promise.resolve()).then(() => b.gravarPendentes({ audio, denovo, tocando: () => (tocandoAgora?.carregada ? tocandoAgora.id : null), vale: () => !saindo && bib === b && disponivel && !b.fechada })).catch((e) => { if (e.codigo !== 'disco-fora') console.error('etiquetas', e.codigo ?? e); }).finally(() => { if (gravando === p) gravando = null; });
+  return gravando = p;
+}
 
 function registrarPedidos() {
   atenderPedido('ritmo', async (id, jeito) => {
@@ -404,7 +419,7 @@ function registrarPedidos() {
   ipcMain.on('devolver-foco', (e, dentro) => { if (daCasa(e)) janelas.devolverFoco(dentro === true); });
   ipcMain.on('segurar-clique', (e) => { if (daCasa(e)) janelas.segurarClique(); });
   atenderPedido('sair', async (certeza) => (certeza === true ? sair() : pedirSair()));
-  ipcMain.on('tocando', (e, t) => { if (daCasa(e)) { tocandoAgora = t; bandeja?.estado({ tocando: Boolean(t?.tocando) }); if (!janelas.seta.isDestroyed()) janelas.seta.webContents.send('tocando', t); } });
+  ipcMain.on('tocando', (e, t) => { if (daCasa(e)) { const mudou = tocandoAgora?.id !== t?.id; tocandoAgora = t; if (mudou && Object.keys(bib?.dados.gravar ?? {}).length) gravarArquivos(); bandeja?.estado({ tocando: Boolean(t?.tocando) }); if (!janelas.seta.isDestroyed()) janelas.seta.webContents.send('tocando', t); } });
   ipcMain.on('comando', (e, c, v) => { if (daCasa(e) && (['alternar', 'proxima', 'anterior', 'mudo'].includes(c) || (['volume', 'posicao'].includes(c) && Number.isFinite(v)))) mandar('comando', c, v); });
   ipcMain.on('menu-bolinha', (e) => { if (daCasa(e)) janelas.menuBolinha(); });
 
@@ -475,7 +490,19 @@ function registrarPedidos() {
   });
   atenderPedido('bib:desfazer', async (v) => exigirBib().desfazer(textoCurto(v, 40)));
   atenderPedido('artistas:renomear', async (k, n) => exigirBib().renomearArtista(textoCurto(k), textoCurto(n, 200)));
-  atenderPedido('artistas:juntar', async (a, b) => exigirBib().juntarArtistas(textoCurto(a), textoCurto(b)));
+  const papeisDe = (o) => Object.fromEntries(Object.entries(o ?? {}).slice(0, 2000).map(([k, v]) => { if (!['mesmo', 'producao', 'convidado'].includes(v)) throw erro('pedido-invalido'); return [textoCurto(k), v]; }));
+  const varios = (l) => { if (!Array.isArray(l) || !l.length || l.length > 50000) throw erro('pedido-invalido'); return l.map((x) => textoCurto(x, 40)); };
+  atenderPedido('artistas:sincronizar', async (r) => {
+    const j = r?.juntarAlbuns, x = await exigirBib().sincronizar({ ids: varios(r?.ids), nome: textoCurto(r.nome, 200), papeis: papeisDe(r.papeis), ...(j ? { juntarAlbuns: { ids: varios(j.ids), nome: textoCurto(j.nome, 200), capaDe: typeof j.capaDe === 'string' ? textoCurto(j.capaDe, 40) : null } } : {}) });
+    gravarArquivos();
+    return x;
+  });
+  atenderPedido('artistas:desfazer', async () => { const x = await exigirBib().desfazerSincronia(); gravarArquivos(); return x; });
+  atenderPedido('artistas:nao-sao', async (a, b) => exigirBib().naoSaoOMesmo(textoCurto(a), textoCurto(b)));
+  atenderPedido('artistas:regra', async (id) => exigirBib().apagarRegra(textoCurto(id)));
+  atenderPedido('artistas:escolher', async (id, n) => { await exigirBib().escolherArtista(textoCurto(id, 40), textoCurto(n, 200)); gravarArquivos(); });
+  atenderPedido('artistas:gravar', async () => { await exigirBib().exigirDisco(); await gravarArquivos(true); return falhasDeGravar(exigirBib().dados); });
+  atenderPedido('artistas:repetida', async (fica, sai) => { const x = await exigirBib().resolverRepetida(textoCurto(fica, 40), textoCurto(sai, 40)); gravarArquivos(); return x; });
   // A tela já entrega a foto cortada e leve. Nulo volta para a capa genérica.
   atenderPedido('artistas:foto', async (k, jpg) => {
     if (jpg === null) return exigirBib().porFoto(textoCurto(k), null);
@@ -521,9 +548,12 @@ function registrarPedidos() {
     const capa = await youtube.capa(info, pasta);
     // Cancelou enquanto a capa vinha: nada fica para trás.
     if (c.signal.aborted) { await fsp.rm(pasta, { recursive: true, force: true }).catch(() => {}); throw erro('cancelado'); }
-    baixando = { info, pasta, capa };
+    // Quem canta, com o que já há na biblioteca. Na dúvida, a tela pede para conferir.
+    const quem = bib.quemCanta(info);
+    Object.assign(info, { titulo: quem.titulo, artista: quem.artista, ...(info.sugestao && (!quem.confira || chaveArtista(quem.artista) === chaveArtista(info.sugestao.artista)) && quem.titulo === info.sugestao.titulo ? { sugestao: null } : {}) });
+    baixando = { info, pasta, capa, quem };
     const dados = capa ? `data:image/jpeg;base64,${(nativeImage.createFromPath(capa).resize({ width: 600 })).toJPEG(88).toString('base64')}` : null;
-    return { ...info, capas: undefined, previa: dados, repetida: bib.procurarRepetida(info)?.id ?? null };
+    return { ...info, capas: undefined, pistas: undefined, previa: dados, confira: quem.confira === true, producao: quem.producao ?? [], repetida: bib.procurarRepetida({ ...info, artistas: quem.artistas })?.id ?? null };
   });
   atenderPedido('baixar:comecar', async (meta) => {
     const b = exigirBib();
@@ -531,18 +561,20 @@ function registrarPedidos() {
     const m = { titulo: textoCurto(meta.titulo).trim(), artista: textoCurto(meta.artista).trim(), album: textoCurto(meta.album ?? '').trim(), genero: textoCurto(meta.genero ?? '').trim(), geral: meta.geral === true };
     if (m.geral) m.album = m.genero = '';
     if (!m.titulo) throw erro('nome-vazio');
-    Object.assign(m, b.artistasCertos({ artista: m.artista, titulo: m.titulo }));
+    // Trocou o nome ou escolheu na pergunta: vale o que a pessoa disse. Senão, vale o que o app achou, com a dúvida anotada.
+    const q = baixando.quem, dela = meta.artistaMeu === true || m.artista !== q.artista;
+    Object.assign(m, b.artistasCertos(dela ? { artista: m.artista, titulo: m.titulo, producao: q.producao, meu: Boolean(m.artista) } : { artista: q.artista, artistas: q.artistas, producao: q.producao, titulo: m.titulo }), !dela && q.confira ? { confira: true } : {});
     if (typeof meta.albumId === 'string' && b.dados.albuns[meta.albumId]) m.albumId = meta.albumId;
     const playlists = m.geral ? [] : (meta.playlists ?? []).map((p) => textoCurto(p));
     await b.exigirDisco();
-    const rep = b.procurarRepetida({ ...m, videoId: baixando.info.videoId });
+    const deNovo = meta.deNovo === true, rep = deNovo ? null : b.procurarRepetida({ ...m, videoId: baixando.info.videoId, duracao: baixando.info.duracao });
     if (rep) throw Object.assign(erro('repetida'), { id: rep.id });
     const c = new AbortController();
     baixando.sinal = c;
     try {
       const formato = config.d.formato;
       const r = await youtube.baixar({ info: baixando.info, meta: { ...m, artistaAlbum: m.artistas[0] ?? m.artista, ano: baixando.info.ano }, formato, capa: baixando.capa, pasta: baixando.pasta, sinal: c.signal, aoProgresso: (p) => mandar('progresso', { tipo: 'baixar', ...p }) });
-      const nova = await b.adicionarArquivo(r.arquivo, { ...m, ano: baixando.info.ano, duracao: r.duracao, videoId: baixando.info.videoId, playlists, capa: Boolean(baixando.capa) });
+      const nova = await b.adicionarArquivo(r.arquivo, { ...m, ano: baixando.info.ano, duracao: r.duracao, videoId: baixando.info.videoId, playlists, deNovo, capa: Boolean(baixando.capa) });
       await descartar();
       return nova;
     } catch (e) { if (baixando) baixando.sinal = null; throw e; }
@@ -574,6 +606,7 @@ function registrarPedidos() {
   atenderPedido('fila:dispensar', async (id) => fila.dispensar(daFila(id)));
   atenderPedido('baixar:cancelar', async () => { olhando?.abort(); baixando?.sinal?.abort(); });
   atenderPedido('baixar:descartar', descartar);
+  atenderPedido('baixar:registro', async (abrir) => { const f = youtube.registro.arquivo, tem = fs.existsSync(f); if (tem && abrir === true) janelas.mostrarNaPasta(f); return tem; });
   atenderPedido('baixar:modulo', async () => { const { versao, origem } = await youtube.modulo(); return { versao, origem }; });
   atenderPedido('baixar:atualizar', async () => { const r = await youtube.atualizar((p) => mandar('progresso', { tipo: 'modulo', parte: p })); return { versao: r.versao, origem: r.origem, jaEra: Boolean(r.jaEra) }; });
 

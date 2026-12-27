@@ -40,7 +40,7 @@ test('mensagens próprias do SoundCloud', () => {
   assert.equal(e('This video is not available from your location due to geo restriction'), 'sc-regiao');
   assert.equal(e('This video is DRM protected'), 'sc-assinantes');
   assert.equal(e('Failed to resolve (Temporary failure in name resolution)'), 'sem-internet');
-  assert.equal(classificar('ERROR: unable to download video data: HTTP Error 403: Forbidden'), 'modulo-desatualizado');
+  assert.equal(classificar('ERROR: unable to download video data: HTTP Error 403: Forbidden'), 'youtube-recusou');
 });
 test('sugere separar artista e música, sem trocar sozinho', () => {
   const f = arrumarFaixa({ title: 'Lia Prado - High Tide (Official Audio)', uploader: 'Selo Garoa', duration: 48 }, CERTO);

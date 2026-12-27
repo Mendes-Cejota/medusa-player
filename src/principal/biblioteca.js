@@ -5,7 +5,9 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { precisaNumerar } from '../interface/js/fila-tocador.js';
 import { parseFile } from 'music-metadata';
-import { chaveArtista, separarArtistas, limparArtista, nomesDaMusica, seguir, indiceArtistas } from '../interface/js/artistas.js';
+import { chaveArtista, limparArtista, separarArtistas, seguir, indiceArtistas, convidados, chaveTitulo, duracaoIgual } from '../interface/js/artistas.js';
+import * as S from './sincronizar.js';
+import { quemCanta } from '../download/quem-canta.js';
 import { limparNome, chave, nomeLivre } from './nomes.js';
 import { gravarSeguro, existe, moverSemSobrescrever } from './arquivos.js';
 
@@ -27,6 +29,9 @@ export function videoDasEtiquetas(r) {
   const s = l.join(' '), sc = /https:\/\/soundcloud\.com\/([\w-]+\/[\w-]+)/.exec(s);
   return /youtu\.be\/([\w-]{11})/.exec(s)?.[1] ?? (sc ? `sc:${sc[1].toLowerCase()}` : null);
 }
+
+// Quem produziu, no jeito que o próprio app escreve.
+const produtoresDasEtiquetas = (r) => { const v = Object.values(r.native ?? {}).flat().find((x) => /(^|:)producer$/i.test(x.id))?.value; return typeof v === 'string' ? v.split(/\s*,\s*/).filter(Boolean) : []; };
 
 // Número da faixa e do disco. O music-metadata mudou o nome destes campos: aceita os dois jeitos.
 const numeros = (c) => ({ faixa: Number(c.trackNumber ?? c.track?.no) || 0, disco: Number(c.discNumber ?? c.disk?.no) || 0 });
@@ -129,10 +134,24 @@ export class Biblioteca extends EventEmitter {
       }
       if (oculta && velho.havia && !(await this._mudarDeLugar({ havia: Boolean(novo.dados), sobra }))) this._nomes = VELHO;
       for (const [tipo, e] of mexidas) if (this.dados[tipo][e.id] === e) await this._sincronizar(e);
+      this._acertarArtistas();
       await this._salvar();
+      await S.refazerAlbuns(this);
       await this._limparFotos();
       return this;
     });
+  }
+
+  nomeInterno(n) { return this._nomes === NOVO ? `${OCULTA}/${n}` : `_${n}`; }
+  // Da 1.1.5 para cá, produtor e convidado não são mais artistas separados. Só o índice muda, uma vez; os arquivos, não.
+  _acertarArtistas() {
+    const d = this.dados;
+    if (d.quem >= 2) return;
+    // Um cartão como "10.Marte [Prod.JotaPlug" some, mas a foto e o nome que a pessoa pôs nele ficam com o nome certo.
+    for (const [k, e] of Object.entries(d.artistas ?? {})) { const certo = /^(.+?) prod(?: by| por)? .+$/.exec(k)?.[1]; if (certo && !d.artistas[certo] && e.para !== certo) d.artistas[certo] = { ...e }; }
+    const i = indiceArtistas(d);
+    for (const a of Object.values(d.albuns)) if (a.musicas.length) this._artistaDoAlbum(a, i);
+    d.quem = 2;
   }
 
   // Cria a pasta oculta. Se o nome estiver ocupado por outra coisa, o app continua com os arquivos à vista.
@@ -284,13 +303,13 @@ export class Biblioteca extends EventEmitter {
 
   // O álbum com esse nome que é do mesmo artista. Nome igual de artista diferente é outro álbum.
   _albumDe(nome, m, artista) {
-    const k = chave(nome) || nome, ks = new Set(nomesDaMusica(m).map((x) => this.chaveDoArtista(x))), pedido = artista ?? nomesDaMusica(m)[0] ?? '';
+    const k = chave(nome) || nome, i = indiceArtistas(this.dados), deM = i.creditar(m), ks = new Set([deM.principal, ...deM.convidados].map((x) => this.chaveDoArtista(x))), pedido = artista ?? deM.principal;
     const l = Object.values(this.dados.albuns).filter((a) => (chave(a.nome) || a.nome) === k), quem = (x) => (x === '*' ? '*' : this.chaveDoArtista(x));
-    return l.find((a) => quem(a.artista) === quem(pedido)) ?? (pedido === '*' ? undefined : l.find((a) => a.musicas.some((id) => this.dados.musicas[id] && nomesDaMusica(this.dados.musicas[id]).some((x) => ks.has(this.chaveDoArtista(x)))))) ?? l.find((a) => !a.musicas.length);
+    return l.find((a) => quem(a.artista) === quem(pedido)) ?? (pedido === '*' ? undefined : l.find((a) => a.musicas.some((id) => this.dados.musicas[id] && i.daMusica.get(id).some((x) => ks.has(x))))) ?? l.find((a) => !a.musicas.length);
   }
   /** d: o álbum que a pessoa escolheu ({id}) ou um novo ({artista, foto}). Quem chama guarda o mesmo objeto, e o id fica nele. */
   async _porNoAlbum(m, nome, d = {}) {
-    const a = (d.id && this.dados.albuns[d.id]) || this._albumDe(nome, m, d.artista) || await this._nova('albuns', nome, { artista: d.artista ?? nomesDaMusica(m)[0] ?? '' });
+    const a = (d.id && this.dados.albuns[d.id]) || this._albumDe(nome, m, d.artista) || await this._nova('albuns', nome, { artista: d.artista ?? indiceArtistas(this.dados).creditar(m).principal });
     d.id = a.id;
     if (d.foto && !a.foto) a.foto = d.foto;
     if (!a.musicas.includes(m.id)) {
@@ -379,22 +398,19 @@ export class Biblioteca extends EventEmitter {
 
   /* ---------- músicas ---------- */
 
-  procurarRepetida({ videoId, titulo, artista }) {
-    const l = Object.values(this.dados.musicas);
-    return (videoId && l.find((m) => m.videoId === videoId))
-      || l.find((m) => chave(m.titulo) && chave(m.titulo) === chave(titulo) && chave(m.artista) === chave(artista)) || null;
-  }
+  // A mesma música: o mesmo cantor e o mesmo nome, sem contar produção, "feat.", aspas, maiúsculas e acentos, com a duração quase igual.
+  procurarRepetida(x) { return this.comparador({ naDuvida: true })(x); }
 
-  // Em uma playlist ninguém confere música por música: aqui a duração também precisa bater, para não confundir versões.
+  // naDuvida: sem saber a duração, vale só se o nome inteiro for igual. Em uma playlist ninguém confere uma por uma, e aí ela precisa ser conhecida.
   // Devolve uma função, para comparar uma lista grande sem percorrer a biblioteca a cada música.
-  comparador() {
-    const porId = new Map(), porNome = new Map(), k = (x) => { const t = chave(x.titulo), a = chave(x.artista); return t && a ? `${t}|${a}` : null; };
+  comparador({ naDuvida = false } = {}) {
+    const porId = new Map(), porNome = new Map(), i = indiceArtistas(this.dados), k = (t, q) => (chave(t) && q ? `${q}|${chaveTitulo(t)}` : null);
     for (const m of Object.values(this.dados.musicas)) {
       if (m.videoId && !porId.has(m.videoId)) porId.set(m.videoId, m);
-      const n = k(m);
-      if (n && m.duracao > 0) porNome.set(n, [...(porNome.get(n) ?? []), m]);
+      const n = k(m.titulo, i.quem.get(m.id)?.principal?.k);
+      if (n) porNome.set(n, [...(porNome.get(n) ?? []), m]);
     }
-    return (x) => (x.videoId && porId.get(x.videoId)) || (x.duracao > 0 && porNome.get(k(x))?.find((m) => Math.abs(m.duracao - x.duracao) <= Math.max(3, x.duracao * 0.015))) || null;
+    return (x) => (x.videoId && porId.get(x.videoId)) || porNome.get(k(x.titulo, this.chaveDoArtista(i.creditar({ titulo: x.titulo, artista: x.artista, artistas: x.artistas }).principal)))?.find((m) => duracaoIgual(m.duracao, x.duracao, false) || (naDuvida && !(m.duracao > 0 && x.duracao > 0) && chave(m.titulo) === chave(x.titulo) && chave(m.artista) === chave(x.artista))) || null;
   }
   acharIgual(x) { return this.comparador()(x); }
 
@@ -416,7 +432,7 @@ export class Biblioteca extends EventEmitter {
       await moverSemSobrescrever(origem, this.abs(caminho), this.fs, await this._temp(nome), copiar);
       const st = await this.fs.stat(this.abs(caminho));
       const m = {
-        id: novoId(), caminho, titulo: meta.titulo || nome, artista: meta.artista || '', ...(meta.artistas?.length ? { artistas: [...meta.artistas] } : {}), album: meta.album || '', genero: meta.genero || '',
+        id: novoId(), caminho, titulo: meta.titulo || nome, artista: meta.artista || '', ...(meta.artistas?.length ? { artistas: [...meta.artistas] } : {}), ...(meta.producao?.length ? { producao: [...meta.producao] } : {}), ...(meta.meu ? { meu: true } : meta.confira ? { confira: true } : {}), album: meta.album || '', genero: meta.genero || '',
         duracao: meta.duracao || 0, faixa: meta.faixa || 0, ano: meta.ano || '', capa: meta.capa !== false, videoId: meta.videoId || null,
         adicionada: Date.now(), tamanho: st.size, mtime: Math.round(st.mtimeMs), ...(meta.exemplo ? { exemplo: true } : {})
       };
@@ -433,21 +449,25 @@ export class Biblioteca extends EventEmitter {
   }
 
   // Vale o artista principal: uma participação não transforma o álbum em coletânea.
-  _artistaDoAlbum(a) {
+  _artistaDoAlbum(a, i = indiceArtistas(this.dados)) {
     const nomes = new Map();
-    for (const id of a.musicas) { const m = this.dados.musicas[id], n = m && nomesDaMusica(m)[0]; if (n) nomes.set(this.chaveDoArtista(n), n); }
+    for (const id of a.musicas) { const p = i.quem.get(id)?.principal; if (p) nomes.set(p.k, p.nome); }
     a.artista = nomes.size === 1 ? this.dados.artistas?.[[...nomes.keys()][0]]?.nome || [...nomes.values()][0] : nomes.size ? '*' : a.artista || '';
   }
 
   /* ---------- artistas ---------- */
   chaveDoArtista(nome) { return seguir(this.dados.artistas, chaveArtista(nome)); }
-  /** Os nomes de uma música nova, sem sobras e do jeito que a biblioteca já escreve. */
-  artistasCertos({ artista, artistas, titulo }) {
-    const { por } = indiceArtistas(this.dados), l = nomesDaMusica({ artista, artistas, titulo }), certo = (n) => por.get(this.chaveDoArtista(n))?.nome ?? this.dados.artistas?.[this.chaveDoArtista(n)]?.nome ?? n;
-    // O texto da música leva só quem estava no campo do artista. O convidado do título já aparece no título.
-    const doCampo = (artistas?.length ? artistas.map(limparArtista).filter(Boolean) : separarArtistas(artista)).map(certo);
-    return { artista: [...new Map(doCampo.map((n) => [chaveArtista(n), n])).values()].join(', '), artistas: [...new Map(l.map(certo).map((n) => [chaveArtista(n), n])).values()] };
+  /** Os nomes de uma música nova, sem sobras e do jeito que a biblioteca já escreve. meu: a pessoa escolheu quem é o principal. */
+  artistasCertos({ artista, artistas, titulo, producao, meu }, i = indiceArtistas(this.dados)) {
+    if (meu && !artistas?.length) artistas = separarArtistas(artista);
+    const certo = (n) => { const k = this.chaveDoArtista(n); return i.todos.get(k)?.nome ?? this.dados.artistas?.[k]?.nome ?? n; }, unicos = (l) => [...new Map(l.map(certo).map((n) => [chaveArtista(n), n])).values()];
+    const r = i.creditar({ artista, artistas, titulo, producao, ...(meu && artistas?.length ? { meu: true } : {}) }), campo = new Set((artistas?.length ? artistas : separarArtistas(artista)).map((n) => chaveArtista(certo(n)))), noTitulo = new Set(convidados(titulo).map((n) => chaveArtista(certo(n))).filter((n) => !campo.has(n))), l = unicos([r.principal, ...r.convidados].filter(Boolean)), p = unicos(r.producao);
+    // O texto da música leva só quem canta. O convidado que só está no título já aparece no título.
+    return { artista: l.filter((n, x) => !x || !noTitulo.has(chaveArtista(n))).join(', '), artistas: l, ...(p.length ? { producao: p } : {}), ...(meu ? { meu: true } : {}) };
   }
+  /** Quem canta, pelo que o site disse, pelo título e pelo que já há na biblioteca. */
+  quemCanta(info, i = indiceArtistas(this.dados)) { const q = quemCanta(info, this.dados, i); return { ...q, ...this.artistasCertos(q, i) }; }
+  indice() { return indiceArtistas(this.dados); }
   _comVolta(volta) {
     const id = novoId();
     this._voltas.set(id, volta);
@@ -470,16 +490,9 @@ export class Biblioteca extends EventEmitter {
     if (!chaveArtista(n)) return Promise.reject(erro('nome-vazio'));
     return this._emFila(() => this._trocarArtista(k, chaveArtista(n), n));
   }
-  juntarArtistas(sai, fica) {
-    return this._emFila(async () => {
-      const a = indiceArtistas(this.dados).por.get(fica);
-      if (!a || sai === fica) throw erro('nao-existe');
-      return this._trocarArtista(sai, fica, a.nome);
-    });
-  }
   async _trocarArtista(de, para, nome) {
     await this.exigirDisco();
-    const { por, daMusica } = indiceArtistas(this.dados), a = por.get(de);
+    const { por, todos, quem, daMusica } = indiceArtistas(this.dados), a = todos.get(de);
     if (!a) throw erro('nao-existe');
     para = de === para ? para : seguir(this.dados.artistas, para);
     if (para !== de && por.has(para)) nome = por.get(para).nome;
@@ -489,20 +502,41 @@ export class Biblioteca extends EventEmitter {
     listas[para] = para === de || por.has(para) ? { ...novo, nome } : { ...velho, nome };
     delete listas[para].para;
     if (para !== de) { listas[de] = { para }; for (const e of Object.values(listas)) if (e.para === de) e.para = para; }
-    const troca = (l) => [...new Map(l.map((n) => (this.chaveDoArtista(n) === para ? nome : n)).map((n) => [chaveArtista(n), n])).values()];
-    for (const id of a.musicas) {
-      const m = this.dados.musicas[id], campo = m.artistas?.length && !m.artista ? [] : separarArtistas(m.artista);
-      antes.musicas[id] = { artista: m.artista, artistas: m.artistas };
-      if (campo.some((n) => this.chaveDoArtista(n) === para)) m.artista = troca(campo).join(', ');
-      m.artistas = troca(nomesDaMusica({ ...m, artistas: antes.musicas[id].artistas, artista: antes.musicas[id].artista }));
+    for (const id of [...a.musicas, ...a.participa, ...a.produz]) {
+      const m = this.dados.musicas[id], q = quem.get(id), noTitulo = new Set(convidados(m.titulo).map(chaveArtista)), nomes = (l) => [...new Map(l.map((p) => (this.chaveDoArtista(p.k) === para ? [para, nome] : [p.k, p.nome]))).values()];
+      antes.musicas[id] = { artista: m.artista, artistas: m.artistas, producao: m.producao };
+      m.artistas = nomes([q.principal, ...q.convidados].filter(Boolean));
+      m.artista = m.artistas.filter((n, x) => !x || !noTitulo.has(chaveArtista(n))).join(', ');
+      if (q.producao.length) m.producao = nomes(q.producao);
     }
     for (const al of Object.values(this.dados.albuns)) if (al.musicas.some((id) => daMusica.get(id)?.includes(de))) { antes.albuns[al.id] = al.artista; this._artistaDoAlbum(al); }
     await this._salvar();
     return { k: para, nome, volta: this._comVolta(() => {
       this.dados.artistas = antes.artistas ?? {};
-      for (const [id, x] of Object.entries(antes.musicas)) { const m = this.dados.musicas[id]; if (m) { m.artista = x.artista; if (x.artistas) m.artistas = x.artistas; else delete m.artistas; } }
+      for (const [id, x] of Object.entries(antes.musicas)) { const m = this.dados.musicas[id]; if (m) { m.artista = x.artista; for (const c of ['artistas', 'producao']) if (x[c]) m[c] = x[c]; else delete m[c]; } }
       for (const [id, x] of Object.entries(antes.albuns)) if (this.dados.albuns[id]) this.dados.albuns[id].artista = x;
     }) };
+  }
+
+  /* ---------- sincronizar ---------- */
+  sincronizar(r) { return this._emFila(() => S.sincronizar(this, r)); }
+  desfazerSincronia() { return this._emFila(() => S.desfazerSincronia(this)); }
+  gravarPendentes(op) { return S.gravarPendentes(this, op); }
+  resolverRepetida(fica, sai) { return this._emFila(() => S.resolverRepetida(this, fica, sai)); }
+  naoSaoOMesmo(a, b) { return this._emFila(() => S.naoSaoOMesmo(this, a, b)); }
+  apagarRegra(id) { return this._emFila(() => S.apagarRegra(this, id)); }
+  /** A pessoa conferiu quem canta uma música. */
+  escolherArtista(id, nome) {
+    return this._emFila(async () => {
+      const m = this.dados.musicas[id];
+      if (!m) throw erro('nao-existe');
+      const n = this.artistasCertos({ artista: nome, titulo: '' }), i = indiceArtistas(this.dados), q = i.quem.get(id), k = this.chaveDoArtista(n.artistas[0] ?? '');
+      if (!k) throw erro('nome-vazio');
+      S.escreverQuem(m, n.artistas[0], [...n.artistas.slice(1), ...q.convidados.filter((a) => a.k !== k).map((a) => a.nome)], q.producao.filter((a) => a.k !== k).map((a) => a.nome));
+      for (const a of Object.values(this.dados.albuns)) if (a.musicas.includes(id)) this._artistaDoAlbum(a);
+      (this.dados.gravar ??= {})[id] = { q: 'novo' };
+      await this._salvar();
+    });
   }
 
   /* ---------- fotos dos artistas e capas escolhidas ---------- */
@@ -560,19 +594,19 @@ export class Biblioteca extends EventEmitter {
     const st = await this.fs.stat(abs);
     const ext = path.posix.extname(rel);
     const base = path.posix.basename(rel, ext).normalize('NFC');
-    let c = {}, f = {}, videoId = null;
+    let c = {}, f = {}, videoId = null, producao = [];
     let legivel = true;
     try {
       const r = await parseFile(abs, { duration: true });
-      c = r.common; f = r.format; videoId = videoDasEtiquetas(r);
+      c = r.common; f = r.format; videoId = videoDasEtiquetas(r); producao = produtoresDasEtiquetas(r);
     } catch { legivel = false; }
     const partes = base.replace(/^\d{1,3}[\s._-]+(?=\S)/, '').split(' - ');
     const naPasta = /^Generos\/([^/]+)\//.exec(rel)?.[1];
     return {
       caminho: rel, titulo: c.title?.trim() || (partes.length > 1 ? partes.slice(1).join(' - ') : partes[0]).trim() || base,
-      artista: (c.artist || (partes.length > 1 ? partes[0] : '')).trim(), album: (c.album || '').trim(), artistaAlbum: (c.albumartist || '').trim(),
-      genero: (naPasta || c.genre?.[0] || '').trim(), duracao: f.duration || 0, ...numeros(c), ano: c.year ? String(c.year) : '',
-      capa: Boolean(c.picture?.length), videoId, legivel,
+      artista: (c.artist || (partes.length > 1 ? partes[0] : '')).trim(), album: (c.album || '').trim(), artistaAlbum: (c.albumArtist || c.albumartist || '').trim(),
+      genero: (naPasta || (c.genres ?? c.genre)?.[0] || '').trim(), duracao: f.duration || 0, ...numeros(c), ano: c.year ? String(c.year) : '',
+      capa: Boolean(c.picture?.length), videoId, legivel, ...(producao.length ? { producao } : {}),
       tamanho: st.size, mtime: Math.round(st.mtimeMs)
     };
   }
@@ -615,7 +649,7 @@ export class Biblioteca extends EventEmitter {
         const velho = porCaminho.get(n.caminho)
           ?? ausentes.find((m) => m.ausente && m.tamanho === n.tamanho && chave(m.titulo) === chave(n.titulo) && chave(m.artista) === chave(n.artista));
         if (velho) {
-          if (velho.artista !== n.artista) delete velho.artistas;
+          if (velho.artista !== n.artista) for (const c of ['artistas', 'producao', 'meu', 'confira']) delete velho[c];
           Object.assign(velho, n, { videoId: n.videoId ?? velho.videoId });
           delete velho.ausente;
           for (const e of [...Object.values(this.dados.albuns), ...Object.values(this.dados.playlists)]) if (e.musicas.includes(velho.id)) mexidos.add(e);
@@ -633,10 +667,11 @@ export class Biblioteca extends EventEmitter {
         a.musicas.push(m.id);
         mexidos.add(a);
       }
+      const quem = indiceArtistas(this.dados);
       for (const e of mexidos) {
         if (e.pasta.startsWith('Albuns/')) {
           this._ordenar(e);
-          this._artistaDoAlbum(e);
+          this._artistaDoAlbum(e, quem);
         }
         await this._sincronizar(e);
       }
@@ -645,28 +680,33 @@ export class Biblioteca extends EventEmitter {
     });
   }
 
-  remover(id) {
-    return this._emFila(async () => {
-      await this.exigirDisco();
-      const m = this.dados.musicas[id];
-      if (!m) throw erro('nao-existe');
-      const abs = this.abs(m.caminho);
-      if (await existe(abs, this.fs)) await this.lixeira(abs);
-      // A letra e a capa em vídeo vão junto para a lixeira. Sem lixeira, ficam onde estão.
-      const capas = (await this.fs.readdir(this.abs(`${OCULTA}/capas`)).catch(() => [])).filter((n) => n.startsWith(`${id}-`)).map((n) => `capas/${n}`);
-      for (const n of [`letras/${id}.json`, ...capas]) { const p = this.abs(`${OCULTA}/${n}`); if (await existe(p, this.fs)) await this.lixeira(p).catch(() => {}); }
-      delete this.dados.musicas[id];
-      this.dados.favoritos = this.dados.favoritos.filter((x) => x !== id);
-      this.dados.historico = this.dados.historico.filter((h) => h.id !== id);
-      for (const tipo of ['albuns', 'playlists']) {
-        for (const e of Object.values(this.dados[tipo])) {
-          if (!e.musicas.includes(id)) continue;
-          e.musicas = e.musicas.filter((x) => x !== id);
-          if (tipo === 'albuns' && !e.musicas.length) { await this._desfazerPasta(e); delete this.dados.albuns[e.id]; } else await this._sincronizar(e);
-        }
+  remover(id) { return this._emFila(() => this._remover(id)); }
+  async _remover(id) {
+    await this.exigirDisco();
+    const m = this.dados.musicas[id];
+    if (!m) throw erro('nao-existe');
+    const abs = this.abs(m.caminho);
+    if (await existe(abs, this.fs)) await this.lixeira(abs);
+    // A letra e a capa em vídeo vão junto para a lixeira. Sem lixeira, ficam onde estão.
+    const capas = (await this.fs.readdir(this.abs(`${OCULTA}/capas`)).catch(() => [])).filter((n) => n.startsWith(`${id}-`)).map((n) => `capas/${n}`);
+    for (const n of [`letras/${id}.json`, ...capas]) { const p = this.abs(`${OCULTA}/${n}`); if (await existe(p, this.fs)) await this.lixeira(p).catch(() => {}); }
+    const i = indiceArtistas(this.dados), ensinava = i.quem.get(id)?.producao.length > 0;
+    delete this.dados.musicas[id];
+    // Só esta música dizia que alguém é produtor: as outras guardam isso antes de ela sair.
+    if (ensinava) {
+      const agora = indiceArtistas(this.dados);
+      for (const x of Object.values(this.dados.musicas)) { const p = i.quem.get(x.id).producao, tem = new Set(agora.quem.get(x.id).producao.map((a) => a.k)); if (p.some((a) => !tem.has(a.k))) x.producao = p.map((a) => a.nome); }
+    }
+    this.dados.favoritos = this.dados.favoritos.filter((x) => x !== id);
+    this.dados.historico = this.dados.historico.filter((h) => h.id !== id);
+    for (const tipo of ['albuns', 'playlists']) {
+      for (const e of Object.values(this.dados[tipo])) {
+        if (!e.musicas.includes(id)) continue;
+        e.musicas = e.musicas.filter((x) => x !== id);
+        if (tipo === 'albuns' && !e.musicas.length) { await this._desfazerPasta(e); delete this.dados.albuns[e.id]; } else await this._sincronizar(e);
       }
-      await this._salvar();
-    });
+    }
+    await this._salvar();
   }
 
   /* ---------- álbuns, playlists, favoritos ---------- */

@@ -21,8 +21,8 @@ test('só aceita YouTube e um vídeo por vez', () => {
 test('erros viram mensagens claras', () => {
   assert.equal(classificar('ERROR: Failed to resolve (Temporary failure in name resolution)'), 'sem-internet');
   assert.equal(classificar('ERROR: [youtube] x: Video unavailable'), 'video-indisponivel');
-  assert.equal(classificar('ERROR: [youtube] x: Requested format is not available'), 'modulo-desatualizado');
-  assert.equal(classificar('ERROR: unable to download video data: HTTP Error 403: Forbidden'), 'modulo-desatualizado');
+  assert.equal(classificar('ERROR: [youtube] x: Requested format is not available'), 'youtube-recusou');
+  assert.equal(classificar('ERROR: unable to download video data: HTTP Error 403: Forbidden'), 'youtube-recusou');
 });
 
 test('separa artista e título', () => {

@@ -23,7 +23,17 @@ O **Medusa Player** toca as músicas que estão no seu computador. Não pede con
 <img src="docs/telas/artistas.gif" alt="Carrossel da tela Artistas passando de um artista para outro" width="100%">
 </div>
 
-## 🎤 Novidades da 1.1.5
+## 🔄 Novidades da 1.1.6
+
+- **Sincronizar.** Em Artistas e em Álbuns, clique nos que são o mesmo e junte tudo em um nome só. Os arquivos também são atualizados, e Desfazer devolve tudo.
+- **Quem canta é o artista.** Produtor e convidado não viram mais cartão separado. O convidado aparece ao lado do nome, e a produção fica nos Detalhes da música.
+- **Participações.** Na página do artista, as músicas em que ele é convidado ficam separadas.
+- **Confira.** Na dúvida de quem canta, o app avisa e deixa você escolher.
+- **Músicas repetidas.** O app avisa antes de baixar de novo e mostra lado a lado as que você já tem. Nada é apagado sozinho.
+- **Download mais firme.** Se o site recusar por um momento, o app tenta mais uma vez. Os erros ficam guardados no seu computador, em Ajustes.
+- Correção: com vários artistas, os nomes ficam em uma linha só.
+
+### 🎤 Da 1.1.5
 
 🎤 **Seus artistas ganharam uma tela só deles**, com foto, álbuns e músicas. E, ao baixar uma playlist, você separa tudo por álbum, por artista ou pelos dois.
 
@@ -44,7 +54,7 @@ O **Medusa Player** toca as músicas que estão no seu computador. Não pede con
 
 - 🔗 **Baixar funciona só por link.** As opções de enviar arquivo e colar lista saíram.
 - 👀 **Leitura mais fácil.** Painéis e textos ficaram mais nítidos com as Medusas dançando.
-- 👤 **O nome do artista leva à página dele** nas listas, nos álbuns e na barra de baixo. Lá dá para renomear e juntar repetidos.
+- 👤 **O nome do artista leva à página dele** nas listas, nos álbuns e na barra de baixo. Lá dá para renomear e sincronizar.
 
 ## ✨ O que ele faz
 
@@ -102,7 +112,7 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 <details>
 <summary><b>Ver a lista completa</b></summary>
 
-- **Artistas:** foto, álbuns e músicas de cada um. Dá para renomear e juntar repetidos, com Desfazer.
+- **Artistas:** foto, álbuns e músicas de cada um. Dá para renomear e sincronizar os que são o mesmo, com Desfazer.
 - **Álbuns e artistas ao baixar:** separe por um, pelo outro ou pelos dois, e troque várias músicas de uma vez.
 - **Letra:** acompanha a música, com original e tradução em português, inglês e espanhol. Dá para editar, colar, enviar TXT ou LRC, minimizar e ajustar para versões slowed.
 - **Capas em movimento:** movimento suave, um GIF ou vídeo seu, ou um trecho do clipe.

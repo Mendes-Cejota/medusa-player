@@ -185,7 +185,7 @@ h2{font-size:22px;font-weight:600}
 .passada{opacity:.6}
 .faixa-tocar{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:8px;text-align:left;border-radius:14px;outline-offset:-3px!important}
 .nomes{flex:1 1 40%;min-width:0}
-.nomes *,.album{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nomes :not(.nome-artista,.confira,svg,path),.album{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nomes b{font-size:16px}
 .nomes small{margin-top:2px}
 .album{flex:0 1 30%;font-size:14px;color:var(--tx2)}
@@ -196,7 +196,7 @@ h2{font-size:22px;font-weight:600}
 .ficha-tecnica .media{width:190px;height:190px;border-radius:22px;object-fit:cover;box-shadow:var(--sombra);flex-shrink:0}
 .ficha-tecnica.baixa .media{width:112px;height:112px;border-radius:16px}
 .ficha-tecnica .info{min-width:0;flex:1}
-.ficha-tecnica h1{font-size:40px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ficha-tecnica h1{font-size:40px;line-height:1.28;padding-block:3px;letter-spacing:-.02em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ficha-tecnica p{margin:6px 0 16px;color:var(--tx2);font-size:16px}
 .baixa h1{font-size:30px}
 .segmento{display:flex;gap:4px;padding:4px;border-radius:15px;background:var(--hv)}
@@ -242,7 +242,7 @@ h2{font-size:22px;font-weight:600}
 .capa-botao{line-height:0;border-radius:9px;flex-shrink:0}
 .topo{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
 .topo .titulo{min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.topo .titulo :is(b,span){display:block;overflow:hidden;text-overflow:ellipsis}
+.topo .titulo>:is(b,span){display:block;overflow:hidden;text-overflow:ellipsis}
 .topo .titulo span{color:var(--tx2)}
 .tempo{font-size:13px;color:var(--tx2);font-variant-numeric:tabular-nums}
 .lado{display:flex;align-items:center;gap:12px}
@@ -1078,3 +1078,86 @@ span.mini-capa{display:grid;place-items:center;color:var(--tx2)}
 @media (max-width:1300px){.no-passo2 .linha-lista .genero-botao{width:164px}}
 @media (max-width:1040px){.no-passo2{grid-template-columns:262px minmax(0,1fr)}.no-passo2 .linha-lista .genero-botao{width:146px}.lista-pe{flex-wrap:wrap;gap:8px}.lista-pe>span{flex:1 1 100%}.lista-pe>div{margin-left:auto}}
 @media (max-width:900px){.no-passo2{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- 1.1.6: quem canta e Sincronizar ---------- */
+/* Vários nomes em uma linha só: o texto anda junto e termina em reticências. */
+.nome-artista{display:inline}
+.nomes small,.quadro small,.nome-e-coracao .sub,.capa-album .sub,.topo .titulo span{white-space:nowrap}
+.confira{display:inline-block;vertical-align:1px;padding:0 8px;border-radius:8px;background:var(--ac);color:var(--at);font-size:12px;line-height:18px;font-weight:700;cursor:pointer}
+button.confira{align-self:center;margin:2px auto 6px;padding:0 12px;font-size:14px;line-height:28px;border-radius:14px}
+.linha-lista .confira{cursor:default}
+.frase-sinc{margin:0 8px;padding:9px 16px;width:fit-content;border-radius:18px;font-size:17px;font-weight:600;background:color-mix(in srgb,var(--br) 94%,transparent);flex-shrink:0}
+.barra-sinc{display:flex;align-items:center;gap:10px;margin:0 8px 30px;padding:9px 10px;border-radius:32px;flex-shrink:0}
+.barra-sinc>.pilula{flex-shrink:0}
+.escolhidos{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}
+.escolhidos .nenhum{padding-left:10px;color:var(--tx2)}
+.escolhido{display:flex;align-items:center;gap:8px;max-width:230px;height:46px;padding:0 12px 0 5px;border-radius:23px;background:var(--hv);border:1px solid var(--bd);flex-shrink:0}
+.escolhido:hover{background:var(--tr)}
+.escolhido span:not(.foto-letra,.capa-vazia){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.escolhido :is(img,.foto-letra,.capa-vazia){width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.escolhido svg{flex-shrink:0}
+.marcando .capa-album{cursor:pointer}
+.marcando :is(.acao,.camera){visibility:hidden}
+.marcando .nome-artista{pointer-events:none}
+.capa-album.marcada{outline:5px solid var(--ac);outline-offset:-1px}
+.marca-certo{position:absolute;left:24px;top:24px;z-index:4;display:none;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--ac);color:var(--at);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.marcada>.marca-certo{display:grid}
+/* O certo fica do lado que a capa da frente não cobre. */
+.depois>.marca-certo{left:auto;right:24px}
+.em-pe .depois>.marca-certo{left:24px;right:auto;top:auto;bottom:24px}
+.aviso-discreto{display:flex;align-items:center;gap:14px;margin:0 8px;padding:8px 12px;border-radius:20px;border:1px solid var(--bd);background:color-mix(in srgb,var(--br) 95%,transparent);flex-shrink:0}
+.aviso-discreto p{flex:1;min-width:0;margin:0}
+.aviso-discreto p>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aviso-discreto small{color:var(--tx2)}
+.aviso-discreto>button{flex-shrink:0}
+.aviso-discreto :is(img,.foto-letra,.capa-vazia){width:44px;height:44px;border-radius:12px;object-fit:cover;flex-shrink:0}
+.dois-rostos{display:flex}
+.dois-rostos>:last-child{margin-left:-14px;box-shadow:0 0 0 3px var(--br)}
+.aviso-sinc{padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--tx)!important;line-height:1.45}
+.conjunto{margin-top:20px}
+.conjunto p{margin:0 0 8px}
+.dialogo.sincronizar{width:min(640px,calc(100vw - 40px));max-height:calc(100vh - 32px);overflow:hidden}
+.sincronizar form{max-height:calc(100vh - 86px)}
+.sinc-corpo{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:14px;padding:4px;margin:-4px}
+.sinc-corpo>*{flex-shrink:0}
+.sinc-parte{display:flex;flex-direction:column;gap:14px}
+.sinc-parte:empty{display:none}
+.sinc-quem{display:flex;flex-direction:column;gap:6px;max-height:250px;overflow-y:auto;scrollbar-width:thin;padding:3px;margin:-3px}
+.escolha-sinc{display:flex;align-items:center;gap:14px;min-height:50px;padding:6px 14px;border-radius:16px;border:1px solid var(--bd);cursor:pointer;flex-shrink:0}
+.escolha-sinc.ligada{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.escolha-sinc input,.sinc-musicas input{width:21px;height:21px;margin:0;accent-color:var(--ac);flex-shrink:0}
+.escolha-sinc img{width:48px;height:48px;border-radius:9px;object-fit:cover;flex-shrink:0}
+.nota-sinc{font-weight:600;color:var(--tx)!important}
+.sinc-parte h3{margin:4px 0 10px;font-size:17px;font-weight:600}
+.sai-linha{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px}
+.sai-linha>:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sai-linha .segmento{flex-shrink:0}
+.sinc-albuns{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.sinc-capas{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;max-height:150px;overflow-y:auto;padding:4px}
+.sinc-capas button{border-radius:14px;padding:3px;line-height:0;border:3px solid transparent}
+.sinc-capas button[aria-checked=true]{border-color:var(--ac)}
+.sinc-capas :is(img,.capa-vazia){width:56px;height:56px;border-radius:9px;object-fit:cover}
+.ver-sinc{align-self:flex-start}
+.sinc-musicas{max-height:240px;overflow-y:auto;scrollbar-width:thin;border:1px solid var(--bd);border-radius:16px;padding:4px}
+.sinc-musicas label{display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:12px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 58px}
+.sinc-musicas label:hover{background:var(--hv)}
+.sinc-musicas .fora .nomes{opacity:.6}
+.dialogo.repetidas{width:min(760px,calc(100vw - 40px));max-height:calc(100vh - 32px);overflow-y:auto}
+.rep-corpo{display:flex;flex-direction:column;gap:18px;margin-top:12px}
+.rep-dois{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.rep-lado{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:18px;border-radius:20px;border:1px solid var(--bd);background:var(--hv);text-align:center}
+.rep-lado>:is(b,small){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-lado>b{margin-top:8px;font-size:18px}
+.rep-lado small{color:var(--tx2)}
+.rep-lado .pilula{width:100%;margin-top:7px}
+.rep-capa{width:min(180px,24vh);height:min(180px,24vh);border-radius:16px;object-fit:cover}
+.detalhes{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;margin:0}
+.detalhes dt{color:var(--tx2)}
+.detalhes dd{margin:0;overflow-wrap:anywhere}
+.regras-rol{max-height:46vh;overflow-y:auto;scrollbar-width:thin}
+@media (max-width:900px){.sai-linha{flex-direction:column;align-items:flex-start;gap:6px;padding-block:6px}.sai-linha:has(.redondo){flex-direction:row;align-items:center}}
+@media (max-height:640px){.tela-artistas .aviso-discreto{display:none}}
+.sincronizar .erro:empty{display:none}
+.fichas>.frase-sinc{margin:0 8px 0 0}
+.onde-esta{font-size:14px;overflow-wrap:anywhere;color:var(--tx2)}
+@media (max-width:860px){.cabeca:has([data-foco=sinc]) .busca{width:170px}}

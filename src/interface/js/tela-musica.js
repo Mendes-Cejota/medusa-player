@@ -4,7 +4,7 @@ import * as P from './tocador.js';
 import { barra, barraMusica, botao, pilula, ficha, coracao, pedir, recado, dialogo, confirmar } from './pecas.js';
 import { capaViva, escolhaDe, conferirCapas, calmo } from './capa-viva.js';
 import { lerLetra, linhasCruas, encaixar, realinhar, idiomaDe, linhaAtual, quandoToca, versao, escalaPara, paraOnde, IDIOMAS_LETRA } from './letra-base.js';
-import { nomesComLink } from './quem.js';
+import { nomesComLink, nomesTodos } from './quem.js';
 import { M, alvoDe, resumo, primeiras, paraSalvar } from './letras.js';
 
 const T = () => window.medusa.tradutor;
@@ -408,7 +408,7 @@ export function tocando() {
   const e = h('div', { class: `tocando${so ? ' so-capa' : ''}` },
     h('section', { class: 'lado-musica', 'aria-label': t('menu.tocando') },
       h('div', { class: 'com-capa' }, capaViva(m, m.deFora ? undefined : escolhaDe(m.id), m.album || m.titulo), m.deFora ? null : h('button', { type: 'button', class: 'mudar-capa', 'aria-label': t('capaviva.abrir'), title: t('capaviva.abrir'), 'data-foco': 'p:capa', onclick: () => avisar('ir', 'capaviva') }, icone('brilho', 20))),
-      h('div', { class: 'nome-e-coracao' }, h('div', {}, h('h1', { title: m.titulo }, m.titulo), h('p', { class: 'sub' }, nomesComLink(m, true))), coracao(m.id, 24)),
+      h('div', { class: 'nome-e-coracao' }, h('div', {}, h('h1', { title: m.titulo }, m.titulo), h('p', { class: 'sub', title: nomesTodos(m) }, nomesComLink(m, true))), coracao(m.id, 24)),
       h('div', { class: 'tempos' }, agora, pos, fim), com,
       h('div', { class: 'volume-linha' }, botao('redondo', t('player.menos'), icone('somBaixo', 20, { traco: 2 }), () => P.volume(P.T.volume - 0.1), { 'data-foco': 'p:menos' }), vol, botao('redondo', t('player.mais'), icone('som', 22, { traco: 2 }), () => P.volume(P.T.volume + 0.1), { 'data-foco': 'p:mais' }))),
     painel, m.deFora ? h('div', { class: 'nota-fora' }, h('span', {}, t('abrirCom.naoSalva')), pilula(t('abrirCom.importar'), () => avisar('importar-de-fora', [m]), { foco: 'importar' })) : so ? h('button', { type: 'button', class: 'barrinha-letra', 'aria-label': t('procura.maximizar'), 'data-foco': 'letra:abrir', onclick: () => abrirLetra(true) }, h('span', {}, t('letra.campo')), icone('expandir', 22, { traco: 2.2 })) : null);

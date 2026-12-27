@@ -1,6 +1,6 @@
 // Os artistas da biblioteca, para as telas, e os nomes que levam à página de cada um.
-import { E, h, dados, avisar } from './nucleo.js';
-import { indiceArtistas, separarArtistas, chaveArtista, seguir } from './artistas.js';
+import { E, h, t, dados, avisar } from './nucleo.js';
+import { indiceArtistas, chaveArtista, seguir } from './artistas.js';
 
 let guardado = { de: null, i: null };
 /** Refeito só quando a biblioteca muda. */
@@ -18,21 +18,24 @@ export function abrirArtista(k) {
   E.dados.artista = seguir(dados().artistas, k);
   avisar('ir', 'artistas');
 }
-/** O texto do artista, com cada nome levando à página dele. */
+/** "Bromelito, com 10.Marte": quem canta e quem participa. Produtor não entra. */
+export function nomesTodos(m) {
+  const q = m && !m.deFora && artistas().quem.get(m.id);
+  if (!q?.principal) return m?.artista ?? '';
+  return q.convidados.length ? t('artistas.com', { nome: q.principal.nome, outros: q.convidados.map((a) => a.nome).join(', ') }) : q.principal.nome;
+}
+const nomeLink = (a, texto, teclado) => (artistas().por.has(a.k) ? h('span', { class: 'nome-artista', 'data-artista': a.k, ...(teclado ? { role: 'link', tabindex: '0', 'data-foco': `quem:${a.k}` } : {}) }, texto) : texto);
+/** O mesmo texto, com cada nome que tem página levando a ela. */
 export function nomesComLink(m, teclado = false) {
   const s = m?.artista ?? '';
-  if (!s || m.deFora) return s;
-  const { por } = artistas(), l = [], partes = m.artistas?.length ? [...m.artistas] : separarArtistas(s);
-  let i = 0;
-  for (const n of partes) {
-    const j = s.indexOf(n, i), k = seguir(dados().artistas, chaveArtista(n));
-    if (j < 0 || !por.has(k)) continue;
-    if (j > i) l.push(s.slice(i, j));
-    l.push(h('span', { class: 'nome-artista', 'data-artista': k, ...(teclado ? { role: 'link', tabindex: '0', 'data-foco': `quem:${k}` } : {}) }, n));
-    i = j + n.length;
-  }
-  if (i < s.length) l.push(s.slice(i));
-  return l;
+  if (!m || m.deFora) return s;
+  const q = artistas().quem.get(m.id);
+  // O artista de um álbum é um nome só, sem música.
+  if (!q) { const a = s && artistaDoNome(s); return a ? [nomeLink(a, s, teclado)] : s; }
+  const [antes, meio, fim] = t('artistas.com', { nome: '\n', outros: '\n' }).split('\n'), l = m.confira ? [h('span', { class: 'confira', 'data-confira': m.id, title: t('sinc.confiraTexto'), ...(teclado ? { role: 'button', tabindex: '0' } : {}) }, t('sinc.confira')), ' '] : [];
+  if (!q.principal) return [...l, s];
+  if (!q.convidados.length) return [...l, nomeLink(q.principal, q.principal.nome, teclado)];
+  return [...l, antes, nomeLink(q.principal, q.principal.nome, teclado), meio, ...q.convidados.flatMap((a, i) => [i ? ', ' : '', nomeLink(a, a.nome, teclado)]), fim];
 }
 // Um clique no nome abre o artista, mesmo dentro de um botão que toca a música.
 addEventListener('click', (e) => { const k = e.target.closest?.('[data-artista]')?.dataset.artista; if (k) { e.preventDefault(); e.stopPropagation(); abrirArtista(k); } }, true);

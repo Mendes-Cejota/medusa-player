@@ -20,7 +20,7 @@ test('a lista de artistas: junta as escritas, conta e segue as junções', () =>
   d.musicas['4'] = { id: '4', artista: 'Velho', titulo: 'Z' };
   const { por, daMusica } = indiceArtistas(d), b = por.get('bitetti'), l = por.get('lia');
   assert.deepEqual([por.size, b.musicas.length, b.nome, b.ouvidas], [2, 3, 'Bitetti', 5]);
-  assert.deepEqual([l.musicas, l.nome, l.foto, l.minha], [['2', '4'], 'Lia', 'a.jpg', true]);
+  assert.deepEqual([l.musicas, l.participa, l.nome, l.foto, l.minha], [['4'], ['2'], 'Lia', 'a.jpg', true]);
   assert.deepEqual(daMusica.get('2'), ['bitetti', 'lia']);
 });
 test('20 mil músicas em pouco tempo, e capa genérica sempre igual para o mesmo nome', () => {

@@ -77,7 +77,7 @@ test('biblioteca: a foto continua ao renomear, a de quem fica vale ao juntar, tu
   const f1 = (await b.porFoto('bitetti', JPG, { minha: true })).foto, f2 = (await b.porFoto('lia prado', Buffer.concat([JPG, JPG]), { minha: true })).foto;
   const antes = (await fsp.readdir(raiz, { recursive: true })).filter((p) => p.endsWith('.mp3')).sort();
   const r = await b.renomearArtista('bitetti', 'Bitetti Novo'); assert.equal(b.dados.artistas[r.k].foto, f1); await b.desfazer(r.volta); assert.equal(b.dados.artistas.bitetti.foto, f1);
-  const j = await b.juntarArtistas('bitetti', 'lia prado'); assert.equal(b.dados.artistas[j.k].foto, f2); await b.desfazer(j.volta); assert.equal(b.dados.artistas.bitetti.foto, f1);
+  const dele = Object.values(b.dados.musicas).map((m) => m.id); const j = await b.sincronizar({ ids: dele, nome: 'Lia Prado', papeis: { bitetti: 'mesmo' } }); assert.equal(b.dados.artistas[j.k].foto, f2); assert.equal(b.dados.artistas.bitetti.para, j.k); await b.desfazerSincronia(); assert.equal(b.dados.artistas.bitetti.foto, f1);
   assert.deepEqual((await fsp.readdir(raiz, { recursive: true })).filter((p) => p.endsWith('.mp3')).sort(), antes, 'nenhum arquivo muda de lugar');
   const n = new Biblioteca({ raiz, lixeira: async () => {} }); await n.abrir(); assert.equal(n.dados.artistas.bitetti.foto, f1, 'continua depois de abrir de novo');
 });

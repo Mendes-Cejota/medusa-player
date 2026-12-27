@@ -23,7 +23,17 @@
 <img src="docs/telas/artistas.gif" alt="Artists carousel moving from one artist to another" width="100%">
 </div>
 
-## 🎤 What's new in 1.1.5
+## 🔄 What's new in 1.1.6
+
+- **Sync.** In Artists and Albums, click the ones that are the same and bring everything under one name. The files are updated too, and Undo brings everything back.
+- **The artist is who sings.** Producers and guests no longer get their own card. Guests show next to the name, and production is in the song's Details.
+- **Featured on.** On an artist's page, the songs where they are a guest are listed apart.
+- **Check this.** When it is not clear who sings, the app tells you and lets you choose.
+- **Repeated songs.** The app tells you before downloading again and shows the ones you already have side by side. Nothing is deleted by itself.
+- **Steadier downloads.** If the site refuses for a moment, the app tries once more. Errors are saved on your computer, in Settings.
+- Fix: with several artists, the names stay on a single line.
+
+### 🎤 From 1.1.5
 
 🎤 **Your artists now have their own screen**, with photos, albums and songs. And when you download a playlist, you can sort it by album, by artist or both.
 

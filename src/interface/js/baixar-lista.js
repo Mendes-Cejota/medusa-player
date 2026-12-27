@@ -3,7 +3,7 @@ import { E, h, t, icone, tempo, tamanho, textoErro, chave, dados, avisar, artist
 import * as P from './tocador.js';
 import { capa, capaDe, pilula, dialogo, confirmar, aviso, recado, pedir, ficha } from './pecas.js';
 import { escolherGenero, nomeGenero, guardarNovo } from './escolher-genero.js';
-import { chaveArtista, limparArtista, nomesDaMusica } from './artistas.js';
+import { doConjunto, chaveArtista, limparArtista, nomesDaMusica } from './artistas.js';
 import { artistas, artistaDoNome } from './quem.js';
 import { escolherDestino } from './escolher-destino.js';
 import { fotoDe, generica } from './foto-artista.js';
@@ -73,7 +73,9 @@ const nomeDoSite = (c) => (c.so ? nm('musicaDe', { site: SITES[c.site] }) : c.al
 const MODOS = ['auto', 'um', 'geral'];
 const colunaModos = (modo, usar, extra) => [h('h3', {}, x('organizar')), h('div', { class: 'modos', role: 'group', 'aria-label': x('organizar') }, MODOS.map((k) => [h(usar ? 'button' : 'div', { ...(usar ? { type: 'button', onclick: () => usar(k), 'aria-pressed': String(modo === k), 'data-foco': `modo:${k}` } : {}), class: `modo${modo === k ? ' ligado' : ''}` }, h('b', {}, x(`modo.${k}`)), h('span', {}, x(`modoTexto.${k}`))), k === 'um' && modo === 'um' ? extra : null]))];
 const botaoGenero = (nome, rotulo, foco, clique, classe = '') => h('button', { type: 'button', class: `genero-botao ${classe}`, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': rotulo, 'data-foco': foco, onclick: (e) => clique(e.currentTarget) }, h('span', {}, nome), icone('baixo', 18, { traco: 2.4 }));
-const nomes = (m) => h('span', { class: 'nomes' }, h('b', { title: m.titulo || null }, m.titulo || x(m.lendo ? 'lendoUma' : 'semNome')), h('small', {}, m.artista || ' '));
+// Quem canta e quem participa, em uma linha só. O convidado não vira o artista.
+const quemTexto = (m) => { const l = nomesDaMusica({ artista: m.artista, artistas: m.artistas, titulo: m.titulo ?? '' }); return l.length > 1 && m.artistas?.length ? t('artistas.com', { nome: l[0], outros: l.slice(1).join(', ') }) : m.artista; };
+const nomes = (m) => h('span', { class: 'nomes' }, h('b', { title: m.titulo || null }, m.titulo || x(m.lendo ? 'lendoUma' : 'semNome')), h('small', { title: quemTexto(m) || null }, m.confira && !L?.doArtista?.[m.i] ? [h('span', { class: 'confira' }, t('sinc.confira')), ' '] : null, quemTexto(m) || ' '));
 
 /* ---------- escolher ---------- */
 export const temLista = () => Boolean(L);
@@ -263,7 +265,7 @@ function linhaPasso2(n) {
     L.separar.artista ? botaoGenero(ar || y2('semArtista'), y2('trocarArtistaDe', { titulo: m.titulo, artista: ar || y2('semArtista') }), `artista:${i}`, (b) => abrirArtistas(b, alvosDe(m)), ar ? '' : 'sem') : null) : null,
     h('span', { class: 'dura' }, m.duracao ? tempo(m.duracao) : ''));
 }
-const quemSemFoto = () => { if (!L.separar.artista) return []; const l = []; for (const m of marcadas()) { const p = artistaDaLinha(m); for (const n of [p, ...nomesDaMusica({ artista: m.artista, artistas: m.artistas, titulo: m.titulo }).slice(1)]) if (n) l.push({ nome: n, musicas: [{ titulo: m.titulo, album: m.album, videoId: m.videoId }] }); } return semFoto(l).filter((a) => !L.artistasNovos.some((n) => n.foto && chaveArtista(n.nome) === a.k)); };
+const quemSemFoto = () => { if (!L.separar.artista) return []; const l = []; for (const m of marcadas()) { const n = artistaDaLinha(m); if (n) l.push({ nome: n, musicas: [{ titulo: m.titulo, album: m.album, videoId: m.videoId }] }); } return semFoto(l).filter((a) => !L.artistasNovos.some((n) => n.foto && chaveArtista(n.nome) === a.k)); };
 const pergunta = () => h('div', { id: 'pergunta-foto' }, perguntaFotos({ quem: quemSemFoto, resp: L.foto, aoMudar: refazerFoto }));
 function refazerFoto() { const e = document.getElementById('pergunta-foto'); if (!e || !L) return; const f = e.contains(document.activeElement) ? document.activeElement.dataset.foco : null; e.replaceWith(pergunta()); if (f) document.querySelector(`#pergunta-foto [data-foco="${CSS.escape(f)}"]`)?.focus({ focusVisible: false }); }
 // São duas chaves independentes. A última escolha vale para a próxima playlist.
@@ -272,6 +274,13 @@ async function lembrarSeparar() { const v = { album: Boolean(L.separar.album), a
 const ESTREITA = matchMedia('(max-width:1300px)'), DUPLA = 104;
 const empilhar = () => ESTREITA.matches && Boolean(L.separar.album && L.separar.artista);
 ESTREITA.addEventListener('change', () => { if (L?.passo === 2 && naTela()) desenhar(); });
+// Quase todas são da mesma pessoa: oferece o nome dela nas que vieram com outro. Só muda se a pessoa disser que sim.
+function sugestaoDoConjunto() {
+  if (L.separar.artista !== 'cada' || L.semConjunto) return null;
+  const c = doConjunto(marcadas().map((m) => ({ i: m.i, artista: artistaDaLinha(m) }))), l = c?.i.filter((i) => L.doArtista[i] === undefined);
+  if (!l?.length) return null;
+  return h('div', { class: 'aviso-sinc conjunto', role: 'status' }, h('p', {}, t('sinc.conjunto', { nome: c.nome, n: l.length })), h('div', { class: 'linha' }, h('button', { type: 'button', class: 'ficha', 'data-foco': 'conj:sim', onclick: () => { for (const i of l) L.doArtista[i] = c.nome; desenhar(); } }, t('sinc.conjuntoSim', { nome: c.nome })), h('button', { type: 'button', class: 'simples', 'data-foco': 'conj:nao', onclick: () => { L.semConjunto = true; desenhar(); } }, t('sinc.conjuntoNao'))));
+}
 function colunaSeparar() {
   const chaveDe = (k, rotulo) => h('button', { type: 'button', class: 'chave-separar', role: 'switch', 'aria-checked': String(Boolean(L.separar[k])), 'data-foco': `sep:${k}`, onclick: () => { L.separar[k] = L.separar[k] ? null : 'cada'; lembrarSeparar(); desenhar(); } }, h('b', {}, y2(rotulo)), h('i', { class: 'trilho', 'aria-hidden': 'true' }));
   const modos = (k, um, valor, abrir) => (L.separar[k] ? h('div', { class: 'modos', role: 'group' }, [['cada', `${k}Cada`], ['um', um]].map(([v, r]) => [h('button', { type: 'button', class: `modo baixo${L.separar[k] === v ? ' ligado' : ''}`, 'aria-pressed': String(L.separar[k] === v), 'data-foco': `sep:${k}:${v}`, onclick: () => {
@@ -282,7 +291,7 @@ function colunaSeparar() {
     desenhar();
     if (v === 'um' && k === 'artista' && L.umArtista === null) abrir(document.querySelector('[data-foco="um:artista"]'));
   } }, h('b', {}, y2(r))), v === 'um' && L.separar[k] === 'um' ? botaoGenero(valor() ?? y2(k === 'album' ? 'escolherAlbum' : 'escolherArtista'), y2(k === 'album' ? 'escolherAlbum' : 'escolherArtista'), `um:${k}`, abrir, 'largo') : null]), k === 'album' && L.separar[k] === 'cada' ? h('p', { class: 'modo-nota' }, y2(`${k}CadaTexto`)) : null) : null);
-  return [h('h3', {}, y2('como')), chaveDe('album', 'porAlbum'), modos('album', 'umAlbum', () => doRef(L.umAlbum)?.nome, abrirUmAlbum), chaveDe('artista', 'porArtista'), modos('artista', 'umArtista', () => L.umArtista, abrirUmArtista), !L.separar.album && !L.separar.artista ? h('p', { class: 'sem-separar' }, y2('nenhum')) : null, pergunta()];
+  return [h('h3', {}, y2('como')), chaveDe('album', 'porAlbum'), modos('album', 'umAlbum', () => doRef(L.umAlbum)?.nome, abrirUmAlbum), chaveDe('artista', 'porArtista'), modos('artista', 'umArtista', () => L.umArtista, abrirUmArtista), !L.separar.album && !L.separar.artista ? h('p', { class: 'sem-separar' }, y2('nenhum')) : null, sugestaoDoConjunto(), pergunta()];
 }
 const irAoPasso = (n) => { if (!L || L.indo) return; if (n === 2) { if (!marcadas().length || !L.lido || L.modo === 'geral') return; if (L.modo === 'um' && L.um === null) { abrirUm(document.querySelector('[data-foco="um"]')); return; } } L.passo = n; desenhar(); };
 const passos = () => h('ol', { class: 'passos', 'aria-label': y2('passos') }, [['generos', 1], ['titulo', 2]].map(([k, n]) => h('li', {}, h('button', { type: 'button', 'aria-current': L.passo === n ? 'step' : null, disabled: n === 2 && L.modo === 'geral', 'data-foco': `passo:${n}`, onclick: () => irAoPasso(n) }, h('i', {}, n), h('span', {}, y2(k))))));

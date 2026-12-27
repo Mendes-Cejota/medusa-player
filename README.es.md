@@ -23,7 +23,17 @@
 <img src="docs/telas/artistas.gif" alt="Carrusel de la pantalla Artistas pasando de un artista a otro" width="100%">
 </div>
 
-## 🎤 Novedades de la 1.1.5
+## 🔄 Novedades de la 1.1.6
+
+- **Sincronizar.** En Artistas y en Álbumes, haz clic en los que son el mismo y une todo en un solo nombre. Los archivos también se actualizan, y Deshacer lo devuelve todo.
+- **El artista es quien canta.** Productores e invitados ya no tienen tarjeta aparte. El invitado aparece junto al nombre, y la producción está en los Detalles de la canción.
+- **Colaboraciones.** En la página del artista, las canciones en las que es invitado van aparte.
+- **Revisa.** Si no está claro quién canta, la app avisa y te deja elegir.
+- **Canciones repetidas.** La app avisa antes de descargar otra vez y muestra lado a lado las que ya tienes. Nada se borra solo.
+- **Descargas más firmes.** Si el sitio rechaza por un momento, la app lo intenta una vez más. Los errores quedan guardados en tu ordenador, en Ajustes.
+- Corrección: con varios artistas, los nombres quedan en una sola línea.
+
+### 🎤 De la 1.1.5
 
 🎤 **Tus artistas ahora tienen su propia pantalla**, con foto, álbumes y canciones. Y, al descargar una playlist, puedes separarla por álbum, por artista o por los dos.
 

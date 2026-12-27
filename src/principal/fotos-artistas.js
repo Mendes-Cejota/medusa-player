@@ -6,9 +6,9 @@ const ACABOU = new Set(['achei', 'nao', 'duvida', 'depois', 'pulou']);
 
 export class FotosArtistas {
   /** @param {{fotos: object, bib: () => object, reduzir: (b: Buffer) => Buffer|null, avisar: (p: object) => void, lembrar: (l: object[]) => void}} op */
-  constructor(op) { Object.assign(this, op); this.itens = new Map(); this.andando = false; this.c = null; }
+  constructor(op) { Object.assign(this, { minuto: 60000 }, op); this.itens = new Map(); this.andando = false; this.c = null; this.vezes = 0; }
 
-  _publico(x) { return { k: x.k, nome: x.nome, estado: x.estado, de: x.de ?? '', volta: x.volta ?? null, motivo: x.motivo ?? null, opcoes: (x.opcoes ?? []).map(({ nome, de, sobre, mini }) => ({ nome, de, sobre, imagem: mini })) }; }
+  _publico(x) { return { k: x.k, nome: x.nome, estado: x.estado, de: x.de ?? '', volta: x.volta ?? null, motivo: x.motivo ?? null, sozinho: Boolean(x.sozinho), opcoes: (x.opcoes ?? []).map(({ nome, de, sobre, mini }) => ({ nome, de, sobre, imagem: mini })) }; }
   ver() { return [...this.itens.values()].map((x) => this._publico(x)); }
   _mudou(x) { this.avisar(x ? { item: this._publico(x) } : { tudo: this.ver() }); }
 
@@ -70,7 +70,20 @@ export class FotosArtistas {
     this.c = null;
     // Chegou alguém entre o fim da busca e agora.
     if ([...this.itens.values()].some((y) => y.estado === 'fila')) return this._andar();
+    this._maisTarde();
     this.avisar({ fim: true });
+  }
+  // O serviço estava cheio: tenta de novo sozinho, cada vez mais tarde, até três vezes. Depois pergunta à pessoa.
+  _maisTarde() {
+    clearTimeout(this._t);
+    const l = [...this.itens.values()].filter((x) => x.estado === 'depois' && x.motivo === 'mb-ocupado');
+    if (!l.length) { this.vezes = 0; return; }
+    const vai = this.vezes < 3;
+    for (const x of l) x.sozinho = vai;
+    this._mudou();
+    if (!vai) return;
+    this._t = setTimeout(() => { for (const x of l) if (x.estado === 'depois' && this.itens.get(x.k) === x) Object.assign(x, { estado: 'fila', motivo: null, sozinho: false }); this._mudou(); this._andar(); }, [5, 15, 30][this.vezes++] * this.minuto);
+    this._t.unref?.();
   }
   _item(k) { const x = this.itens.get(k); if (!x) throw erro('nao-existe'); return x; }
   /** A pessoa disse qual das fotos é a certa. */
@@ -92,6 +105,6 @@ export class FotosArtistas {
     for (const x of l) this.itens.delete(x.k);
     this._mudou();
   }
-  outraBiblioteca() { this.c?.abort(); this.itens.clear(); this._mudou(); }
-  parar() { for (const x of this.itens.values()) if (x.estado === 'fila') x.estado = 'pulou'; this.c?.abort(); }
+  outraBiblioteca() { clearTimeout(this._t); this.vezes = 0; this.c?.abort(); this.itens.clear(); this._mudou(); }
+  parar() { clearTimeout(this._t); for (const x of this.itens.values()) if (x.estado === 'fila') x.estado = 'pulou'; this.c?.abort(); }
 }

@@ -210,6 +210,8 @@ export function restaurar(s) {
 }
 // A biblioteca mudou: tira da fila o que não existe mais.
 export function conferir() {
+  // A biblioteca nova chega antes da resposta do pedido: a troca combinada vale já aqui.
+  for (const [sai, fica] of trocas) if (!musica(sai) && musica(fica)) trocarMusica(sai, fica);
   const a = T.fila[T.indice];
   if (T.fila.some((id) => !musica(id))) {
     const antes = T.fila.slice(0, T.indice).filter((id) => musica(id)).length;
@@ -219,6 +221,17 @@ export function conferir() {
     if (!existe) { soltar(); T.pos = 0; }
   }
   mudou();
+}
+// Uma repetida saiu: a que ficou entra no lugar dela na fila. Se era a da vez, continua do mesmo ponto.
+export const trocas = new Map();
+export function trocarMusica(sai, fica) {
+  if (!T.fila.includes(sai) && !T.original?.includes(sai)) return;
+  const eraEla = T.fila[T.indice] === sai, tocava = eraEla && tocando(), onde = posicao();
+  T.fila = T.fila.map((id) => (id === sai ? fica : id));
+  if (T.original) T.original = T.original.map((id) => (id === sai ? fica : id));
+  if (eraEla) { soltar(); T.pos = onde; }
+  mudou();
+  if (tocava) tocar();
 }
 export function discoSaiu() {
   esperando = tocando();
@@ -255,7 +268,7 @@ async function capaSistema(m) {
 // O que a bolinha precisa saber.
 export function contar() {
   const m = atual();
-  medusa.tocando(m ? { id: m.id, mtime: m.mtime, titulo: m.titulo, artista: m.artista, capa: m.capa, tocando: tocando(), pos: posicao(), duracao: duracao(), quando: Date.now(), volume: T.volume, mudo: T.mudo, ritmo: m.ritmo, atraso: X.atraso() } : null);
+  medusa.tocando(m ? { id: m.id, carregada: carregada === m.id, mtime: m.mtime, titulo: m.titulo, artista: m.artista, capa: m.capa, tocando: tocando(), pos: posicao(), duracao: duracao(), quando: Date.now(), volume: T.volume, mudo: T.mudo, ritmo: m.ritmo, atraso: X.atraso() } : null);
 }
 export function mudou() {
   const m = atual();

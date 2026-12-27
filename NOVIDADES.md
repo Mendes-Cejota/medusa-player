@@ -1,29 +1,29 @@
 ## Português
 
-- Nova tela Artistas: um carrossel em pé, que sobe e desce. Abra um artista para ver os álbuns dele, com as músicas dentro.
-- Ao baixar uma playlist, separe por álbum, por artista ou pelos dois. Escolha um para cada música ou um só para todas. O app lembra a sua escolha.
-- Foto dos artistas: o app procura, ou você escolhe e ajusta. Ela fica guardada no seu computador.
-- Clique no nome do artista em qualquer lista para abrir a página dele. Dá para renomear e juntar repetidos, com Desfazer.
-- Leitura mais fácil: os painéis ficaram mais fechados e a Medusa não atrapalha mais o texto.
-- Correção: abrir a janela de escolher arquivo não trava mais os cliques, e Cancelar e Esc funcionam em todas as etapas.
-- Baixar ficou mais simples e agora funciona só por link.
+- **Sincronizar.** Em Artistas e em Álbuns, clique nos que são o mesmo e junte tudo em um nome só. Os arquivos também são atualizados, e Desfazer devolve tudo.
+- **Quem canta é o artista.** Produtor e convidado não viram mais cartão separado. O convidado aparece ao lado do nome, e a produção fica nos Detalhes da música.
+- **Participações.** Na página do artista, as músicas em que ele é convidado ficam separadas.
+- **Confira.** Na dúvida de quem canta, o app avisa e deixa você escolher.
+- **Músicas repetidas.** O app avisa antes de baixar de novo e mostra lado a lado as que você já tem. Nada é apagado sozinho.
+- **Download mais firme.** Se o site recusar por um momento, o app tenta mais uma vez. Os erros ficam guardados no seu computador, em Ajustes.
+- Correção: com vários artistas, os nomes ficam em uma linha só.
 
 ## English
 
-- New Artists screen: an upright carousel that moves up and down. Open an artist to see their albums, with the songs inside.
-- When you download a playlist, sort by album, by artist or both. Choose one for each song or one for all. The app remembers your choice.
-- Artist photos: the app looks for them, or you choose and adjust your own. They stay on your computer.
-- Click an artist's name in any list to open their page. You can rename and merge duplicates, with Undo.
-- Easier to read: panels are more solid, so Medusa no longer gets in the way of the text.
-- Fix: opening the file window no longer blocks clicks, and Cancel and Esc work at every step.
-- Download is simpler and now works by link only.
+- **Sync.** In Artists and Albums, click the ones that are the same and bring everything under one name. The files are updated too, and Undo brings everything back.
+- **The artist is who sings.** Producers and guests no longer get their own card. Guests show next to the name, and production is in the song's Details.
+- **Featured on.** On an artist's page, the songs where they are a guest are listed apart.
+- **Check this.** When it is not clear who sings, the app tells you and lets you choose.
+- **Repeated songs.** The app tells you before downloading again and shows the ones you already have side by side. Nothing is deleted by itself.
+- **Steadier downloads.** If the site refuses for a moment, the app tries once more. Errors are saved on your computer, in Settings.
+- Fix: with several artists, the names stay on a single line.
 
 ## Español
 
-- Nueva pantalla Artistas: un carrusel vertical que sube y baja. Abre un artista para ver sus álbumes, con las canciones dentro.
-- Al descargar una playlist, separa por álbum, por artista o por los dos. Elige uno para cada canción o uno solo para todas. La app recuerda tu elección.
-- Foto de los artistas: la app la busca, o tú la eliges y la ajustas. Queda guardada en tu ordenador.
-- Haz clic en el nombre del artista en cualquier lista para abrir su página. Puedes cambiar el nombre y unir repetidos, con Deshacer.
-- Lectura más fácil: los paneles son más opacos y Medusa ya no estorba el texto.
-- Corrección: abrir la ventana para elegir archivo ya no bloquea los clics, y Cancelar y Esc funcionan en todos los pasos.
-- Descargar es más simple y ahora funciona solo por enlace.
+- **Sincronizar.** En Artistas y en Álbumes, haz clic en los que son el mismo y une todo en un solo nombre. Los archivos también se actualizan, y Deshacer lo devuelve todo.
+- **El artista es quien canta.** Productores e invitados ya no tienen tarjeta aparte. El invitado aparece junto al nombre, y la producción está en los Detalles de la canción.
+- **Colaboraciones.** En la página del artista, las canciones en las que es invitado van aparte.
+- **Revisa.** Si no está claro quién canta, la app avisa y te deja elegir.
+- **Canciones repetidas.** La app avisa antes de descargar otra vez y muestra lado a lado las que ya tienes. Nada se borra solo.
+- **Descargas más firmes.** Si el sitio rechaza por un momento, la app lo intenta una vez más. Los errores quedan guardados en tu ordenador, en Ajustes.
+- Corrección: con varios artistas, los nombres quedan en una sola línea.

@@ -9,7 +9,8 @@ import { CABELOS } from './cabelos.js';
 import { linhasNovas, desinstalar, abrirInstalador, escolherGif } from './telas-novas.js';
 import { urlGif, miniaturaDanca } from './fundo.js';
 import { acoesAlbum } from './acoes-album.js';
-import { nomesComLink, abrirArtista } from './quem.js';
+import { nomesComLink, nomesTodos, artistas, abrirArtista } from './quem.js';
+import { modo, botaoSincronizar, fraseDoModo, barraDoModo, marcarNo, avisoDeRepetidas, linhasDeSincronizar } from './tela-sincronizar.js';
 import { escolhasDeQuantas, mudarDeLugar } from './unica.js';
 import { DANCAS, TODAS } from './dancas.js';
 import { capa, capaDe, barra, botao, pilula, ficha, cartao, recado, pedir, confirmar, perguntarNome, listaMusicas, carrossel, trocarBotoes, avisoBotoes, bibliotecaVazia, menuMusica, tocarOuAbrir } from './pecas.js';
@@ -44,7 +45,7 @@ export function inicio() {
       h('div', { class: 'heroi-texto' }, h('h1', {}, t('inicio.oi')), h('p', {}, texto),
         h('div', { class: 'linha' }, h('button', { type: 'button', class: 'pilula cheia alta', 'data-foco': 'continuar', onclick: () => { P.tocar(); if (m) ir('tocando'); } }, t(m ? 'inicio.continuar' : 'player.tocar')), h('button', { type: 'button', class: 'pilula contorno alta', 'data-foco': 'ale', onclick: () => P.tocarLista(embaralhar(todas()), 0) }, t('inicio.aleatorio')))),
       h('div', { class: 'heroi-arte' }, flores(), h('img', { src: 'arte/medusa/m_fone.webp', alt: 'Medusa', draggable: 'false' }))),
-    h('section', {}, h('h2', {}, t(recentes.length ? 'inicio.recentes' : 'inicio.novas')), h('div', { class: 'grade-seis' }, lista.map((x, i) => h('button', { type: 'button', class: `quadro${pode(x) ? '' : ' fora'}`, 'data-linha': '', 'data-foco': `r:${x.id}`, onclick: (e) => (pode(x) ? tocarOuAbrir(e, x.id, () => P.tocarLista(lista.map((y) => y.id), i)) : recado(t('avisos.foraAgora'))), oncontextmenu: (e) => { e.preventDefault(); menuMusica(x, e.currentTarget); } }, capa(x), h('b', {}, x.titulo), h('small', {}, nomesComLink(x)))))),
+    h('section', {}, h('h2', {}, t(recentes.length ? 'inicio.recentes' : 'inicio.novas')), h('div', { class: 'grade-seis' }, lista.map((x, i) => h('button', { type: 'button', class: `quadro${pode(x) ? '' : ' fora'}`, 'data-linha': '', 'data-foco': `r:${x.id}`, onclick: (e) => (pode(x) ? tocarOuAbrir(e, x.id, () => P.tocarLista(lista.map((y) => y.id), i)) : recado(t('avisos.foraAgora'))), oncontextmenu: (e) => { e.preventDefault(); menuMusica(x, e.currentTarget); } }, capa(x), h('b', {}, x.titulo), h('small', { title: nomesTodos(x) }, nomesComLink(x)))))),
     pl.length ? h('section', {}, h('h2', {}, t('inicio.playlists')), h('div', { class: 'grade-listas' }, pl.map((p) => h('button', { type: 'button', class: 'cartao-lista vidro', 'data-linha': '', 'data-foco': `p:${p.id}`, onclick: () => { L.playlist = p.id; ir('playlists'); } }, capa(capaDe(p)), h('span', {}, h('b', {}, p.nome), h('small', {}, t('comum.musicas', { n: p.musicas.length }))))))) : null);
 }
 
@@ -70,18 +71,20 @@ export async function abrirExemplo(b) {
 export function buscar() {
   if (!E.bib || !total()) return h('div', { class: 'centro' }, bibliotecaVazia());
   const q = chave(L.busca ?? '');
-  const area = h('div', { class: 'coluna larga' });
+  const area = h('div', { class: 'coluna larga' }), textos = new Map();
   const mostrar = () => {
     const d = dados(), termo = chave(L.busca ?? '');
+    // Acha a música também pelo nome de um convidado ou de quem produziu.
+    const textoDe = (m) => { let s = textos.get(m); if (s === undefined) { const q = artistas().quem.get(m.id); textos.set(m, s = chave([m.titulo, m.artista, m.album, q?.principal?.nome, ...(q?.convidados ?? []).map((a) => a.nome), ...(q?.producao ?? []).map((a) => a.nome)].join(' '))); } return s; }, partes = termo.split(/\s+/), acha = (m) => { const s = textoDe(m); return partes.every((p) => s.includes(p)); };
     const bate = (...c) => termo.split(/\s+/).every((p) => chave(c.join(' ')).includes(p));
-    const ms = Object.values(d.musicas).filter((m) => !termo || bate(m.titulo, m.artista, m.album)).sort(ordemNome('titulo'));
+    const ms = Object.values(d.musicas).filter((m) => !termo || acha(m)).sort(ordemNome('titulo'));
     const as = termo ? Object.values(d.albuns).filter((a) => bate(a.nome, artistaDe(a))).slice(0, 6) : [];
     const ps = termo ? Object.values(d.playlists).filter((p) => bate(p.nome)).slice(0, 6) : [];
     if (!ms.length && !as.length && !ps.length) { area.replaceChildren(h('div', { class: 'centro' }, cartao('nada', t('avisos.nada'), t('avisos.nadaTexto'), [pilula(t('avisos.baixar'), () => ir('baixar'), { cheia: true })]))); return; }
     // Álbuns em grade: os dois botões aparecem com o mouse em cima e ao chegar pelo teclado.
     const comBotoes = (tipo, a, cartao) => (tipo === 'album' ? h('div', { class: 'cartao-album' }, cartao, h('span', { class: 'botoes-album' }, acoesAlbum(a.id, 20))) : cartao);
     const grupo = (rot, l, tipo) => l.length ? h('section', {}, h('h2', {}, rot), h('div', { class: 'grade-listas' }, l.map((a) => comBotoes(tipo, a, h('button', { type: 'button', class: 'cartao-lista vidro', 'data-linha': '', onclick: () => { L[tipo] = a.id; ir(tipo === 'album' ? 'albuns' : 'playlists'); } }, capa(capaDe(a)), h('span', {}, h('b', {}, a.nome), h('small', {}, tipo === 'album' ? artistaDe(a) : t('comum.musicas', { n: a.musicas.length })))))))) : null;
-    area.replaceChildren(...[grupo(t('albuns.titulo'), as, 'album'), grupo(t('playlists.titulo'), ps, 'playlist'), ms.length ? h('section', {}, h('h2', {}, t(termo ? 'buscar.musicas' : 'buscar.todas')), listaMusicas(ms.map((m) => m.id))) : null].filter(Boolean));
+    area.replaceChildren(...[grupo(t('albuns.titulo'), as, 'album'), grupo(t('playlists.titulo'), ps, 'playlist'), ms.length ? h('section', {}, h('h2', {}, t(termo ? 'buscar.musicas' : 'buscar.todas')), termo ? null : avisoDeRepetidas(), listaMusicas(ms.map((m) => m.id))) : null].filter(Boolean));
   };
   mostrar();
   const c = campoBusca(t('buscar.dica'), L.busca ?? '', (v) => { L.busca = v; clearTimeout(buscar.t); buscar.t = setTimeout(mostrar, 90); });
@@ -129,19 +132,21 @@ export function albuns() {
   const gen = (a) => new Set(a.musicas.map((id) => musica(id)?.genero).filter(Boolean));
   const usados = generosUsados().filter((g) => Object.values(d.albuns).some((a) => gen(a).has(g))).slice(0, 12);
   if (L.filtro && !usados.includes(L.filtro)) L.filtro = null;
-  const palco = h('div', { class: 'area-carrossel' });
+  const palco = h('div', { class: 'area-carrossel' }), escolhendo = modo('albuns');
+  let carro = null;
+  const pe = escolhendo ? barraDoModo('albuns', (id) => { marcar.alternar(id); carro.refazer(); }) : null, marcar = marcarNo('albuns', () => pe?.refazer());
   const mostrar = () => {
     const q = chave(L.buscaAlbum ?? '');
     const l = Object.values(d.albuns).filter((a) => (!L.filtro || gen(a).has(L.filtro)) && (!q || chave(`${a.nome} ${artistaDe(a)}`).includes(q))).sort((a, b) => a.criada - b.criada || ordemNome('nome')(a, b));
     let i = l.findIndex((a) => a.id === L.albumCentro);
     if (i < 0) i = l.findIndex((a) => a.musicas.includes(P.atual()?.id));
     if (i < 0) i = Math.floor((l.length - 1) / 2);
-    palco.replaceChildren(carrossel({ itens: l.map((a) => ({ id: a.id, nome: a.nome, sub: artistaDe(a), capa: capaDe(a), ...(a.artista && a.artista !== '*' ? { subComLink: () => nomesComLink({ artista: a.artista }, true) } : {}) })), inicio: i, rotulo: t('albuns.capas'), anterior: t('albuns.anterior'), proximo: t('albuns.proximo'), vazio: t('albuns.vazio'), aoMudar: (a) => { L.albumCentro = a.id; }, aoAbrir: (a) => { L.album = a.id; L.albumCentro = a.id; ir('albuns'); }, acoes: (a) => acoesAlbum(a.id) }));
+    palco.replaceChildren(carro = carrossel({ marcar, itens: l.map((a) => ({ id: a.id, nome: a.nome, sub: artistaDe(a), capa: capaDe(a), ...(a.artista && a.artista !== '*' ? { subComLink: () => nomesComLink({ artista: a.artista }, true) } : {}) })), inicio: i, rotulo: t('albuns.capas'), anterior: t('albuns.anterior'), proximo: t('albuns.proximo'), vazio: t('albuns.vazio'), aoMudar: (a) => { L.albumCentro = a.id; }, aoAbrir: (a) => { L.album = a.id; L.albumCentro = a.id; ir('albuns'); }, acoes: (a) => acoesAlbum(a.id) }));
   };
   const filtros = h('div', { class: 'fichas' });
   const pintar = () => filtros.replaceChildren(...[null, ...usados].map((g) => ficha(g ?? t('albuns.todos'), (L.filtro ?? null) === g, () => { L.filtro = g; L.albumCentro = null; pintar(); mostrar(); filtros.querySelector('[aria-pressed=true]')?.focus({ focusVisible: false }); })));
   pintar();
-  pag.append(titulo(t('albuns.titulo'), campoBusca(t('albuns.dica'), L.buscaAlbum ?? '', (v) => { L.buscaAlbum = v; mostrar(); }), botoesAparencia()), filtros, palco);
+  pag.append(titulo(t('albuns.titulo'), campoBusca(t('albuns.dica'), L.buscaAlbum ?? '', (v) => { L.buscaAlbum = v; mostrar(); }), botaoSincronizar('albuns', Object.keys(d.albuns).length), botoesAparencia()), ...(escolhendo ? [fraseDoModo('albuns')] : []), filtros, palco, ...(pe ? [pe] : []));
   mostrar();
   return pag;
 }
@@ -156,7 +161,7 @@ export function detalhe({ nome, sub, ids, quadro, desenho, voltar, ctx, emCapas,
   const capas = emCapas && L.modoAlbum === 'capas' && ids.length;
   const seg = emCapas ? h('div', { class: 'segmento', role: 'group' }, [['lista', 'albuns.emLista'], ['capas', 'albuns.emCapas']].map(([v, r]) => h('button', { type: 'button', 'aria-pressed': String((L.modoAlbum ?? 'lista') === v), 'data-foco': `s:${v}`, onclick: () => { L.modoAlbum = v; avisar('desenhar'); } }, t(r)))) : null;
   const corpo = !ids.length ? h('p', { class: 'vazio-texto' }, vazio) : capas
-    ? h('div', { class: 'area-carrossel' }, carrossel({ itens: ids.map((id) => ({ id, nome: musica(id).titulo, sub: `${musica(id).artista}`, capa: musica(id) })), inicio: Math.max(0, ids.indexOf(L.faixaCentro ?? P.atual()?.id)), rotulo: nome, anterior: t('player.anterior'), proximo: t('player.proxima'), aoMudar: (x) => { L.faixaCentro = x.id; }, aoAbrir: (x) => { L.faixaCentro = x.id; if (P.atual()?.id !== x.id) P.tocarLista(ids, ids.indexOf(x.id)); ir('tocando'); } }))
+    ? h('div', { class: 'area-carrossel' }, carrossel({ itens: ids.map((id) => ({ id, nome: musica(id).titulo, sub: nomesTodos(musica(id)), capa: musica(id) })), inicio: Math.max(0, ids.indexOf(L.faixaCentro ?? P.atual()?.id)), rotulo: nome, anterior: t('player.anterior'), proximo: t('player.proxima'), aoMudar: (x) => { L.faixaCentro = x.id; }, aoAbrir: (x) => { L.faixaCentro = x.id; if (P.atual()?.id !== x.id) P.tocarLista(ids, ids.indexOf(x.id)); ir('tocando'); } }))
     : partes ?? listaMusicas(ids, ctx);
   return h('div', { class: `pagina${capas ? ' cheia-altura' : ''} ${classe}` },
     h('div', { class: `ficha-tecnica${capas ? ' baixa' : ''}` }, botao('redondo voltar', t('albuns.voltar'), icone('esquerda', 24, { traco: 2.2 }), voltar, { 'data-voltar': '', 'data-foco': 'voltar' }), desenho ?? (quadro !== undefined ? capa(quadro, 'media') : h('span', { class: 'capa-vazia media' }, icone('coracao', 48, { cheio: true }))),
@@ -193,7 +198,7 @@ export function fila() {
     if (!m) return null;
     const agora = i === indice;
     return h('div', { class: `faixa${agora ? ' atual' : ''}${i < indice ? ' passada' : ''}${pode(m) ? '' : ' fora'}`, role: 'listitem' },
-      h('button', { type: 'button', class: 'faixa-tocar', 'data-linha': '', 'data-foco': `q:${i}`, onclick: (e) => tocarOuAbrir(e, id, () => (agora ? P.alternar() : P.irPara(i))) }, capa(m, 'mini'), h('span', { class: 'nomes' }, h('b', {}, m.titulo), h('small', {}, nomesComLink(m))), h('span', { class: 'album' }, agora ? t('fila.agora') : m.album), h('span', { class: 'dur' }, tempo(m.duracao))),
+      h('button', { type: 'button', class: 'faixa-tocar', 'data-linha': '', 'data-foco': `q:${i}`, onclick: (e) => tocarOuAbrir(e, id, () => (agora ? P.alternar() : P.irPara(i))) }, capa(m, 'mini'), h('span', { class: 'nomes' }, h('b', {}, m.titulo), h('small', { title: nomesTodos(m) }, nomesComLink(m))), h('span', { class: 'album' }, agora ? t('fila.agora') : m.album), h('span', { class: 'dur' }, tempo(m.duracao))),
       i > indice ? [botao('redondo', t('fila.subir'), icone('cima', 20), () => P.moverNaFila(i, -1), { disabled: i === indice + 1, 'data-foco': `c:${id}` }), botao('redondo', t('fila.descer'), icone('baixo', 20), () => P.moverNaFila(i, 1), { disabled: i === f.length - 1, 'data-foco': `b:${id}` })] : null,
       agora ? null : botao('redondo', t('fila.tirar'), icone('xis', 18), () => P.tirarDaFila(i)));
   };
@@ -272,7 +277,8 @@ export function ajustes() {
     c.semBolinha ? null : bloco(t('semBolinha.fundo'), t('semBolinha.fundoTexto'), ['tema', 'transparente', 'opaca'].map((v) => ficha(t(`semBolinha.${v}`), c.fundoBolinha === v, () => mudar({ fundoBolinha: v }), `f:fb${v}`))),
     c.semBolinha ? null : bloco(t('ajustes.minimizar'), t('ajustes.minimizarTexto'), [['', 'bolinha.perguntar'], ['esq', 'bolinha.esquerdo'], ['topo', 'bolinha.topo'], ['dir', 'bolinha.direito']].map(([l, k]) => ficha(t(k), c.bolinha.lembrar ? c.bolinha.lado === l : !l, () => mudar({ bolinha: { lado: l || c.bolinha.lado, lembrar: Boolean(l) } }), `f:l${l}`))),
     bloco(t('ajustes.formato'), t('ajustes.formatoTexto'), ficha(t('ajustes.mp3'), c.formato === 'mp3', () => mudar({ formato: 'mp3' }), 'f:mp3'), ficha(t('ajustes.m4a'), c.formato === 'm4a', () => mudar({ formato: 'm4a' }), 'f:m4a')),
-    bloco(t('ajustes.modulo'), t('ajustes.moduloTexto'), h('span', { id: 'atualizando', role: 'status' }, atualizando !== null ? t('ajustes.atualizando', { n: Math.round(atualizando * 100) }) : modulo.versao ? t('ajustes.moduloVersao', { v: modulo.versao }) : ''), pilula(t('ajustes.atualizar'), atualizar, { disabled: atualizando !== null, foco: 'atualizar' })),
+    bloco(t('ajustes.modulo'), t('ajustes.moduloTexto'), h('span', { id: 'atualizando', role: 'status' }, atualizando !== null ? t('ajustes.atualizando', { n: Math.round(atualizando * 100) }) : modulo.versao ? t('ajustes.moduloVersao', { v: modulo.versao }) : ''), pilula(t('ajustes.atualizar'), atualizar, { disabled: atualizando !== null, foco: 'atualizar' }), pilula(t('ajustes.registro'), async () => { if ((await pedir(window.medusa.baixar.registro(true))) === false) recado(t('ajustes.semRegistro')); }, { foco: 'registro' })),
+    linhasDeSincronizar(bloco),
     bloco(t('ajustes.exemplo'), t('ajustes.exemploTexto'), E.bib?.demo ? (outra ? pilula(t('ajustes.voltarMinha'), async () => { const s = await pedir(bib().usar(outra)); if (s !== undefined) { P.restaurar(s); ir('inicio'); } }, { foco: 'minha' }) : pilula(t('primeira.escolher'), escolherPasta, { foco: 'escolher' })) : pilula(t('ajustes.verExemplo'), (e) => abrirExemplo(e.currentTarget), { foco: 'exemplo' })),
     bloco(t('ajustes.sair'), t(c.semBolinha ? 'semBolinha.sair' : 'ajustes.sairTexto'), pilula(t('ajustes.sair'), () => window.medusa.sair(), { foco: 'sair' })),
     ...linhasNovas(bloco).filter(Boolean),

@@ -1,3 +1,4 @@
+import { cancelarModo, escolherQuemCanta, detalhesDaMusica } from './tela-sincronizar.js';
 import { E, h, t, icone, dados, musica, definirTextos, ao, avisar, chave } from './nucleo.js';
 import { carregarCores, aplicarTema } from './temas.js';
 import * as P from './tocador.js';
@@ -141,7 +142,7 @@ function fundoTocando() {
 let antesDaMusica = 'inicio';
 export function ir(tela) {
   if (tela === 'tocando' && !['tocando', 'capaviva'].includes(E.tela)) antesDaMusica = E.tela;
-  if (tela !== E.tela) esconderAvisoFila();
+  if (tela !== E.tela) { esconderAvisoFila(); E.dados.sinc = null; }
   E.tela = tela;
   fecharPainel();
   document.querySelector('.menu-flutuante')?.fechar();
@@ -186,6 +187,8 @@ ao('desenhar', () => { if (apertado) devendo = true; else { devendo = false; des
 ao('importar', telas.importar);
 ao('escolher-pasta', telas.escolherPasta);
 ao('organizar', organizar);
+ao('quem-canta', escolherQuemCanta);
+ao('detalhes', detalhesDaMusica);
 ao('importar-de-fora', importarMusicas);
 ao('organizou', () => { E.dados.genero = telas.GERAL; ir('generos'); });
 ao('posicao', () => { conteudo?.posicao?.(); barraBaixo?.posicao?.(); mini?.atualizar(); });
@@ -221,7 +224,7 @@ M.ao.biblioteca((b) => {
   E.bib = b;
   if (b && !b.demo) E.dados.bibliotecaMinha = b.id;
   avisar('biblioteca-mudou');
-  if (outra) { P.restaurar(null); for (const k of ['album', 'albumDe', 'playlist', 'genero', 'albumCentro', 'filtro', 'artista', 'artistaDe', 'artistaCentro', 'buscaArtista']) E.dados[k] = null; } else P.conferir();
+  if (outra) { P.restaurar(null); for (const k of ['album', 'albumDe', 'playlist', 'genero', 'albumCentro', 'filtro', 'artista', 'artistaDe', 'artistaCentro', 'buscaArtista', 'sinc']) E.dados[k] = null; } else P.conferir();
   if (E.tela === 'baixar' && !outra && mesmoDisco && seguraDesenho()) return;
   if (outra) lerFila();
   if (conteudo?.atualizar?.()) return;
@@ -263,6 +266,8 @@ addEventListener('keydown', (e) => {
   const a = document.activeElement, menu = document.querySelector('.menu-flutuante');
   if (e.key === 'Escape') {
     if (menu) menu.fechar();
+    // Esc sai do modo de escolher artistas ou álbuns.
+    else if (!painelAberto && ['artistas', 'albuns'].includes(E.tela) && E.dados.sinc && cancelarModo()) e.preventDefault();
     // Em Baixar, Esc faz o mesmo que Cancelar, até com o cursor no campo do link.
     else if (E.tela === 'baixar' && !painelAberto && cancelarTudo()) e.preventDefault();
     else if (painelAberto) { const q = painelAberto; fecharPainel(); document.querySelector(`[data-painel=${q}]`)?.focus(); } else if ($('avisos').firstChild) $('avisos').replaceChildren();

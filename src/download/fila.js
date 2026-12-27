@@ -16,7 +16,7 @@ const ESPERAS = { site: [60, 120, 300, 600, 1200, 1800], internet: [10, 20, 40, 
 const PEDIU_ESPERA = new Set(['site-espere', 'sc-espere', 'youtube-bloqueou']);
 // Tentar de novo não muda nada nestes casos.
 const DEFINITIVOS = new Set(['video-indisponivel', 'video-idade', 'video-ao-vivo', 'sc-removida', 'sc-privada', 'sc-regiao', 'sc-assinantes', 'sc-previa', 'sc-sem-audio', 'sem-audio', 'link-invalido']);
-const MOTIVO = { 'video-indisponivel': 'removida', 'video-idade': 'idade', 'video-ao-vivo': 'ao-vivo', 'sem-audio': 'sem-audio', 'modulo-desatualizado': 'modulo', 'sem-internet': 'internet' };
+const MOTIVO = { 'video-indisponivel': 'removida', 'video-idade': 'idade', 'video-ao-vivo': 'ao-vivo', 'sem-audio': 'sem-audio', 'modulo-desatualizado': 'modulo', 'youtube-recusou': 'recusou', 'sem-internet': 'internet' };
 const motivoDe = (c) => MOTIVO[c] ?? (String(c).startsWith('sc-') ? motivoCurto(c) : 'erro');
 const codigoDe = (e) => e?.codigo ?? (e?.code === 'ENOSPC' ? 'disco-cheio' : ['EACCES', 'EPERM', 'EROFS'].includes(e?.code) ? 'sem-permissao' : /No space left/i.test(`${e?.saidaErro ?? ''}${e?.message ?? ''}`) ? 'disco-cheio' : e?.saidaErro && classificar(e.saidaErro) === 'sem-internet' ? 'sem-internet' : 'erro');
 const VARIOS = { 'pt-BR': 'Vários artistas', en: 'Various artists', es: 'Varios artistas' };
@@ -222,13 +222,19 @@ export class Fila {
     try {
       const guardada = path.join(pasta, 'site.json'), info = await y.info(x.url, { sinal, guardar: guardada });
       // De uma lista de nomes, valem o nome, o artista e o álbum da lista.
-      const titulo = x.daLista || (l.album && l.site === 'youtube') ? x.titulo : info.site === 'soundcloud' ? separarDono(info.titulo, info.artista) : info.titulo, deLa = x.artistaMeu || (x.daLista && x.artista) ? null : info.artista || x.artista, { artista, artistas: todos } = b.artistasCertos({ artista: deLa ?? x.artista, artistas: deLa ? null : x.artistas, titulo });
+      let titulo = x.daLista || (l.album && l.site === 'youtube') ? x.titulo : info.site === 'soundcloud' ? separarDono(info.titulo, info.artista) : info.titulo;
+      // O que a pessoa escolheu, ou a lista de nomes, vale. No resto, decide pelo que o site disse agora.
+      const doAlbum_ = l.album && l.site === 'youtube', p = info.pistas ?? { doSite: null, lados: null, canal: '' };
+      const q = x.artistaMeu || (x.daLista && x.artista) ? { titulo, ...b.artistasCertos({ artista: x.artista, artistas: x.artistas, producao: x.producao, titulo, meu: x.artistaMeu }) }
+        : b.quemCanta({ ...info, titulo, pistas: doAlbum_ ? { ...p, doSite: p.doSite ?? [info.artista || x.artista], lados: null } : info.pistas ?? { doSite: [info.artista || x.artista].filter(Boolean), lados: null, canal: '' } });
+      titulo = q.titulo;
+      const { artista, artistas: todos } = q, sobre = { ...(q.producao ? { producao: q.producao } : {}), ...(q.meu ? { meu: true } : q.confira ? { confira: true } : {}) };
       Object.assign(x, { titulo, artista, duracao: info.duracao || x.duracao });
       if (tem({ videoId: info.videoId, titulo, artista, duracao: info.duracao })) return this._naPlaylist(l);
       const [genero, capa] = [await this._generoDe(l, x, info), await y.capa(info, pasta)];
       const artistas = new Set(l.itens.map((i) => chaveArtista(nomesDaMusica(i)[0])).filter(Boolean));
       const { album, faixa, destino } = this._albumDoItem(l, x, info, artistas);
-      const meta = { titulo, artista, artistas: todos, album, genero, ano: info.ano, ...(faixa ? { faixa } : {}) };
+      const meta = { titulo, artista, artistas: todos, ...sobre, album, genero, ano: info.ano, ...(faixa ? { faixa } : {}) };
       const doAlbum = b.dados.albuns[destino.id]?.artista ?? destino.artista;
       let ultimo = 0;
       const r = await y.baixar({ info, meta: { ...meta, artistaAlbum: doAlbum === '*' ? VARIOS[this.idioma()] ?? VARIOS['pt-BR'] : doAlbum || todos[0] || artista }, formato: this.formato(), capa, pasta, sinal, respostaDoSite: guardada,
