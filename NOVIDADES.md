@@ -1,7 +1,7 @@
 ## Português
 
-- Nova tela Artistas: passe de um para outro como nos álbuns e veja as músicas e os álbuns de cada um.
-- Ao baixar uma playlist, escolha também o álbum e o artista de cada música, ou um só para todas.
+- Nova tela Artistas: um carrossel em pé, que sobe e desce. Abra um artista para ver os álbuns dele, com as músicas dentro.
+- Ao baixar uma playlist, separe por álbum, por artista ou pelos dois. Escolha um para cada música ou um só para todas. O app lembra a sua escolha.
 - Foto dos artistas: o app procura, ou você escolhe e ajusta. Ela fica guardada no seu computador.
 - Clique no nome do artista em qualquer lista para abrir a página dele. Dá para renomear e juntar repetidos, com Desfazer.
 - Leitura mais fácil: os painéis ficaram mais fechados e a Medusa não atrapalha mais o texto.
@@ -10,8 +10,8 @@
 
 ## English
 
-- New Artists screen: move from one to the next like in Albums and see each one's songs and albums.
-- When you download a playlist, choose the album and artist of each song too, or one for all.
+- New Artists screen: an upright carousel that moves up and down. Open an artist to see their albums, with the songs inside.
+- When you download a playlist, sort by album, by artist or both. Choose one for each song or one for all. The app remembers your choice.
 - Artist photos: the app looks for them, or you choose and adjust your own. They stay on your computer.
 - Click an artist's name in any list to open their page. You can rename and merge duplicates, with Undo.
 - Easier to read: panels are more solid, so Medusa no longer gets in the way of the text.
@@ -20,8 +20,8 @@
 
 ## Español
 
-- Nueva pantalla Artistas: pasa de uno a otro como en los álbumes y mira las canciones y los álbumes de cada uno.
-- Al descargar una playlist, elige también el álbum y el artista de cada canción, o uno solo para todas.
+- Nueva pantalla Artistas: un carrusel vertical que sube y baja. Abre un artista para ver sus álbumes, con las canciones dentro.
+- Al descargar una playlist, separa por álbum, por artista o por los dos. Elige uno para cada canción o uno solo para todas. La app recuerda tu elección.
 - Foto de los artistas: la app la busca, o tú la eliges y la ajustas. Queda guardada en tu ordenador.
 - Haz clic en el nombre del artista en cualquier lista para abrir su página. Puedes cambiar el nombre y unir repetidos, con Deshacer.
 - Lectura más fácil: los paneles son más opacos y Medusa ya no estorba el texto.

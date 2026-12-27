@@ -20,69 +20,79 @@
 **Medusa Player** plays the music on your computer. No account, no ads, and everything stays in folders you choose. Medusa keeps you company from the installer to the last song in the queue.
 
 <div align="center">
-<img src="docs/telas/dancas.gif" alt="The four Medusas dancing in the background of Medusa Player" width="100%">
+<img src="docs/telas/artistas.gif" alt="Artists carousel moving from one artist to another" width="100%">
 </div>
 
-## 💃 What's new in 1.1.4
+## 🎤 What's new in 1.1.5
 
-💃 **Four dances, on the beat.** Medusa Hakari, Medusa Halloween, Medusa Heart and Medusa Black Tie, or **All together**.
+🎤 **Your artists now have their own screen**, with photos, albums and songs. And when you download a playlist, you can sort it by album, by artist or both.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/telas/animacoes.png" alt="How many dance"><br>
-<b>🎛️ How many dance</b><br>Just one, Few, Medium or Many. Find it in <b>Themes > Animations</b>.</td>
-<td width="50%" valign="top"><img src="docs/telas/unica.png" alt="A single Medusa dances where you want"><br>
-<b>📍 A single Medusa dances where you want</b><br>Pick her place on the screen. Later, hold <kbd>Ctrl</kbd> to drag her.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/artista-claro.png"><img src="docs/telas/artista-escuro.png" alt="An artist's page, with the album and its songs inside" width="100%"></picture><br>
+<b>🎤 Artists screen with a carousel</b><br>It moves up and down: use the arrows, the mouse wheel, the keyboard, or drag. Two buttons play everything by the artist or add it to the queue. Click the photo to open their page, with the albums and the songs inside.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/foto-artista-claro.png"><img src="docs/telas/foto-artista-escuro.png" alt="Window for adjusting the artist photo" width="100%"></picture><br>
+<b>🖼️ Artist photo</b><br>The app looks for a photo, or you choose one: an image from your computer or an album cover. Adjust it before saving. Changed your mind? <b>Undo</b>.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/telas/tocando.png" alt="One Medusa in Now playing"><br>
-<b>🎵 One Medusa in Now playing</b><br>She dances below the volume when there is room. You can turn her off.</td>
-<td width="50%" valign="top"><img src="docs/telas/album-botoes.png" alt="Buttons on the album"><br>
-<b>➕ Buttons on the album</b><br>Play the album or add it to the queue with one click. Changed your mind? <b>Undo</b>.</td>
-</tr>
-<tr>
-<td colspan="2" align="center"><img src="docs/telas/spotify.png" alt="Spotify and Apple Music playlists" width="70%"><br>
-<b>🔗 Spotify and Apple Music playlists</b><br>The app reads only the names and looks for the songs on YouTube. From Spotify, it reads the first 100.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/passo2-claro.png"><img src="docs/telas/passo2-escuro.png" alt="Albums and artists step, with both options on" width="100%"></picture><br>
+<b>💿 Sort by album, by artist or both</b><br>Works for a playlist or a whole album. Both options start on, and the app remembers your last choice. The genre still applies too.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/escolher-claro.png"><img src="docs/telas/escolher-escuro.png" alt="List for choosing or creating an album" width="100%"></picture><br>
+<b>➕ Create or choose albums and artists</b><br>Use the small arrow next to each song, or select several and change them all at once.</td>
 </tr>
 </table>
 
-⚡ Also: smoother animation, better performance and fixes.
+- 🔗 **Download works by link only.** The options to send a file and paste a list are gone.
+- 👀 **Easier to read.** Panels and text are clearer while the Medusas dance.
+- 👤 **An artist's name opens their page** from lists, albums and the bottom bar. There you can rename and merge duplicates.
 
 ## ✨ What it does
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/icones/letra.svg" width="44" alt=""><br>
+<img src="docs/icones/artista.svg" width="44" alt="Artists up front"><br>
+<b>🎤 Artists up front</b><br>
+A carousel of their own, with photos and a page for each artist, with albums and songs.
+</td>
+<td width="50%" valign="top">
+<img src="docs/icones/album.svg" width="44" alt="Albums and artists in order"><br>
+<b>💿 Albums and artists in order</b><br>
+When you download a playlist, sort it by album, by artist or both.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/icones/letra.svg" width="44" alt="Lyrics and translation"><br>
 <b>🎤 Lyrics and translation</b><br>
 Finds the lyrics by itself and shows the translation alongside. If there are none, it listens to the song on your computer and writes them.
 </td>
 <td width="50%" valign="top">
-<img src="docs/icones/mixer.svg" width="44" alt=""><br>
+<img src="docs/icones/mixer.svg" width="44" alt="Medusa Mixer"><br>
 <b>🎚️ Medusa Mixer</b><br>
 Bass, beat, body, voice and brightness, with ready-made mixes. 8D and 9D make the sound spin around your headphones.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="docs/icones/bolinha.svg" width="44" alt=""><br>
+<img src="docs/icones/bolinha.svg" width="44" alt="A bubble on your screen"><br>
 <b>🫧 A bubble on your screen</b><br>
 Minimize and the player becomes a bubble on the edge. Hold Ctrl and drag it to the left, the right or the top.
 </td>
 <td valign="top">
-<img src="docs/icones/temas.svg" width="44" alt=""><br>
+<img src="docs/icones/temas.svg" width="44" alt="Make it yours"><br>
 <b>🎨 Make it yours</b><br>
 Dark and light themes, wallpapers, animated flowers, moving covers and a character that nods along to the beat.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="docs/icones/baixar.svg" width="44" alt=""><br>
+<img src="docs/icones/baixar.svg" width="44" alt="Quick organizing"><br>
 <b>⚡ Quick organizing</b><br>
 Paste the link of a song or a <b>whole playlist</b>: each song goes to the right genre. No time? Click <b>I'm in a hurry</b> and organize later.
 </td>
 <td valign="top">
-<img src="docs/icones/disco.svg" width="44" alt=""><br>
+<img src="docs/icones/disco.svg" width="44" alt="Your disk, your folders"><br>
 <b>💾 Your disk, your folders</b><br>
 Works with external drives and USB sticks. Unplug one, and the music comes back when the disk does.
 </td>
@@ -92,6 +102,8 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 <details>
 <summary><b>See the full list</b></summary>
 
+- **Artists:** photo, albums and songs for each one. You can rename and merge duplicates, with Undo.
+- **Albums and artists when downloading:** sort by one, the other or both, and change several songs at once.
 - **Lyrics:** they follow the song, with the original and a translation in Portuguese, English or Spanish. You can edit, paste, upload TXT or LRC, minimize them and adjust them for slowed versions.
 - **Moving covers:** gentle motion, your own GIF or video, or a piece of the music video.
 - **Playlists by link:** from YouTube, YouTube Music and SoundCloud. The app suggests genres, skips what you already have and continues where it stopped.
@@ -107,6 +119,29 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 - **Languages:** Portuguese, English and Spanish.
 
 </details>
+
+## 💃 Medusa dances
+
+💃 **Four dances, on the beat.** Medusa Hakari, Medusa Halloween, Medusa Heart and Medusa Black Tie, or **All together**.
+
+<div align="center">
+<img src="docs/telas/dancas.gif" alt="Medusas dancing behind the Albums screen" width="100%">
+</div>
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/telas/animacoes.png" alt="How many dance"><br>
+<b>🎛️ How many dance</b><br>Just one, Few, Medium or Many. Find it in <b>Themes > Animations</b>.</td>
+<td width="50%" valign="top"><img src="docs/telas/unica.png" alt="A single Medusa dances where you want"><br>
+<b>📍 A single Medusa dances where you want</b><br>Pick her place on the screen. Later, hold <kbd>Ctrl</kbd> to drag her.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/telas/tocando.png" alt="One Medusa in Now playing"><br>
+<b>🎵 One Medusa in Now playing</b><br>She dances below the volume when there is room. You can turn her off.</td>
+<td width="50%" valign="top"><img src="docs/telas/album-botoes.png" alt="Buttons on the album"><br>
+<b>➕ Buttons on the album</b><br>Play the album or add it to the queue with one click. Changed your mind? <b>Undo</b>.</td>
+</tr>
+</table>
 
 ## 📸 Screenshots
 
@@ -124,7 +159,8 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 <td><img src="docs/telas/temas.png" alt="Theme picker"><br><div align="center"><b>Themes</b></div></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><img src="docs/telas/bolinha.png" width="50%" alt="Bubble and drawer on the desktop"><br><div align="center"><b>Bubble and drawer</b></div></td>
+<td><img src="docs/telas/bolinha.png" alt="Bubble and drawer on the desktop"><br><div align="center"><b>Bubble and drawer</b></div></td>
+<td><img src="docs/telas/spotify.png" alt="Spotify and Apple Music playlists"><br><div align="center"><b>Spotify and Apple Music playlists</b></div></td>
 </tr>
 </table>
 
@@ -162,9 +198,9 @@ Using a desktop in testing? [Tell us how it went](https://github.com/Mendes-Cejo
 
 ## 🔒 Privacy
 
-<img src="docs/icones/privado.svg" width="44" alt="">
+<img src="docs/icones/privado.svg" width="44" alt="Privacy">
 
-Your music, playlists and settings stay on your computer. The app only uses the internet to download what you ask for, look for lyrics, suggest genres for the songs in a playlist and check for a new version. To find lyrics, only the name, artist, album and length leave your computer, and you can turn that off in **Settings**. To suggest a genre, only the artist's name goes to MusicBrainz. Translation and the listen-and-write feature run on your machine: the audio never leaves it.
+Your music, playlists and settings stay on your computer. The app only uses the internet to download what you ask for, look for lyrics and artist photos, suggest genres for the songs in a playlist and check for a new version. To find lyrics, only the name, artist, album and length leave your computer, and you can turn that off in **Settings**. To suggest a genre, only the artist's name goes to MusicBrainz. If you ask for an artist's photo, only their name and the name of a song or album go to the search, and the photo is stored only on your computer. Translation and the listen-and-write feature run on your machine: the audio never leaves it.
 
 ## 🔧 Under the hood
 
@@ -181,7 +217,7 @@ Medusa Player is written in **JavaScript** (modern ES modules), with **HTML** an
 | **[whisper.cpp](https://github.com/ggml-org/whisper.cpp)** (C++) | Listens to the song and writes the lyrics, on the processor |
 | **[Bergamot](https://github.com/mozilla/translations)** (WebAssembly) | Translates the lyrics on your computer. It is the same engine Firefox uses to translate pages |
 | **[LRCLIB](https://lrclib.net)** | Free service where the lyrics are looked up first |
-| **[MusicBrainz](https://musicbrainz.org)** | Free encyclopedia that helps suggest each artist's genre |
+| **[MusicBrainz](https://musicbrainz.org)** | Free encyclopedia that helps suggest genres and find artist photos |
 | **AppImage + electron-updater** | A single file that updates itself from GitHub |
 
 ### How the app finds the lyrics

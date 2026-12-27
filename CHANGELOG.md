@@ -2,10 +2,10 @@
 
 ## 1.1.5
 
-- **Tela Artistas.** O mesmo carrossel dos álbuns, com busca e ordem de A a Z ou por mais ouvidos. A página de cada artista tem os álbuns, as músicas e os botões Tocar, Aleatório e Pôr na fila.
-- **Nome do artista leva à página dele** em listas, álbuns, na barra e em Tocando agora.
+- **Tela Artistas.** Um carrossel em pé, que sobe e desce, com busca e ordem de A a Z ou por mais ouvidos. A página de cada artista tem os álbuns com as músicas dentro, as Músicas soltas e os botões Tocar, Aleatório e Pôr na fila.
+- **Nome do artista leva à página dele** em listas, álbuns, na tela Álbuns, na barra e em Tocando agora.
 - **Renomear e juntar artistas repetidos**, com Desfazer. Nenhum arquivo muda de lugar.
-- **Álbuns e artistas ao baixar.** Um segundo passo na playlist: álbum e artista de cada música, ou um só para todas. Marque várias e troque de uma vez. O álbum e o artista também ficam dentro do arquivo.
+- **Álbuns e artistas ao baixar.** Um segundo passo na playlist: álbum e artista de cada música, ou um só para todas. As duas chaves são independentes, vêm ligadas, e o app lembra a sua última escolha. Marque várias e troque de uma vez. O álbum e o artista também ficam dentro do arquivo.
 - **Artista ao baixar uma música só**, no mesmo formato da pergunta do álbum.
 - **Foto do artista.** Escolha do computador, use a capa de um álbum ou arraste uma imagem, e ajuste antes de salvar. Sem foto, o app desenha uma capa com a letra do nome e a cor do tema.
 - **Procurar foto.** Primeiro no canal oficial do artista, no YouTube ou no SoundCloud; depois com a ajuda do MusicBrainz e do Wikimedia Commons. Na dúvida, o app pergunta. Só saem do computador o nome do artista e o de uma música ou álbum.
@@ -15,6 +15,7 @@
 - **Cancelar, Esc e o X** funcionam em todas as etapas de Baixar e devolvem a tela limpa.
 - Corrigido: a janela de escolher arquivo desligava os cliques do app, que parecia travado.
 - Corrigido: o botão principal escurecia com o mouse em cima.
+- Corrigido: um clique podia se perder se a tela se atualizasse com o botão do mouse apertado.
 
 Criado por Mendes_Cejota. Desenhos e animações: Mendes_Cejota.
 

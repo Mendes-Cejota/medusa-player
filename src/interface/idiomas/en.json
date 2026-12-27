@@ -1494,7 +1494,7 @@
   "qualFica": "Which name stays?",
   "qualFicaTexto": "Its photo stays too.",
   "juntados": "Everything is under {nome}.",
-  "todasMusicas": "All songs"
+  "soltas": "Songs without an album"
  },
  "foto": {
   "trocar": "Change photo",

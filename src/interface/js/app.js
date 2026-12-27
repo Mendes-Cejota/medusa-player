@@ -176,7 +176,13 @@ let ultima = null;
 ao('tocador', () => { garantir(); F.atualizar(); const id = P.atual()?.id; if (E.tela === 'ajustes' && conteudo && id !== ultima) desenhar(); ultima = id; });
 let capaDe_ = null;
 const trocouMusica = () => { const id = P.atual()?.id, sim = id !== capaDe_; capaDe_ = id; return sim; };
-ao('desenhar', desenhar);
+// Redesenhar com o botão do mouse apertado trocaria o botão debaixo do dedo, e o clique se perderia. Espera soltar.
+let apertado = false, devendo = false;
+addEventListener('pointerdown', () => { apertado = true; }, true);
+const soltou = () => { apertado = false; if (devendo) setTimeout(() => { if (devendo && !apertado) { devendo = false; desenhar(); } }, 0); };
+for (const ev of ['pointerup', 'pointercancel', 'dragend']) addEventListener(ev, soltou, true);
+addEventListener('blur', (e) => { if (e.target === window) soltou(); });
+ao('desenhar', () => { if (apertado) devendo = true; else { devendo = false; desenhar(); } });
 ao('importar', telas.importar);
 ao('escolher-pasta', telas.escolherPasta);
 ao('organizar', organizar);
@@ -285,6 +291,7 @@ addEventListener('keydown', (e) => {
   }
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
+    if (car?.classList.contains('em-pe') && (!a || a === document.body || car.contains(a))) { car.passo(passo); return; }
     const area = a?.closest('#menu, .painel') ?? $('tela');
     const l = area.id === 'tela' && area.querySelector('[data-linha]') ? [...area.querySelectorAll('[data-linha]')] : focaveis(area);
     if (area.id === 'tela' && l[0]?.closest('.grade-seis, .grade-listas, .grade-generos')) return emGrade(l, a, passo);

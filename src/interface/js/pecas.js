@@ -251,15 +251,15 @@ export function listaMusicas(ids, ctx = {}) {
 }
 
 /* ---------- carrossel ---------- */
-const X = [0, 250, 404, 480], ESC = [1, 0.8, 0.64, 0.5];
+const X = [0, 250, 404, 480], ESC = [1, 0.8, 0.64, 0.5], Y = [0, 178, 262, 300];
 // acoes: função que devolve os botões [da esquerda, da direita] de um item. Só o da frente mostra.
-export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbrir, aoMudar, vazio, acoes }) {
+export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbrir, aoMudar, vazio, acoes, emPe = false }) {
   let n = Math.max(0, Math.min(itens.length - 1, inicio));
   const nos = new Map();
   const palco = h('div', { class: 'palco' });
-  const s = h('section', { class: 'carrossel', 'aria-label': rotulo }, palco);
+  const s = h('section', { class: `carrossel${emPe ? ' em-pe' : ''}`, 'aria-label': rotulo }, palco);
   const desenhar = () => {
-    const k0 = Math.min(1, Math.max(0.55, s.clientWidth / 1060)), alt = Math.min(1, Math.max(0.3, (s.clientHeight - 8) / 440));
+    const k0 = Math.min(1, Math.max(0.55, s.clientWidth / 1060)), alt = emPe ? Math.min(1, Math.max(0.3, Math.min((s.clientHeight - 8) / 470, (s.clientWidth - 24) / 640))) : Math.min(1, Math.max(0.3, (s.clientHeight - 8) / 440));
     palco.style.setProperty('--zoom', Math.min(1, alt));
     const ver = new Set();
     for (let i = Math.max(0, n - 4); i <= Math.min(itens.length - 1, n + 4); i++) {
@@ -270,7 +270,7 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
         const nome = h('span', { class: 'nome', title: a.nome }, a.nome), [esq, dir] = acoes(a);
         b = h('div', { class: 'capa-album com-acoes', onclick: (e) => { if (e.target.closest('.acao,.so-frente')) return; const j = itens.indexOf(a); if (j === n) aoAbrir(a); else ir(j); } },
           h('button', { type: 'button', class: 'abre', 'aria-label': [a.nome, a.sub].filter(Boolean).join(', ') }, a.desenho?.() ?? capa(a.capa, 'grande')), a.sobre?.(),
-          h('div', { class: 'pe-album' }, esq, h('div', {}, nome, h('span', { class: 'sub', title: a.sub || null }, a.sub || '\u00a0')), dir));
+          h('div', { class: 'pe-album' }, esq, h('div', {}, nome, h('span', { class: 'sub', title: a.sub || null }, a.subComLink?.() ?? (a.sub || '\u00a0'))), dir));
         if (a.menu) b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (itens.indexOf(a) === n) a.menu(); });
         a.soltar?.(b);
         nos.set(a.id, b);
@@ -281,10 +281,12 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
         nos.set(a.id, b);
         palco.append(b);
       }
-      b.style.transform = `translateX(${sg * X[k] * (0.45 + 0.55 * k0)}px) scale(${ESC[k]}) rotateY(${-sg * (k ? 20 : 0)}deg)`;
+      b.style.transform = emPe ? `translateY(${sg * Y[k]}px) scale(${ESC[k]}) rotateX(${sg * (k ? 16 : 0)}deg)` : `translateX(${sg * X[k] * (0.45 + 0.55 * k0)}px) scale(${ESC[k]}) rotateY(${-sg * (k ? 20 : 0)}deg)`;
       b.style.zIndex = 10 - k;
       b.classList.toggle('longe', k > 2);
       b.classList.toggle('sem-nome', k > 1);
+      b.classList.toggle('na-frente', o === 0);
+      b.querySelectorAll('[data-artista]').forEach((x) => { x.tabIndex = o === 0 ? 0 : -1; });
       const f = b.querySelector('.abre') ?? b;
       f.tabIndex = o === 0 ? 0 : -1;
       f.setAttribute('data-foco', o === 0 ? 'centro' : '');
@@ -310,14 +312,14 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
   let roda = 0;
   s.addEventListener('wheel', (e) => { e.preventDefault(); if (Date.now() - roda < 160) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(d) > 4) { roda = Date.now(); ir(n + Math.sign(d)); } }, { passive: false });
   if (itens.length) { s.append(ant, pro); new ResizeObserver(desenhar).observe(s); desenhar(); } else s.append(h('p', { class: 'vazio' }, vazio));
-  // Arrastar para os lados passa um por um. O clique que termina o arraste não abre nada.
+  // Arrastar para os lados, ou para cima e para baixo quando ele está em pé, passa um por um. O clique que termina o arraste não abre nada.
   let pega = null, arrastou = false;
-  s.addEventListener('pointerdown', (e) => { arrastou = false; if (!e.button && !e.target.closest('.acao,.so-frente,.seta-grande')) pega = { id: e.pointerId, x: e.clientX, n }; });
+  s.addEventListener('pointerdown', (e) => { arrastou = false; if (!e.button && !e.target.closest('.acao,.so-frente,.seta-grande')) pega = { id: e.pointerId, x: emPe ? e.clientY : e.clientX, n }; });
   s.addEventListener('pointermove', (e) => {
     if (pega?.id !== e.pointerId) return;
-    const d = e.clientX - pega.x;
+    const d = (emPe ? e.clientY : e.clientX) - pega.x;
     if (!arrastou && Math.abs(d) > 10) { arrastou = true; s.setPointerCapture(e.pointerId); s.classList.add('arrastando'); }
-    if (arrastou) ir(pega.n - Math.round(d / 170));
+    if (arrastou) ir(pega.n - Math.round(d / (emPe ? 120 : 170)));
   });
   for (const k of ['pointerup', 'pointercancel']) s.addEventListener(k, () => { pega = null; s.classList.remove('arrastando'); });
   s.addEventListener('click', (e) => { if (arrastou) { e.preventDefault(); e.stopPropagation(); arrastou = false; } }, true);

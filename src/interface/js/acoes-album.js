@@ -11,7 +11,7 @@ const DE = 'artista:', doArtista = (id) => (id.startsWith(DE) ? artistaDaChave(i
 const idsDe = (id) => (id.startsWith(DE) ? musicasDoArtista(doArtista(id)) : dados().albuns[id]?.musicas ?? []).filter((x) => musica(x));
 const motivo = (id) => t(!E.bib?.disponivel ? 'avisos.foraAgora' : id.startsWith(DE) ? 'artistas.semArquivos' : 'albuns.semArquivos');
 // Álbum por álbum, cada um na sua ordem, e depois as soltas.
-function musicasDoArtista(a) {
+export function musicasDoArtista(a) {
   if (!a) return [];
   const dele = new Set(a.musicas), l = Object.values(dados().albuns).sort((x, y) => x.criada - y.criada).flatMap((y) => y.musicas.filter((id) => dele.has(id)));
   return [...new Set([...l, ...[...a.musicas].sort((x, y) => ordemNome('titulo')(musica(x) ?? {}, musica(y) ?? {}))])];

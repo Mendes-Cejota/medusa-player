@@ -82,7 +82,7 @@ export const lerLista = (link) => abrirLista(link, () => A.ler(link));
 async function abrirLista(link, pedirLista) {
   largarLista();
   for (const l of [...fila.lotes.values()]) if (l.estado === 'fim' && !l.conta.falhas) F.dispensar(l.id);
-  const eu = L = { id: null, link, cabeca: null, itens: [], fora: new Set(), dentro: new Set(), modo: 'auto', generos: {}, um: null, criar: true, letras: true, lido: false, completa: false, prontos: false, espaco: null, chegou: [], nomes: /spotify|apple/i.test(link), leitura: null, busca: null, passo: 1, separar: { album: 'cada', artista: 'cada' }, albunsNovos: [], artistasNovos: [], umAlbum: null, umArtista: null, doAlbum: {}, doArtista: {}, escolhidas: new Set(), foto: respostaNova() };
+  const eu = L = { id: null, link, cabeca: null, itens: [], fora: new Set(), dentro: new Set(), modo: 'auto', generos: {}, um: null, criar: true, letras: true, lido: false, completa: false, prontos: false, espaco: null, chegou: [], nomes: /spotify|apple/i.test(link), leitura: null, busca: null, passo: 1, separar: { album: E.config.separar?.album === false ? null : 'cada', artista: E.config.separar?.artista === false ? null : 'cada' }, albunsNovos: [], artistasNovos: [], umAlbum: null, umArtista: null, doAlbum: {}, doArtista: {}, escolhidas: new Set(), foto: respostaNova() };
   desenhar();
   const r = await pedirLista();
   // A pessoa cancelou enquanto o link era aberto: a leitura que acabou de começar para também.
@@ -258,16 +258,22 @@ const abrirUmArtista = (b) => { const por = (n) => { L.umArtista = n; L.doArtist
 let noPasso2 = [];
 function linhaPasso2(n) {
   const m = noPasso2[n], al = albumDaLinha(m), ar = artistaDaLinha(m), i = m.i;
-  return h('div', { class: 'linha-lista passo2' }, h('label', {}, h('input', { type: 'checkbox', checked: L.escolhidas.has(i), 'aria-label': y2('marcar', { titulo: m.titulo }), 'data-foco': `sel:${i}`, 'data-linha': '', onchange: (e) => { if (e.target.checked) L.escolhidas.add(i); else L.escolhidas.delete(i); contas(); } }), miniatura(m), nomes(m)),
-    L.separar.album ? botaoGenero(al || y2('semAlbum'), y2('trocarAlbumDe', { titulo: m.titulo, album: al || y2('semAlbum') }), `album:${i}`, (b) => abrirAlbum(b, alvosDe(m)), al ? '' : 'sem') : null,
-    L.separar.artista ? botaoGenero(ar || y2('semArtista'), y2('trocarArtistaDe', { titulo: m.titulo, artista: ar || y2('semArtista') }), `artista:${i}`, (b) => abrirArtistas(b, alvosDe(m)), ar ? '' : 'sem') : null,
+  return h('div', { class: `linha-lista passo2${empilhar() ? ' dupla' : ''}` }, h('label', {}, h('input', { type: 'checkbox', checked: L.escolhidas.has(i), 'aria-label': y2('marcar', { titulo: m.titulo }), 'data-foco': `sel:${i}`, 'data-linha': '', onchange: (e) => { if (e.target.checked) L.escolhidas.add(i); else L.escolhidas.delete(i); contas(); } }), miniatura(m), nomes(m)),
+    L.separar.album || L.separar.artista ? h('div', { class: `setas${empilhar() ? ' empilhadas' : ''}` }, L.separar.album ? botaoGenero(al || y2('semAlbum'), y2('trocarAlbumDe', { titulo: m.titulo, album: al || y2('semAlbum') }), `album:${i}`, (b) => abrirAlbum(b, alvosDe(m)), al ? '' : 'sem') : null,
+    L.separar.artista ? botaoGenero(ar || y2('semArtista'), y2('trocarArtistaDe', { titulo: m.titulo, artista: ar || y2('semArtista') }), `artista:${i}`, (b) => abrirArtistas(b, alvosDe(m)), ar ? '' : 'sem') : null) : null,
     h('span', { class: 'dura' }, m.duracao ? tempo(m.duracao) : ''));
 }
 const quemSemFoto = () => { if (!L.separar.artista) return []; const l = []; for (const m of marcadas()) { const p = artistaDaLinha(m); for (const n of [p, ...nomesDaMusica({ artista: m.artista, artistas: m.artistas, titulo: m.titulo }).slice(1)]) if (n) l.push({ nome: n, musicas: [{ titulo: m.titulo, album: m.album, videoId: m.videoId }] }); } return semFoto(l).filter((a) => !L.artistasNovos.some((n) => n.foto && chaveArtista(n.nome) === a.k)); };
 const pergunta = () => h('div', { id: 'pergunta-foto' }, perguntaFotos({ quem: quemSemFoto, resp: L.foto, aoMudar: refazerFoto }));
 function refazerFoto() { const e = document.getElementById('pergunta-foto'); if (!e || !L) return; const f = e.contains(document.activeElement) ? document.activeElement.dataset.foco : null; e.replaceWith(pergunta()); if (f) document.querySelector(`#pergunta-foto [data-foco="${CSS.escape(f)}"]`)?.focus({ focusVisible: false }); }
+// São duas chaves independentes. A última escolha vale para a próxima playlist.
+async function lembrarSeparar() { const v = { album: Boolean(L.separar.album), artista: Boolean(L.separar.artista) }; E.config.separar = v; await pedir(window.medusa.config({ separar: v })); }
+// Sem espaço para as duas setinhas ao lado do nome, elas ficam uma embaixo da outra.
+const ESTREITA = matchMedia('(max-width:1300px)'), DUPLA = 104;
+const empilhar = () => ESTREITA.matches && Boolean(L.separar.album && L.separar.artista);
+ESTREITA.addEventListener('change', () => { if (L?.passo === 2 && naTela()) desenhar(); });
 function colunaSeparar() {
-  const chaveDe = (k, rotulo) => h('button', { type: 'button', class: 'chave-separar', role: 'switch', 'aria-checked': String(Boolean(L.separar[k])), 'data-foco': `sep:${k}`, onclick: () => { L.separar[k] = L.separar[k] ? null : 'cada'; desenhar(); } }, h('b', {}, y2(rotulo)), h('i', { class: 'trilho', 'aria-hidden': 'true' }));
+  const chaveDe = (k, rotulo) => h('button', { type: 'button', class: 'chave-separar', role: 'switch', 'aria-checked': String(Boolean(L.separar[k])), 'data-foco': `sep:${k}`, onclick: () => { L.separar[k] = L.separar[k] ? null : 'cada'; lembrarSeparar(); desenhar(); } }, h('b', {}, y2(rotulo)), h('i', { class: 'trilho', 'aria-hidden': 'true' }));
   const modos = (k, um, valor, abrir) => (L.separar[k] ? h('div', { class: 'modos', role: 'group' }, [['cada', `${k}Cada`], ['um', um]].map(([v, r]) => [h('button', { type: 'button', class: `modo baixo${L.separar[k] === v ? ' ligado' : ''}`, 'aria-pressed': String(L.separar[k] === v), 'data-foco': `sep:${k}:${v}`, onclick: () => {
     L.separar[k] = v;
     // O álbum novo já vem com o nome e a capa da playlist. Dá para trocar.
@@ -283,7 +289,7 @@ const passos = () => h('ol', { class: 'passos', 'aria-label': y2('passos') }, [[
 function telaPasso2() {
   noPasso2 = marcadas();
   for (const i of L.escolhidas) if (!noPasso2.some((m) => m.i === i)) L.escolhidas.delete(i);
-  peca = listaLonga(`p${L.id}`, () => noPasso2.length, linhaPasso2, x('musicas'));
+  peca = listaLonga(`p${L.id}`, () => noPasso2.length, linhaPasso2, x('musicas'), empilhar() ? DUPLA : BAIXA);
   const refazer = peca.mudou;
   // Durante a procura no YouTube, a lista das marcadas ainda pode mudar.
   peca.mudou = () => { if (L) noPasso2 = marcadas(); refazer(); };

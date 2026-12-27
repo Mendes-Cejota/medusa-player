@@ -20,69 +20,79 @@ Português | [English](README.en.md) | [Español](README.es.md)
 O **Medusa Player** toca as músicas que estão no seu computador. Não pede conta, não mostra anúncio e guarda tudo em pastas que você escolhe. A Medusa acompanha você do instalador até a última música da fila.
 
 <div align="center">
-<img src="docs/telas/dancas.gif" alt="As quatro Medusas dançando no fundo do Medusa Player" width="100%">
+<img src="docs/telas/artistas.gif" alt="Carrossel da tela Artistas passando de um artista para outro" width="100%">
 </div>
 
-## 💃 Novidades da 1.1.4
+## 🎤 Novidades da 1.1.5
 
-💃 **Quatro danças no ritmo.** Medusa Hakari, Medusa Halloween, Medusa Coração e Medusa Gravata Preta, ou **Todas juntas**.
+🎤 **Seus artistas ganharam uma tela só deles**, com foto, álbuns e músicas. E, ao baixar uma playlist, você separa tudo por álbum, por artista ou pelos dois.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/telas/animacoes.png" alt="Quantas dançam"><br>
-<b>🎛️ Quantas dançam</b><br>Única, Poucas, Médio ou Muitas. Fica em <b>Temas > Animações</b>.</td>
-<td width="50%" valign="top"><img src="docs/telas/unica.png" alt="A Única dança onde você quiser"><br>
-<b>📍 A Única dança onde você quiser</b><br>Escolha o lugar na tela. Depois, segure <kbd>Ctrl</kbd> para arrastar.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/artista-claro.png"><img src="docs/telas/artista-escuro.png" alt="Página de um artista, com o álbum e as músicas dentro" width="100%"></picture><br>
+<b>🎤 Tela Artistas em carrossel</b><br>Ele sobe e desce: use as setas, a roda do mouse, o teclado ou arraste. Dois botões tocam tudo do artista ou põem na fila. Clique na foto para abrir a página dele, com os álbuns e as músicas dentro.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/foto-artista-claro.png"><img src="docs/telas/foto-artista-escuro.png" alt="Janela para ajustar a foto do artista" width="100%"></picture><br>
+<b>🖼️ Foto do artista</b><br>O app procura a foto, ou você escolhe: uma imagem do computador ou a capa de um álbum. Ajuste antes de salvar. Mudou de ideia? <b>Desfazer</b>.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/telas/tocando.png" alt="Uma Medusa em Tocando agora"><br>
-<b>🎵 Uma Medusa em Tocando agora</b><br>Ela dança embaixo do volume, quando há espaço. Dá para desligar.</td>
-<td width="50%" valign="top"><img src="docs/telas/album-botoes.png" alt="Botões no álbum"><br>
-<b>➕ Botões no álbum</b><br>Toque o álbum ou ponha na fila com um clique. Mudou de ideia? <b>Desfazer</b>.</td>
-</tr>
-<tr>
-<td colspan="2" align="center"><img src="docs/telas/spotify.png" alt="Playlists do Spotify e do Apple Music" width="70%"><br>
-<b>🔗 Playlists do Spotify e do Apple Music</b><br>O app lê só os nomes e procura as músicas no YouTube. Do Spotify, lê as 100 primeiras.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/passo2-claro.png"><img src="docs/telas/passo2-escuro.png" alt="Passo Álbuns e artistas, com as duas opções ligadas" width="100%"></picture><br>
+<b>💿 Separar por álbum, por artista ou pelos dois</b><br>Vale para uma playlist ou um álbum inteiro. As duas opções já vêm ligadas, e o app lembra a sua última escolha. O gênero continua valendo junto.</td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/escolher-claro.png"><img src="docs/telas/escolher-escuro.png" alt="Lista para escolher ou criar um álbum" width="100%"></picture><br>
+<b>➕ Criar ou escolher álbuns e artistas</b><br>Use a setinha ao lado de cada música, ou marque várias e troque de uma vez.</td>
 </tr>
 </table>
 
-⚡ E também: animação mais fluida, melhorias de desempenho e correções.
+- 🔗 **Baixar funciona só por link.** As opções de enviar arquivo e colar lista saíram.
+- 👀 **Leitura mais fácil.** Painéis e textos ficaram mais nítidos com as Medusas dançando.
+- 👤 **O nome do artista leva à página dele** nas listas, nos álbuns e na barra de baixo. Lá dá para renomear e juntar repetidos.
 
 ## ✨ O que ele faz
 
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/icones/letra.svg" width="44" alt=""><br>
+<img src="docs/icones/artista.svg" width="44" alt="Artistas em destaque"><br>
+<b>🎤 Artistas em destaque</b><br>
+Um carrossel só deles, com foto e uma página para cada artista, com os álbuns e as músicas.
+</td>
+<td width="50%" valign="top">
+<img src="docs/icones/album.svg" width="44" alt="Álbuns e artistas em ordem"><br>
+<b>💿 Álbuns e artistas em ordem</b><br>
+Ao baixar uma playlist, separe por álbum, por artista ou pelos dois.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/icones/letra.svg" width="44" alt="Letra e tradução"><br>
 <b>🎤 Letra e tradução</b><br>
 Procura a letra sozinho e mostra a tradução ao lado. Se não achar, ouve a música no seu computador e escreve.
 </td>
 <td width="50%" valign="top">
-<img src="docs/icones/mixer.svg" width="44" alt=""><br>
+<img src="docs/icones/mixer.svg" width="44" alt="Medusa Mixer"><br>
 <b>🎚️ Medusa Mixer</b><br>
 Grave, batida, corpo, voz e brilho, com misturas prontas. O 8D e o 9D fazem o som girar no fone.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="docs/icones/bolinha.svg" width="44" alt=""><br>
+<img src="docs/icones/bolinha.svg" width="44" alt="Bolinha na tela"><br>
 <b>🫧 Bolinha na tela</b><br>
 Minimize e o player vira uma bolinha na borda. Segure Ctrl e arraste para a esquerda, a direita ou o topo.
 </td>
 <td valign="top">
-<img src="docs/icones/temas.svg" width="44" alt=""><br>
+<img src="docs/icones/temas.svg" width="44" alt="Do seu jeito"><br>
 <b>🎨 Do seu jeito</b><br>
 Temas escuros e claros, papel de parede, flores animadas, capas em movimento e uma personagem que balança a cabeça na batida.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="docs/icones/baixar.svg" width="44" alt=""><br>
+<img src="docs/icones/baixar.svg" width="44" alt="Organização rápida"><br>
 <b>⚡ Organização rápida</b><br>
 Cole o link de uma música ou de uma <b>playlist inteira</b>: cada uma vai para o gênero certo. Com pressa? Clique em <b>Estou com pressa</b> e organize depois.
 </td>
 <td valign="top">
-<img src="docs/icones/disco.svg" width="44" alt=""><br>
+<img src="docs/icones/disco.svg" width="44" alt="Seu disco, suas pastas"><br>
 <b>💾 Seu disco, suas pastas</b><br>
 Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam quando o disco voltar.
 </td>
@@ -92,6 +102,8 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 <details>
 <summary><b>Ver a lista completa</b></summary>
 
+- **Artistas:** foto, álbuns e músicas de cada um. Dá para renomear e juntar repetidos, com Desfazer.
+- **Álbuns e artistas ao baixar:** separe por um, pelo outro ou pelos dois, e troque várias músicas de uma vez.
 - **Letra:** acompanha a música, com original e tradução em português, inglês e espanhol. Dá para editar, colar, enviar TXT ou LRC, minimizar e ajustar para versões slowed.
 - **Capas em movimento:** movimento suave, um GIF ou vídeo seu, ou um trecho do clipe.
 - **Playlists por link:** do YouTube, do YouTube Music e do SoundCloud. O app sugere os gêneros, não baixa o que você já tem e continua de onde parou.
@@ -107,6 +119,29 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 - **Idiomas:** português, inglês e espanhol.
 
 </details>
+
+## 💃 A Medusa dança
+
+💃 **Quatro danças no ritmo.** Medusa Hakari, Medusa Halloween, Medusa Coração e Medusa Gravata Preta, ou **Todas juntas**.
+
+<div align="center">
+<img src="docs/telas/dancas.gif" alt="As Medusas dançando no fundo da tela Álbuns" width="100%">
+</div>
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/telas/animacoes.png" alt="Quantas dançam"><br>
+<b>🎛️ Quantas dançam</b><br>Única, Poucas, Médio ou Muitas. Fica em <b>Temas > Animações</b>.</td>
+<td width="50%" valign="top"><img src="docs/telas/unica.png" alt="A Única dança onde você quiser"><br>
+<b>📍 A Única dança onde você quiser</b><br>Escolha o lugar na tela. Depois, segure <kbd>Ctrl</kbd> para arrastar.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/telas/tocando.png" alt="Uma Medusa em Tocando agora"><br>
+<b>🎵 Uma Medusa em Tocando agora</b><br>Ela dança embaixo do volume, quando há espaço. Dá para desligar.</td>
+<td width="50%" valign="top"><img src="docs/telas/album-botoes.png" alt="Botões no álbum"><br>
+<b>➕ Botões no álbum</b><br>Toque o álbum ou ponha na fila com um clique. Mudou de ideia? <b>Desfazer</b>.</td>
+</tr>
+</table>
 
 ## 📸 Telas
 
@@ -124,7 +159,8 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 <td><img src="docs/telas/temas.png" alt="Escolha de temas"><br><div align="center"><b>Temas</b></div></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><img src="docs/telas/bolinha.png" width="50%" alt="Bolinha e gavetinha na área de trabalho"><br><div align="center"><b>Bolinha e gavetinha</b></div></td>
+<td><img src="docs/telas/bolinha.png" alt="Bolinha e gavetinha na área de trabalho"><br><div align="center"><b>Bolinha e gavetinha</b></div></td>
+<td><img src="docs/telas/spotify.png" alt="Playlists do Spotify e do Apple Music"><br><div align="center"><b>Playlists do Spotify e do Apple Music</b></div></td>
 </tr>
 </table>
 
@@ -162,9 +198,9 @@ Usa um ambiente em teste? [Conte como foi](https://github.com/Mendes-Cejota/medu
 
 ## 🔒 Privacidade
 
-<img src="docs/icones/privado.svg" width="44" alt="">
+<img src="docs/icones/privado.svg" width="44" alt="Privacidade">
 
-Suas músicas, playlists e ajustes ficam no seu computador. O app usa a internet só para baixar o que você pedir, procurar letras sugerir o gênero das músicas de uma playlist e ver se há versão nova. Para achar a letra, só o nome, o artista, o álbum e a duração saem do computador, e dá para desligar em **Ajustes**. Para sugerir o gênero, só o nome do artista vai para o MusicBrainz. A tradução e a função de ouvir e escrever a letra rodam na sua máquina: o áudio nunca sai dela.
+Suas músicas, playlists e ajustes ficam no seu computador. O app usa a internet só para baixar o que você pedir, procurar letras e fotos de artistas, sugerir o gênero das músicas de uma playlist e ver se há versão nova. Para achar a letra, só o nome, o artista, o álbum e a duração saem do computador, e dá para desligar em **Ajustes**. Para sugerir o gênero, só o nome do artista vai para o MusicBrainz. Se você pedir a foto do artista, só o nome dele e o de uma música ou álbum vão para a busca, e a foto fica guardada só com você. A tradução e a função de ouvir e escrever a letra rodam na sua máquina: o áudio nunca sai dela.
 
 ## 🔧 Debaixo do capô
 
@@ -181,7 +217,7 @@ O Medusa Player é escrito em **JavaScript** (módulos ES modernos), com **HTML*
 | **[whisper.cpp](https://github.com/ggml-org/whisper.cpp)** (C++) | Ouve a música e escreve a letra, no processador |
 | **[Bergamot](https://github.com/mozilla/translations)** (WebAssembly) | Traduz a letra no computador. É o mesmo motor da tradução do Firefox |
 | **[LRCLIB](https://lrclib.net)** | Serviço livre onde a letra é procurada primeiro |
-| **[MusicBrainz](https://musicbrainz.org)** | Enciclopédia livre que ajuda a sugerir o gênero dos artistas |
+| **[MusicBrainz](https://musicbrainz.org)** | Enciclopédia livre que ajuda a sugerir o gênero e a achar a foto dos artistas |
 | **AppImage + electron-updater** | Um arquivo só, que se atualiza pelo GitHub |
 
 ### Como o app acha a letra

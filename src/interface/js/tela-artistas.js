@@ -1,9 +1,9 @@
-// Artistas: o mesmo carrossel dos álbuns, e a página de cada artista.
+// Artistas: um carrossel em pé, diferente do de álbuns, e a página de cada artista.
 import { E, h, t, icone, chave, dados, musica, total, avisar, ordemNome } from './nucleo.js';
 import * as P from './tocador.js';
-import { carrossel, cartao, pilula, ficha, pedir, confirmar, dialogo, perguntarNome, capa, capaDe } from './pecas.js';
+import { carrossel, cartao, pilula, ficha, pedir, confirmar, dialogo, perguntarNome, listaMusicas, capa, capaDe } from './pecas.js';
 import { titulo, campoBusca, botoesAparencia, detalhe } from './telas.js';
-import { acoesArtista, acoesAlbum, avisoDesfazer } from './acoes-album.js';
+import { acoesArtista, acoesAlbum, avisoDesfazer, musicasDoArtista } from './acoes-album.js';
 import { artistas, artistaDaChave, artistaDoNome } from './quem.js';
 import { fotoDe, trocarFoto, aceitarSoltar, botaoCamera } from './foto-artista.js';
 import { caixaFotos, procurar, procurarQueFaltam, quantosSemFoto, temBusca } from './fotos-busca.js';
@@ -25,7 +25,7 @@ export function telaArtistas() {
     if (i < 0) i = l.findIndex((a) => a.musicas.includes(P.atual()?.id));
     if (i < 0) i = L.ordemArtistas === 'ouvidos' ? 0 : Math.floor((l.length - 1) / 2);
     const itens = l.map((a) => ({ id: a.k, nome: a.nome, sub: t('comum.musicas', { n: a.musicas.length }), desenho: () => fotoDe(a, 'grande'), sobre: () => botaoCamera(a, () => mudarFoto(a)), menu: () => mudarFoto(a), soltar: (e) => aceitarSoltar(e, a) }));
-    carro = carrossel({ itens, inicio: i, rotulo: x('todos'), anterior: x('anterior'), proximo: x('proximo'), vazio: x('nenhum'), aoMudar: (a) => { L.artistaCentro = a.id; }, aoAbrir: (a) => { L.artista = L.artistaCentro = a.id; L.artistaDe = null; avisar('ir', 'artistas'); }, acoes: (a) => acoesArtista(a.id) });
+    carro = carrossel({ emPe: true, itens, inicio: i, rotulo: x('todos'), anterior: x('anterior'), proximo: x('proximo'), vazio: x('nenhum'), aoMudar: (a) => { L.artistaCentro = a.id; }, aoAbrir: (a) => { L.artista = L.artistaCentro = a.id; L.artistaDe = null; avisar('ir', 'artistas'); }, acoes: (a) => acoesArtista(a.id) });
     palco.replaceChildren(carro);
   };
   // O carrossel vai até o artista. Primeiro quem começa com o que foi escrito.
@@ -50,8 +50,11 @@ export function telaArtistas() {
 }
 
 function pagina(a) {
-  const ids = [...a.musicas].sort((p, q) => ordemNome('titulo')(musica(p), musica(q))), deles = new Set(ids);
-  const albuns = Object.values(dados().albuns).filter((y) => y.musicas.some((id) => deles.has(id))).sort((p, q) => p.criada - q.criada);
+  const ids = musicasDoArtista(a), deles = new Set(ids), vistas = new Set();
+  // Cada álbum com as músicas dele que são deste artista, na ordem do álbum.
+  const albuns = Object.values(dados().albuns).map((y) => ({ y, l: y.musicas.filter((id) => deles.has(id)) })).filter((p) => p.l.length).sort((p, q) => p.y.criada - q.y.criada);
+  for (const { l } of albuns) for (const id of l) vistas.add(id);
+  const soltas = ids.filter((id) => !vistas.has(id));
   const voltar = () => { L.artista = null; const de = L.artistaDe; L.artistaDe = null; L.artistaCentro = a.k; avisar('ir', de && de !== 'artistas' ? de : 'artistas'); };
   const mudou = (r) => { if (!r) return; L.artista = r.k; avisar('desenhar'); avisoDesfazer(x(r.juntou ? 'juntados' : 'renomeado', { nome: r.nome }), async () => { await pedir(window.medusa.biblioteca.desfazer(r.volta)); L.artista = a.k; avisar('desenhar'); }, 'ar:renomear'); };
   const renomear = async () => {
@@ -63,9 +66,12 @@ function pagina(a) {
   };
   const foto = aceitarSoltar(h('div', { class: 'foto-pagina', oncontextmenu: (e) => { e.preventDefault(); mudarFoto(a); } }, fotoDe(a, 'media', a.nome), botaoCamera(a, () => mudarFoto(a))), a);
   const [fila] = acoesArtista(a.k);
-  const cartoes = albuns.length ? h('section', { class: 'albuns-artista' }, h('h2', {}, t('albuns.titulo')), h('div', { class: 'grade-listas' }, albuns.map((y) => h('div', { class: 'cartao-album' }, h('button', { type: 'button', class: 'cartao-lista vidro', 'data-linha': '', 'data-foco': `a:${y.id}`, onclick: () => { L.album = y.id; L.albumDe = a.k; avisar('ir', 'albuns'); } }, capa(capaDe(y)), h('span', {}, h('b', {}, y.nome), h('small', {}, t('comum.musicas', { n: y.musicas.length })))), h('span', { class: 'botoes-album' }, acoesAlbum(y.id, 20)))))) : null;
+  const partes = [...albuns.map(({ y, l }) => h('section', { class: 'album-artista' }, h('div', { class: 'topo-album vidro' },
+    h('button', { type: 'button', 'data-foco': `a:${y.id}`, onclick: () => { L.album = y.id; L.albumDe = a.k; avisar('ir', 'albuns'); } }, capa(capaDe(y)), h('span', {}, h('b', {}, y.nome), h('small', {}, t('comum.musicas', { n: l.length })))),
+    h('span', { class: 'acoes-topo' }, acoesAlbum(y.id, 20))), listaMusicas(l, { chave: `ar${y.id}` }))),
+  ...(soltas.length ? [h('section', { class: 'album-artista soltas' }, h('h2', {}, x('soltas')), listaMusicas(soltas, { chave: 'ar' }))] : [])];
   const porNaFila = pilula(x('porNaFila'), () => fila.click(), { icone: 'porAlbum', foco: 'ar:fila' });
-  return detalhe({ nome: a.nome, sub: null, ids, desenho: foto, voltar, ctx: { chave: 'ar' }, classe: 'pagina-artista', acoes: [porNaFila, pilula(t('playlists.renomear'), renomear, { foco: 'ar:renomear' }), artistas().por.size > 1 ? pilula(x('juntarCurto'), async () => mudou(await juntar(a)), { foco: 'ar:juntar' }) : null], antes: [caixaFotos({ curta: true }), cartoes, cartoes ? h('h2', { class: 'todas-artista' }, x('todasMusicas')) : null] });
+  return detalhe({ nome: a.nome, sub: null, ids, desenho: foto, voltar, ctx: { chave: 'ar' }, classe: 'pagina-artista', acoes: [porNaFila, pilula(t('playlists.renomear'), renomear, { foco: 'ar:renomear' }), artistas().por.size > 1 ? pilula(x('juntarCurto'), async () => mudou(await juntar(a)), { foco: 'ar:juntar' }) : null], antes: [caixaFotos({ curta: true })], partes });
 }
 
 // Escolhe o outro artista e qual dos dois nomes fica. A foto é a de quem fica.
