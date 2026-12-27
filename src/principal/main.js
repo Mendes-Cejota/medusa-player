@@ -42,6 +42,7 @@ import { levantar, apagarMusicas, apagarExtras } from '../instalador/musicas.js'
 import { CABELOS } from '../interface/js/cabelos.js';
 import { Achador } from '../download/achar.js';
 import { Fotos } from '../download/fotos.js';
+import { imagemDoLink } from '../download/imagem-link.js';
 import { FotosArtistas } from './fotos-artistas.js';
 import { eDanca, unicaValida } from '../interface/js/dancas.js';
 import { ambienteLimpo, abrirSolto } from './processos.js';
@@ -516,6 +517,15 @@ function registrarPedidos() {
     if ((await fsp.stat(r.filePaths[0])).size > 40e6) throw erro('foto-grande');
     return new Uint8Array(await fsp.readFile(r.filePaths[0]));
   });
+  // Baixa só a imagem do link colado, e só quando a pessoa pede. Uma de cada vez.
+  let pegando = null;
+  atenderPedido('artistas:imagem-link', async (link) => {
+    if (typeof link !== 'string' || link.length > 56e6) throw erro('foto-link');
+    pegando?.abort();
+    const c = pegando = new AbortController();
+    try { return new Uint8Array(await imagemDoLink(link, { agente: musicbrainz.agente, sinal: c.signal })); } finally { if (pegando === c) pegando = null; }
+  });
+  atenderPedido('artistas:imagem-parar', async () => { pegando?.abort(); });
   atenderPedido('fotos:ver', async () => fotosArtistas.ver());
   atenderPedido('fotos:procurar', async (l, trocar) => {
     if (!Array.isArray(l) || l.length > 20000) throw erro('pedido-invalido');

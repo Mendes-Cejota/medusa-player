@@ -25,7 +25,16 @@ O **Medusa Player** toca as músicas que estão no seu computador. Não pede con
 
 ## 🔄 Novidades da 1.1.6
 
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar.png" alt="Sincronizar: marque os que são o mesmo" width="100%"><br><b>Sincronizar: marque os que são o mesmo</b></td>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar-confirmar.png" alt="Escolha em quem fica tudo" width="100%"><br><b>Escolha em quem fica tudo</b></td>
+<td width="33%" valign="top"><img src="docs/telas/foto-link.png" alt="Cole o link de uma imagem" width="100%"><br><b>Cole o link de uma imagem</b></td>
+</tr>
+</table>
+
 - **Sincronizar.** Em Artistas e em Álbuns, clique nos que são o mesmo e junte tudo em um nome só. Os arquivos também são atualizados, e Desfazer devolve tudo.
+- **Foto por link.** Em Trocar foto, use Colar link da imagem. Pode ser de qualquer site que mostre a imagem sem pedir conta.
 - **Quem canta é o artista.** Produtor e convidado não viram mais cartão separado. O convidado aparece ao lado do nome, e a produção fica nos Detalhes da música.
 - **Participações.** Na página do artista, as músicas em que ele é convidado ficam separadas.
 - **Confira.** Na dúvida de quem canta, o app avisa e deixa você escolher.
@@ -210,7 +219,7 @@ Usa um ambiente em teste? [Conte como foi](https://github.com/Mendes-Cejota/medu
 
 <img src="docs/icones/privado.svg" width="44" alt="Privacidade">
 
-Suas músicas, playlists e ajustes ficam no seu computador. O app usa a internet só para baixar o que você pedir, procurar letras e fotos de artistas, sugerir o gênero das músicas de uma playlist e ver se há versão nova. Para achar a letra, só o nome, o artista, o álbum e a duração saem do computador, e dá para desligar em **Ajustes**. Para sugerir o gênero, só o nome do artista vai para o MusicBrainz. Se você pedir a foto do artista, só o nome dele e o de uma música ou álbum vão para a busca, e a foto fica guardada só com você. A tradução e a função de ouvir e escrever a letra rodam na sua máquina: o áudio nunca sai dela.
+Suas músicas, playlists e ajustes ficam no seu computador. O app usa a internet só para baixar o que você pedir, procurar letras e fotos de artistas, sugerir o gênero das músicas de uma playlist e ver se há versão nova. Para achar a letra, só o nome, o artista, o álbum e a duração saem do computador, e dá para desligar em **Ajustes**. Para sugerir o gênero, só o nome do artista vai para o MusicBrainz. Se você colar o link de uma imagem, o app abre só esse endereço. Se você pedir a foto do artista, só o nome dele e o de uma música ou álbum vão para a busca, e a foto fica guardada só com você. A tradução e a função de ouvir e escrever a letra rodam na sua máquina: o áudio nunca sai dela.
 
 ## 🔧 Debaixo do capô
 

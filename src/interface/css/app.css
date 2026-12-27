@@ -1161,3 +1161,7 @@ button.confira{align-self:center;margin:2px auto 6px;padding:0 12px;font-size:14
 .fichas>.frase-sinc{margin:0 8px 0 0}
 .onde-esta{font-size:14px;overflow-wrap:anywhere;color:var(--tx2)}
 @media (max-width:860px){.cabeca:has([data-foco=sinc]) .busca{width:170px}}
+.foto-link{width:min(520px,calc(100vw - 40px))}
+.foto-link .campo{margin-top:16px}
+.foto-link .erro{margin-top:12px}
+.foto-link .erro:empty{display:none}

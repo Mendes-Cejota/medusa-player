@@ -10,6 +10,7 @@
 - **Confira** marca as músicas em que não há certeza de quem canta. Em uma playlist quase toda de um cantor, o app sugere o nome dele para as outras.
 - **Músicas repetidas:** aviso ao baixar, com Baixar mesmo assim, e comparação lado a lado das que já existem. A que sai vai para a lixeira do sistema.
 - **Download:** uma nova tentativa quando o site recusa por um momento. A mensagem de módulo desatualizado só aparece quando há versão mais nova. O erro completo fica guardado no computador.
+- **Colar link da imagem** em Trocar foto. Vale o endereço da imagem ou de uma página que indique a imagem dela, de qualquer site aberto. O app não usa conta nem cookies e não abre endereços da rede de casa.
 - **Fotos dos artistas:** com o serviço cheio, o app tenta de novo sozinho depois de alguns minutos.
 - Corrigido: com vários artistas, cada nome caía em uma linha. Agora ficam em uma só, e todas as linhas têm a mesma altura.
 - Corrigido: o nome do artista cortado no topo da página.

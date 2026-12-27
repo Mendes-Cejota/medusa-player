@@ -25,7 +25,16 @@
 
 ## 🔄 Novedades de la 1.1.6
 
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar.png" alt="Sincronizar: marca los que son el mismo" width="100%"><br><b>Sincronizar: marca los que son el mismo</b></td>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar-confirmar.png" alt="Elige en qué nombre queda todo" width="100%"><br><b>Elige en qué nombre queda todo</b></td>
+<td width="33%" valign="top"><img src="docs/telas/foto-link.png" alt="Pega el enlace de una imagen" width="100%"><br><b>Pega el enlace de una imagen</b></td>
+</tr>
+</table>
+
 - **Sincronizar.** En Artistas y en Álbumes, haz clic en los que son el mismo y une todo en un solo nombre. Los archivos también se actualizan, y Deshacer lo devuelve todo.
+- **Foto por enlace.** En Cambiar foto, usa Pegar enlace de la imagen. Puede ser de cualquier sitio que muestre la imagen sin pedir cuenta.
 - **El artista es quien canta.** Productores e invitados ya no tienen tarjeta aparte. El invitado aparece junto al nombre, y la producción está en los Detalles de la canción.
 - **Colaboraciones.** En la página del artista, las canciones en las que es invitado van aparte.
 - **Revisa.** Si no está claro quién canta, la app avisa y te deja elegir.
@@ -210,7 +219,7 @@ En el instalador eliges dónde quedan la aplicación y la música. Si prefieres,
 
 <img src="docs/icones/privado.svg" width="44" alt="Privacidad">
 
-Tu música, tus listas y tus ajustes quedan en tu computadora. La app usa internet solo para descargar lo que pides, buscar letras y fotos de artistas, sugerir el género de las canciones de una playlist y ver si hay una versión nueva. Para encontrar la letra, solo el nombre, el artista, el álbum y la duración salen de la computadora, y puedes apagarlo en **Ajustes**. Para sugerir el género, solo el nombre del artista va a MusicBrainz. Si pides la foto del artista, solo su nombre y el de una canción o un álbum van a la búsqueda, y la foto se guarda solo en tu computadora. La traducción y la función de escuchar y escribir la letra corren en tu máquina: el audio nunca sale de ella.
+Tu música, tus listas y tus ajustes quedan en tu computadora. La app usa internet solo para descargar lo que pides, buscar letras y fotos de artistas, sugerir el género de las canciones de una playlist y ver si hay una versión nueva. Para encontrar la letra, solo el nombre, el artista, el álbum y la duración salen de la computadora, y puedes apagarlo en **Ajustes**. Para sugerir el género, solo el nombre del artista va a MusicBrainz. Si pegas el enlace de una imagen, la app abre solo esa dirección. Si pides la foto del artista, solo su nombre y el de una canción o un álbum van a la búsqueda, y la foto se guarda solo en tu computadora. La traducción y la función de escuchar y escribir la letra corren en tu máquina: el audio nunca sale de ella.
 
 ## 🔧 Bajo el capó
 

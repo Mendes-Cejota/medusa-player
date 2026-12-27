@@ -6,7 +6,7 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms)), le = (p) => fs.rea
 
 test('o que mudou: no idioma do app, em Markdown e no HTML do GitHub', async () => {
   const md = await le(new URL('../NOVIDADES.md', import.meta.url)), html = '<h2>Português</h2>\n<ul>\n<li>Um &amp; <strong>dois</strong></li>\n<li>Três</li>\n</ul>\n<h2>English</h2><ul><li>One</li></ul>';
-  for (const [i, x] of [['pt-BR', /^Sincronizar\. /], ['en', /^Sync\. /], ['es', /^Sincronizar\. En Artistas/]]) { const l = mudancas(md, i); assert.equal(l.length, 7); assert.match(l[0], x); }
+  for (const [i, x] of [['pt-BR', /^Sincronizar\. /], ['en', /^Sync\. /], ['es', /^Sincronizar\. En Artistas/]]) { const l = mudancas(md, i); assert.equal(l.length, 8); assert.match(l[0], x); }
   assert.deepEqual([mudancas(html), mudancas(html, 'en'), mudancas(html, 'es'), mudancas(null), mudancas('- a\n- b')], [['Um & dois', 'Três'], ['One'], ['Um & dois', 'Três'], [], ['a', 'b']]);
 });
 test('cada erro vira uma frase', () => {

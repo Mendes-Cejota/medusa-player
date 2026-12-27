@@ -25,7 +25,16 @@
 
 ## 🔄 What's new in 1.1.6
 
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar.png" alt="Sync: select the ones that are the same" width="100%"><br><b>Sync: select the ones that are the same</b></td>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar-confirmar.png" alt="Choose the name that stays" width="100%"><br><b>Choose the name that stays</b></td>
+<td width="33%" valign="top"><img src="docs/telas/foto-link.png" alt="Paste an image link" width="100%"><br><b>Paste an image link</b></td>
+</tr>
+</table>
+
 - **Sync.** In Artists and Albums, click the ones that are the same and bring everything under one name. The files are updated too, and Undo brings everything back.
+- **Photo from a link.** In Change photo, use Paste image link. It can come from any site that shows the image without an account.
 - **The artist is who sings.** Producers and guests no longer get their own card. Guests show next to the name, and production is in the song's Details.
 - **Featured on.** On an artist's page, the songs where they are a guest are listed apart.
 - **Check this.** When it is not clear who sings, the app tells you and lets you choose.
@@ -210,7 +219,7 @@ Using a desktop in testing? [Tell us how it went](https://github.com/Mendes-Cejo
 
 <img src="docs/icones/privado.svg" width="44" alt="Privacy">
 
-Your music, playlists and settings stay on your computer. The app only uses the internet to download what you ask for, look for lyrics and artist photos, suggest genres for the songs in a playlist and check for a new version. To find lyrics, only the name, artist, album and length leave your computer, and you can turn that off in **Settings**. To suggest a genre, only the artist's name goes to MusicBrainz. If you ask for an artist's photo, only their name and the name of a song or album go to the search, and the photo is stored only on your computer. Translation and the listen-and-write feature run on your machine: the audio never leaves it.
+Your music, playlists and settings stay on your computer. The app only uses the internet to download what you ask for, look for lyrics and artist photos, suggest genres for the songs in a playlist and check for a new version. To find lyrics, only the name, artist, album and length leave your computer, and you can turn that off in **Settings**. To suggest a genre, only the artist's name goes to MusicBrainz. If you paste an image link, the app opens only that address. If you ask for an artist's photo, only their name and the name of a song or album go to the search, and the photo is stored only on your computer. Translation and the listen-and-write feature run on your machine: the audio never leaves it.
 
 ## 🔧 Under the hood
 

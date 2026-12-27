@@ -1,5 +1,5 @@
 // A foto de um artista: a capa genérica, a janela de escolher e a de ajustar. O corte é feito aqui; o original nunca é mexido.
-import { h, t, icone, dados } from './nucleo.js';
+import { h, t, icone, dados, textoErro } from './nucleo.js';
 import { capa, capaDe, pilula, pedir, recado, botao } from './pecas.js';
 import { numeroDe, letraDe } from './artistas.js';
 import { avisoDesfazer } from './acoes-album.js';
@@ -92,6 +92,33 @@ async function cortar(bytes) {
 /** Abre a janelinha do computador e o ajuste. */
 export async function imagemDoComputador() { const b = await pedir(A.abrirImagem()); return b ? cortar(b) : null; }
 
+/** Cola o endereço de uma imagem, de qualquer site. Se não der, a frase aparece ali mesmo e o link continua no campo. */
+function imagemDeLink() {
+  return new Promise((ok) => {
+    let v = null, vez = 0;
+    const campo = h('input', { type: 'text', inputmode: 'url', class: 'campo', 'aria-label': t('foto.linkCampo'), placeholder: t('foto.linkCampo'), 'data-foco': 'foto:campo', oninput: () => { falha.textContent = ''; } });
+    const falha = h('p', { class: 'erro', role: 'alert' }), pega = h('button', { type: 'submit', class: 'pilula cheia', 'data-foco': 'foto:pegar' }, t('foto.pegar'));
+    const pegar = async (e) => {
+      e.preventDefault();
+      if (pega.disabled) return;
+      const n = ++vez, link = campo.value.trim();
+      if (!link) { falha.textContent = t('erros.foto-link'); return campo.focus(); }
+      falha.textContent = ''; pega.disabled = campo.readOnly = true; pega.textContent = t('foto.pegando');
+      const r = await A.imagemDoLink(link);
+      if (n !== vez) return;
+      if (r?.ok) { v = r.ok; return d.close(); }
+      pega.disabled = campo.readOnly = false; pega.textContent = t('foto.pegar');
+      falha.textContent = textoErro(r); campo.focus(); campo.select();
+    };
+    const d = h('dialog', { class: 'dialogo foto-link', 'aria-label': t('foto.link') }, h('form', { method: 'dialog', onsubmit: pegar }, h('h2', {}, t('foto.link')), h('p', {}, t('foto.linkTexto')), campo, falha,
+      h('div', { class: 'linha fim' }, pilula(t('comum.cancelar'), () => d.close(), { foco: 'foto:link-nao' }), pega)));
+    d.addEventListener('close', () => { vez++; if (!v) A.pararImagem(); d.remove(); ok(v); });
+    document.body.append(d);
+    d.showModal();
+    campo.focus();
+  });
+}
+
 /* ---------- escolher ---------- */
 const albunsDele = (a) => Object.values(dados().albuns).filter((x) => x.musicas.some((id) => a.musicas?.includes(id)) && capaDe(x)?.capa);
 function qualAlbum(l) {
@@ -114,7 +141,7 @@ export function trocarFoto(a, { guardar, procurar } = {}) {
     let v = null;
     const op = (k, ic, texto, dica, desligada) => h('button', { type: 'button', class: 'opcao com-icone', disabled: desligada, 'data-foco': `foto:${k}`, onclick: () => { v = k; d.close(); } }, icone(ic, 24), h('span', {}, h('b', {}, texto), dica ? h('small', {}, dica) : null));
     const d = h('dialog', { class: 'dialogo trocar-foto', 'aria-label': t('foto.trocar') }, h('div', { class: 'foto-topo' }, fotoDe(a, 'media'), h('div', {}, h('h2', {}, t('foto.trocar')), h('p', {}, a.nome))),
-      h('div', { class: 'opcoes' }, procurar ? op('procurar', 'buscar', t('foto.procurar'), t('foto.procurarDica')) : null, op('pc', 'pasta', t('foto.computador'), 'JPG, PNG, WebP'), l.length ? op('album', 'albuns', t('foto.album')) : null, a.foto && !guardar ? op('auto', 'brilho', t('foto.automatica')) : null),
+      h('div', { class: 'opcoes' }, procurar ? op('procurar', 'buscar', t('foto.procurar'), t('foto.procurarDica')) : null, op('pc', 'pasta', t('foto.computador'), 'JPG, PNG, WebP'), op('link', 'elo', t('foto.link'), t('foto.linkDica')), l.length ? op('album', 'albuns', t('foto.album')) : null, a.foto && !guardar ? op('auto', 'brilho', t('foto.automatica')) : null),
       h('div', { class: 'linha fim' }, pilula(t('comum.cancelar'), () => d.close(), { foco: 'foto:cancelar' })));
     d.addEventListener('close', () => { d.remove(); ok(v); });
     document.body.append(d);
@@ -125,6 +152,7 @@ export function trocarFoto(a, { guardar, procurar } = {}) {
     if (v === 'auto') return salvarFoto(a, null);
     let jpg = null;
     if (v === 'pc') jpg = await imagemDoComputador();
+    else if (v === 'link') { const b = await imagemDeLink(); jpg = b && await cortar(b); }
     else { const m = l.length === 1 ? capaDe(l[0]) : await qualAlbum(l); if (m) { const r = await fetch(`medusa://capa/${m.id}?v=${m.mtime}`).catch(() => null); jpg = r?.ok ? await cortar(await r.arrayBuffer()) : (recado(t('erros.foto-invalida')), null); } }
     if (!jpg) return false;
     if (guardar) { guardar(jpg); return true; }
