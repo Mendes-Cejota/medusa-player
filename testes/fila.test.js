@@ -21,7 +21,7 @@ async function mesa(t, { demora = 25, falhas = {}, op = {}, raiz } = {}) {
       const id = url.split('/').at(-1); conta.infos.push(id); conta.comecos.push(Date.now()); m.pedidos++;
       const f = m.falhas[id]?.shift?.() ?? m.falhas['*']?.(id); if (f) throw f.code ? f : erro(f);
       await dormir(2); if (sinal.aborted) throw erro('cancelado');
-      return { site: 'youtube', videoId: id, titulo: `Faixa ${id}`, artista: `Artista ${id[0]}`, album: '', ano: '', genero: '', duracao: 200 };
+      return { site: 'youtube', videoId: id, titulo: `Faixa ${id}`, artista: m.quem?.[id] ?? `Artista ${id[0]}`, album: '', ano: '', genero: '', duracao: 200 };
     },
     baixar: async ({ info, pasta, sinal, aoProgresso, meta }) => {
       conta.agora++; conta.maximo = Math.max(conta.maximo, conta.agora);
@@ -164,4 +164,33 @@ test('outra playlist colada durante o download entra na fila', async (t) => {
   const m = await mesa(t), a = await junta(m, 3), b = await junta(m, 3, { cabeca: { titulo: 'Segunda', site: 'youtube' }, itens: Object.fromEntries([0, 1, 2].map((i) => [i, { videoId: `c${i}`, url: `https://x/c${i}`, titulo: `C${i}` }])), playlist: { nome: 'Segunda' } });
   await acabou(m, b); assert.equal(lote(m, a).estado, 'fim'); assert.deepEqual(m.conta.infos.slice(0, 3).sort(), ['a0', 'a1', 'a2']);
   m.fila.dispensar(a); m.fila.dispensar(b); assert.equal(m.fila.ver().lotes.length, 0);
+});
+
+/* ---------- 1.1.5: álbuns e artistas ---------- */
+const separar = (o = {}) => ({ album: 'cada', destinos: {}, fotos: {}, ...o });
+const daId = (m, id) => Object.values(m.bib.dados.musicas).find((x) => x.videoId === id);
+const albuns = (m) => Object.values(m.bib.dados.albuns);
+test('álbum de cada música: homônimos de artistas diferentes não se misturam, e a ordem é a do link', async (t) => {
+  const m = await mesa(t); m.quem = { a0: 'Lia Prado', a1: 'Tarumã 9', a2: 'LIA PRADO', a3: 'Lia Prado' };
+  const id = await junta(m, 4, { separar: separar(), itens: { 0: { album: 'Mar', artista: 'Lia Prado', artistas: ['Lia Prado'] }, 1: { album: 'Mar', artista: 'Tarumã 9', artistas: ['Tarumã 9'] }, 2: { album: 'MAR', artista: 'LIA PRADO', artistas: ['LIA PRADO'] }, 3: { album: '', artista: 'Lia Prado', artistas: ['Lia Prado'], semAlbum: true } } });
+  await acabou(m, id);
+  const l = albuns(m); assert.equal(l.length, 2, JSON.stringify(l));
+  assert.deepEqual(l.map((a) => a.musicas.map((x) => m.bib.dados.musicas[x].videoId)).sort((a, b) => b.length - a.length), [['a0', 'a2'], ['a1']]);
+  assert.equal(daId(m, 'a3').album || '', ''); await limpo(m);
+});
+test('um álbum novo para todas: coletânea fica um álbum só, na ordem, e vai para dentro do arquivo', async (t) => {
+  const m = await mesa(t), it = Object.fromEntries([0, 1, 2, 3, 4].map((i) => [i, { artista: `Pessoa ${i}`, artistas: [`Pessoa ${i}`], destino: 'n:festa' }]));
+  const id = await junta(m, 5, { separar: separar({ album: 'um', destinos: { 'n:festa': { nome: 'Festa' } } }), itens: it }); await acabou(m, id);
+  const l = albuns(m); assert.equal(l.length, 1); assert.equal(l[0].nome, 'Festa');
+  assert.deepEqual(l[0].musicas.map((x) => m.bib.dados.musicas[x].videoId), ['a0', 'a1', 'a2', 'a3', 'a4']);
+  assert.ok(m.metas.every((x) => x.album === 'Festa'), JSON.stringify(m.metas[0]));
+});
+test('sem separar por álbum, a música entra sem álbum e com o artista', async (t) => {
+  const m = await mesa(t), id = await junta(m, 2, { separar: separar({ album: null }), itens: { 0: { album: 'Mar' }, 1: { album: 'Mar' } } }); await acabou(m, id);
+  assert.equal(albuns(m).length, 0); assert.ok(Object.values(m.bib.dados.musicas).every((x) => x.artista && !x.album));
+});
+test('cancelar antes da primeira música não deixa álbum nem artista novo', async (t) => {
+  const m = await mesa(t, { demora: 900 }), id = await junta(m, 2, { separar: separar({ album: 'um', destinos: { 'n:festa': { nome: 'Festa' } } }), itens: { 0: { destino: 'n:festa' }, 1: { destino: 'n:festa' } } });
+  await dormir(40); await m.fila.cancelar(id, true); await dormir(80);
+  assert.equal(albuns(m).length, 0); assert.deepEqual(m.bib.dados.artistas ?? {}, {}); await limpo(m);
 });
