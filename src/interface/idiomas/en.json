@@ -18,7 +18,8 @@
   "ajuda": "Help",
   "tocando": "Now playing",
   "baixarFaltam_um": "Download, {n} song left",
-  "baixarFaltam_outros": "Download, {n} songs left"
+  "baixarFaltam_outros": "Download, {n} songs left",
+  "artistas": "Artists"
  },
  "janela": {
   "fechar": "Close and keep the bubble",
@@ -196,7 +197,12 @@
   "separarSim": "Split like this",
   "separarNao": "Leave as is",
   "p4": "Do you want the lyrics for this song?",
-  "p4t": "You can change or add them later."
+  "p4t": "You can change or add them later.",
+  "limpar": "Clear and cancel",
+  "p5": "Who is this song by?",
+  "p5t": "The link says {artista}. You can change it.",
+  "p5s": "The link doesn't name an artist. Choose or create one.",
+  "novoArtista": "Create artist"
  },
  "discos": {
   "titulo": "Where your music lives",
@@ -349,10 +355,9 @@
   "falha-download": "I couldn't download this song. {detalhe}",
   "sem-audio": "This video has no audio.",
   "link-invalido": "This link doesn't look like a song or playlist from YouTube or SoundCloud.",
-  "nomes-fora": "I could not open this list. It may be private or deleted. Make it public on the site or send a file with the list.",
-  "nomes-mudou": "The site changed and I could not read the names. Send a file with the list or paste the names.",
+  "nomes-fora": "I couldn't open this list. It may be private or deleted. Make it public on the site and try again.",
+  "nomes-mudou": "The site changed and I couldn't read the names. Try the same playlist's YouTube link.",
   "nomes-tipo": "This link is not a song, an album or a playlist.",
-  "nomes-arquivo": "I found no song names here. Use one song per line, as Artist - Song.",
   "link-outro-site": "I only accept YouTube, SoundCloud, Spotify and Apple Music links.",
   "link-playlist": "I didn't recognize this playlist. Open it on the site, click Share and copy the link again.",
   "disco-fora": "The drive with your music is disconnected.",
@@ -420,7 +425,10 @@
   "lista-sem-musica": "No song in this playlist is available to download. Try another one.",
   "lista-nada-marcado": "Select at least one song.",
   "site-espere": "The site asked to wait a little. Try again in a few minutes.",
-  "atualizar-ocupado": "Downloads, lyrics or an import are in progress. Wait for them to finish or pause the downloads, then click Reopen now."
+  "atualizar-ocupado": "Downloads, lyrics or an import are in progress. Wait for them to finish or pause the downloads, then click Reopen now.",
+  "foto-invalida": "I couldn't open that image. Use JPG, PNG or WebP. The current photo stays.",
+  "foto-grande": "That image is too large. Choose one up to 40 MB. The current photo stays.",
+  "ja-escolhendo": "The file window is already open. It may be behind this one."
  },
  "bolinha": {
   "pergunta": "Minimize to where?",
@@ -581,7 +589,15 @@
    ],
    [
     "Can I use a Spotify or Apple Music playlist?",
-    "Yes. In Download, paste the link. The app only reads the names on the public page and looks for each song on YouTube. No audio comes from Spotify or Apple. Songs marked Check stay unchecked until you choose. Spotify only shows the first 100: for longer lists, send a CSV or TXT file with one song per line."
+    "Yes. In Download, paste the link. The app only reads the names on the public page and looks for each song on YouTube. No audio comes from Spotify or Apple. Songs marked Check stay unchecked until you choose. Spotify only shows the first 100, and the app tells you how many it read."
+   ],
+   [
+    "Does the app send my data when it looks for an artist photo?",
+    "Only the artist's name and one of their song or album names. Photos stay on your computer, and you can choose Skip for now."
+   ],
+   [
+    "How do I change an artist's photo?",
+    "In Artists, hover over the photo and click the camera. You can choose from your computer, use an album cover or search. You can also drag an image onto the photo."
    ],
    [
     "A song in the playlist didn't download. Why?",
@@ -1422,15 +1438,7 @@
   "baixoDir": "Bottom right"
  },
  "nomes": {
-  "enviar": "Send a file with the list",
-  "colar": "Paste the list",
-  "planoB": "Only have the song names?",
-  "colarTitulo": "Paste the song list",
-  "colarTexto": "One song per line, as Artist - Song.",
-  "colarDica": "Artist - Song",
-  "usarLista": "Use this list",
   "reconheci": "I will read the names in this playlist and look for the songs on YouTube.",
-  "listaSua": "Your list",
   "musicaDe": "Song from {site}",
   "certeza": "Sure",
   "confira": "Check",
@@ -1459,5 +1467,127 @@
    "site": "YouTube asked me to wait. I will continue on my own soon.",
    "internet": "The internet failed. I will continue on my own when it is back."
   }
+ },
+ "artistas": {
+  "titulo": "Artists",
+  "dica": "Search artist",
+  "todos": "Artist photos",
+  "anterior": "Previous artist",
+  "proximo": "Next artist",
+  "nenhum": "No artist with that name.",
+  "vazio": "Your artists will show up here",
+  "vazioTexto": "Download a song and its artist shows up here by itself.",
+  "porNome": "A to Z",
+  "porOuvidos": "Most played",
+  "porNaFila": "Add to queue",
+  "semArquivos": "This artist's files are no longer in the music folder.",
+  "ver": "Go to {nome}",
+  "sem": "No artist",
+  "trocarFoto": "Change photo",
+  "renomear": "New artist name",
+  "renomeado": "Now it's {nome}.",
+  "juntarCurto": "Merge",
+  "juntar": "Merge two artists",
+  "juntarSim": "Merge",
+  "juntarTexto": "{fica} already exists. The songs by {sai} will move there. Files don't change, and you can undo it.",
+  "juntarCom": "Choose the artist that is the same as {nome}.",
+  "qualFica": "Which name stays?",
+  "qualFicaTexto": "Its photo stays too.",
+  "juntados": "Everything is under {nome}.",
+  "todasMusicas": "All songs"
+ },
+ "foto": {
+  "trocar": "Change photo",
+  "trocarCurto": "Change",
+  "computador": "Choose from computer",
+  "album": "Use an album cover",
+  "automatica": "Use automatic photo",
+  "trocada": "Photo changed",
+  "ajustar": "Adjust the photo",
+  "ajustarTexto": "Drag to position. Use the mouse wheel or the slider to zoom.",
+  "posicao": "Photo position. Use the arrow keys to move.",
+  "aproximar": "Zoom",
+  "salvar": "Save",
+  "pergunta": "Look for artist photos?",
+  "sim": "Yes, look",
+  "eu": "I'll choose",
+  "pular": "Skip for now",
+  "lembrar": "Remember my choice",
+  "procurar": "Find photo",
+  "procurarDica": "On the artist's channel and in free photos",
+  "faltam": "Find missing photos",
+  "naoAchei": "No photo found for {nome}",
+  "nenhuma": "None of these",
+  "escolher": "Choose photo",
+  "escolherVarias": "Choose the photos",
+  "escolhidas_um": "{n} photo chosen",
+  "escolhidas_outros": "{n} photos chosen",
+  "titulo": "Artist photos",
+  "conta": "{n} of {total}",
+  "achei": "Found",
+  "verFotos": "See photos",
+  "estado": {
+   "fila": "Waiting",
+   "procurando": "Looking",
+   "duvida": "Which one is right?",
+   "depois": "Later"
+  },
+  "qual": "Which photo is {nome}?",
+  "qualTexto": "There is more than one artist with this name.",
+  "semInternet": "No internet. Look later?",
+  "ocupado": "The photo service is busy now. Look later?",
+  "depois": "Look later",
+  "tituloAjuste": "Artist photos when downloading",
+  "textoAjuste": "Only the artist's name and one song name are sent. Photos stay on your computer.",
+  "perguntar": "Ask"
+ },
+ "destino": {
+  "album": {
+   "escolher": "Choose album",
+   "buscar": "Search album",
+   "sem": "No album",
+   "nenhum": "No album with that name. Create it below.",
+   "nome": "New album name",
+   "criar": "Create album",
+   "foto": "Album cover (optional)"
+  },
+  "artista": {
+   "escolher": "Choose artist",
+   "buscar": "Search artist",
+   "sem": "No artist",
+   "nenhum": "No artist with that name. Create it below.",
+   "nome": "New artist name",
+   "criar": "Create artist",
+   "foto": "Artist photo (optional)"
+  }
+ },
+ "passo2": {
+  "passos": "Steps",
+  "generos": "Genres",
+  "titulo": "Albums and artists",
+  "como": "How should I sort them?",
+  "porAlbum": "Sort by album",
+  "porArtista": "Sort by artist",
+  "albumCada": "Each song's album",
+  "albumCadaTexto": "What came with the link. Anything missing is checked while downloading.",
+  "umAlbum": "One album for all",
+  "artistaCada": "Each song's artist",
+  "artistaCadaTexto": "What came with the link.",
+  "umArtista": "One artist for all",
+  "nenhum": "Songs are saved without an album. They keep the artist's name.",
+  "semAlbum": "No album",
+  "semArtista": "No artist",
+  "trocarAlbumDe": "Change the album of {titulo}. Now: {album}",
+  "trocarArtistaDe": "Change the artist of {titulo}. Now: {artista}",
+  "trocarAlbum": "Change album",
+  "trocarArtista": "Change artist",
+  "marcar": "Select {titulo}",
+  "escolhidas_um": "{n} selected",
+  "escolhidas_outros": "{n} selected",
+  "escolherAlbum": "Choose album",
+  "escolherArtista": "Choose artist",
+  "novo": "New",
+  "doLink": "From the link",
+  "daPlaylist": "Playlist name and cover"
  }
 }

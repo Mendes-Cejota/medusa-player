@@ -126,6 +126,7 @@ function linhasDaLetra(bloco) {
     linhaDeTodas(bloco),
     bloco(t('letra.tituloAjuste'), t('letra.textoAjuste'), [[true, 'letra.ligar'], [false, 'letra.desligar']].map(([v, k]) => ficha(t(k), E.config.letraBusca === v, () => { mudar({ letraBusca: v }); avisar('desenhar'); }, `f:busca${v}`))),
     linhaDaEscuta(bloco),
+    bloco(t('foto.tituloAjuste'), t('foto.textoAjuste'), [['perguntar', 'perguntar'], ['sim', 'sim'], ['eu', 'eu'], ['pular', 'pular']].map(([v, k]) => ficha(t(`foto.${k}`), (E.config.fotoArtista ?? 'perguntar') === v, () => { mudar({ fotoArtista: v }); avisar('desenhar'); }, `f:foto${v}`))),
     bloco(t('letra.tradutor'), tradutor?.bytes ? t('letra.tradutorTexto', { tam: tamanho(tradutor.bytes) }) : t('letra.tradutorVazio'), tradutor?.bytes ? pilula(t('letra.apagarTradutor'), apagar, { foco: 'tradutor' }) : null)
   ];
 }

@@ -5,6 +5,7 @@ import * as P from './tocador.js';
 import { flores } from './flores.js';
 import { ouvinte } from './ouvinte.js';
 import { ritmoAtual } from './ritmo.js';
+import { nomesComLink, artistas, abrirArtista } from './quem.js';
 import { lugares, comecarLugares, respostaLugares, falta } from './lugares.js';
 
 export function capa(m, classe = '', alt = '') {
@@ -14,7 +15,8 @@ export function capa(m, classe = '', alt = '') {
   i.addEventListener('error', () => i.replaceWith(vazio()), { once: true });
   return i;
 }
-export const capaDe = (e) => musica((e.musicas ?? []).find((id) => musica(id)?.capa)) ?? musica(e.musicas?.[0]);
+// Uma capa que a pessoa escolheu para o álbum vem antes da capa das músicas.
+export const capaDe = (e) => (e.foto ? { id: `foto:${e.foto}`, mtime: 1, capa: true } : null) ?? musica((e.musicas ?? []).find((id) => musica(id)?.capa)) ?? musica(e.musicas?.[0]);
 
 export function barra(rotulo, { min = 0, max = 100, valor = 0, passo = 'any', classe = '', aoMover, aoSoltar, texto }) {
   const i = h('input', { type: 'range', min, max, step: passo, 'aria-label': rotulo, class: classe });
@@ -196,6 +198,7 @@ export function menuMusica(m, ancora, ctx = {}) {
     item(t('musica.porNaFila'), () => { P.porNaFila(m.id); recado(t('musica.naFila', { titulo: m.titulo })); }, !pode(m)),
     item(t('musica.porPlaylist'), () => escolherDestino('playlists', [m.id]), fora), item(t('musica.porAlbum'), () => escolherDestino('albuns', [m.id]), fora),
     ctx.playlist && item(t('musica.tirarPlaylist'), () => pedir(b.tirar('playlists', ctx.playlist, m.id)), fora), ctx.album && item(t('musica.tirarAlbum'), () => pedir(b.tirar('albuns', ctx.album, m.id)), fora),
+    ...(m.deFora ? [] : (artistas().daMusica.get(m.id) ?? []).slice(0, 4).map((k) => item(t('artistas.ver', { nome: artistas().por.get(k).nome }), () => abrirArtista(k)))),
     item(t('musica.mostrar'), () => pedir(b.mostrar(m.id)), !pode(m)),
     item(t('musica.remover'), async () => { if (await confirmar(t('musica.removerTitulo'), t('musica.removerTexto', { titulo: m.titulo }), t('musica.remover')) && (await pedir(b.remover(m.id))) !== undefined) recado(t('musica.removida')); }, fora));
   const fechar = () => { c.remove(); removeEventListener('pointerdown', fora_, true); if (ancora.isConnected) ancora.focus({ focusVisible: false }); };
@@ -235,7 +238,7 @@ export function listaMusicas(ids, ctx = {}) {
     return h('div', { class: `faixa${ok ? '' : ' fora'}${id === atual ? ' atual' : ''}`, role: 'listitem', 'data-id': id, oncontextmenu: (e) => { e.preventDefault(); menuMusica(m, mais, ctx); } },
       ctx.marcar ? h('input', { type: 'checkbox', class: 'marca', checked: ctx.marcar.tem(id), 'aria-label': t('organizar.marcar', { titulo: m.titulo }), 'data-foco': `k:${id}`, onchange: (e) => ctx.marcar.por(id, e.target.checked) }) : null,
       h('button', { type: 'button', class: 'faixa-tocar', 'data-linha': '', 'data-foco': `m:${ctx.chave ?? ''}${id}`, 'aria-disabled': ok ? null : 'true', onclick: (e) => (ok ? tocarOuAbrir(e, id, () => P.tocarLista(ids, i)) : recado(t(E.bib?.disponivel ? 'musica.indisponivel' : 'avisos.foraAgora'))) },
-        capa(m, 'mini'), h('span', { class: 'nomes' }, h('b', {}, m.titulo), h('small', {}, m.artista)), h('span', { class: 'album' }, m.album), h('span', { class: 'dur' }, ok ? tempo(m.duracao) : t('musica.indisponivel'))),
+        capa(m, 'mini'), h('span', { class: 'nomes' }, h('b', {}, m.titulo), h('small', {}, nomesComLink(m))), h('span', { class: 'album' }, m.album), h('span', { class: 'dur' }, ok ? tempo(m.duracao) : t('musica.indisponivel'))),
       coracao(id), mais);
   };
   const sentinela = h('div', { class: 'sentinela' });
@@ -265,9 +268,11 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
       let b = nos.get(a.id);
       if (!b && acoes) {
         const nome = h('span', { class: 'nome', title: a.nome }, a.nome), [esq, dir] = acoes(a);
-        b = h('div', { class: 'capa-album com-acoes', onclick: (e) => { if (e.target.closest('.acao')) return; const j = itens.indexOf(a); if (j === n) aoAbrir(a); else ir(j); } },
-          h('button', { type: 'button', class: 'abre', 'aria-label': [a.nome, a.sub].filter(Boolean).join(', ') }, capa(a.capa, 'grande')),
+        b = h('div', { class: 'capa-album com-acoes', onclick: (e) => { if (e.target.closest('.acao,.so-frente')) return; const j = itens.indexOf(a); if (j === n) aoAbrir(a); else ir(j); } },
+          h('button', { type: 'button', class: 'abre', 'aria-label': [a.nome, a.sub].filter(Boolean).join(', ') }, a.desenho?.() ?? capa(a.capa, 'grande')), a.sobre?.(),
           h('div', { class: 'pe-album' }, esq, h('div', {}, nome, h('span', { class: 'sub', title: a.sub || null }, a.sub || '\u00a0')), dir));
+        if (a.menu) b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (itens.indexOf(a) === n) a.menu(); });
+        a.soltar?.(b);
         nos.set(a.id, b);
         palco.append(b);
       }
@@ -284,7 +289,7 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
       f.tabIndex = o === 0 ? 0 : -1;
       f.setAttribute('data-foco', o === 0 ? 'centro' : '');
       f.setAttribute('aria-current', String(o === 0));
-      b.querySelectorAll('.acao').forEach((x) => { x.hidden = o !== 0; });
+      b.querySelectorAll('.acao,.so-frente').forEach((x) => { x.hidden = o !== 0; });
     }
     for (const [id, b] of nos) if (!ver.has(id)) { b.remove(); nos.delete(id); }
     ant.disabled = n <= 0;
@@ -305,6 +310,20 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
   let roda = 0;
   s.addEventListener('wheel', (e) => { e.preventDefault(); if (Date.now() - roda < 160) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(d) > 4) { roda = Date.now(); ir(n + Math.sign(d)); } }, { passive: false });
   if (itens.length) { s.append(ant, pro); new ResizeObserver(desenhar).observe(s); desenhar(); } else s.append(h('p', { class: 'vazio' }, vazio));
+  // Arrastar para os lados passa um por um. O clique que termina o arraste não abre nada.
+  let pega = null, arrastou = false;
+  s.addEventListener('pointerdown', (e) => { arrastou = false; if (!e.button && !e.target.closest('.acao,.so-frente,.seta-grande')) pega = { id: e.pointerId, x: e.clientX, n }; });
+  s.addEventListener('pointermove', (e) => {
+    if (pega?.id !== e.pointerId) return;
+    const d = e.clientX - pega.x;
+    if (!arrastou && Math.abs(d) > 10) { arrastou = true; s.setPointerCapture(e.pointerId); s.classList.add('arrastando'); }
+    if (arrastou) ir(pega.n - Math.round(d / 170));
+  });
+  for (const k of ['pointerup', 'pointercancel']) s.addEventListener(k, () => { pega = null; s.classList.remove('arrastando'); });
+  s.addEventListener('click', (e) => { if (arrastou) { e.preventDefault(); e.stopPropagation(); arrastou = false; } }, true);
+  s.irAte = ir;
+  // Troca só a imagem de um item que está à vista.
+  s.trocar = (id, e) => nos.get(id)?.querySelector('.abre')?.replaceChildren(e);
   s.passo = (d) => ir(n + d);
   s.abrir = () => itens[n] && aoAbrir(itens[n]);
   return s;
@@ -326,7 +345,7 @@ export function barraPlayer() {
       botao('redondo', t('player.proxima'), icone('proxima', 24), () => P.proxima(), { 'data-foco': 'p:pro' }),
       botao('redondo repetir', t(`player.${rep}`), [icone('repetir', 20, { traco: 2 }), P.T.repetir === 'uma' ? h('i', {}, '1') : null], P.repetir, { 'aria-pressed': String(P.T.repetir !== 'nao'), 'data-foco': 'p:rep' })),
     h('div', { class: 'atual' }, h('button', { type: 'button', class: 'capa-botao', 'aria-label': t('player.abrir'), onclick: abrir, 'data-foco': 'p:capa' }, capa(m, 'mini')),
-      h('div', { class: 'topo' }, h('button', { type: 'button', class: 'titulo', tabindex: '-1', onclick: abrir }, m ? [h('b', {}, m.titulo), h('span', {}, m.artista)] : t('player.nada')), tempoTxt)),
+      h('div', { class: 'topo' }, h('button', { type: 'button', class: 'titulo', tabindex: '-1', onclick: abrir }, m ? [h('b', {}, m.titulo), h('span', {}, nomesComLink(m))] : t('player.nada')), tempoTxt)),
     h('div', { class: 'lado' }, icone('som', 20, { traco: 2 }), vol, foneMini()));
   e.posicao = pos.atualizar;
   e.volume = () => vol.pintar(P.T.mudo ? 0 : Math.round(P.T.volume * 100));

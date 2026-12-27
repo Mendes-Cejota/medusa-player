@@ -18,7 +18,8 @@
   "ajuda": "Ayuda",
   "tocando": "Sonando ahora",
   "baixarFaltam_um": "Descargar, falta {n} canción",
-  "baixarFaltam_outros": "Descargar, faltan {n} canciones"
+  "baixarFaltam_outros": "Descargar, faltan {n} canciones",
+  "artistas": "Artistas"
  },
  "janela": {
   "fechar": "Cerrar y dejar en la burbuja",
@@ -196,7 +197,12 @@
   "separarSim": "Separar así",
   "separarNao": "Dejar como está",
   "p4": "¿Quieres la letra de esta canción?",
-  "p4t": "Puedes cambiarla o ponerla después."
+  "p4t": "Puedes cambiarla o ponerla después.",
+  "limpar": "Borrar y cancelar",
+  "p5": "¿De quién es esta canción?",
+  "p5t": "En el enlace dice {artista}. Puedes cambiarlo.",
+  "p5s": "El enlace no dice el artista. Elige o crea uno.",
+  "novoArtista": "Crear artista"
  },
  "discos": {
   "titulo": "Dónde está tu música",
@@ -349,10 +355,9 @@
   "falha-download": "No pude descargar esta canción. {detalhe}",
   "sem-audio": "Este video no tiene audio.",
   "link-invalido": "Este enlace no parece ser de una canción ni de una playlist de YouTube o SoundCloud.",
-  "nomes-fora": "No pude abrir esta lista. Puede ser privada o haber sido borrada. Hazla pública en el sitio o envía un archivo con la lista.",
-  "nomes-mudou": "El sitio cambió y no pude leer los nombres. Envía un archivo con la lista o pega los nombres.",
+  "nomes-fora": "No pude abrir esta lista. Puede ser privada o haber sido borrada. Hazla pública en el sitio e inténtalo de nuevo.",
+  "nomes-mudou": "El sitio cambió y no pude leer los nombres. Prueba el enlace de la misma playlist en YouTube.",
   "nomes-tipo": "Este enlace no es de una canción, un álbum ni una playlist.",
-  "nomes-arquivo": "No encontré nombres de canciones aquí. Usa una canción por línea, como Artista - Canción.",
   "link-outro-site": "Solo acepto enlaces de YouTube, SoundCloud, Spotify y Apple Music.",
   "link-playlist": "No reconocí esta playlist. Ábrela en el sitio, haz clic en Compartir y copia el enlace de nuevo.",
   "disco-fora": "El disco de tu música está desconectado.",
@@ -420,7 +425,10 @@
   "lista-sem-musica": "Ninguna canción de esta playlist está disponible para descargar. Prueba con otra.",
   "lista-nada-marcado": "Marca al menos una canción.",
   "site-espere": "El sitio pidió esperar un poco. Intenta de nuevo en unos minutos.",
-  "atualizar-ocupado": "Hay descargas, letras o una importación en curso. Espera a que terminen o pausa las descargas, y haz clic en Reabrir ahora."
+  "atualizar-ocupado": "Hay descargas, letras o una importación en curso. Espera a que terminen o pausa las descargas, y haz clic en Reabrir ahora.",
+  "foto-invalida": "No pude abrir esa imagen. Usa JPG, PNG o WebP. La foto actual sigue.",
+  "foto-grande": "Esa imagen es demasiado grande. Elige una de hasta 40 MB. La foto actual sigue.",
+  "ja-escolhendo": "La ventana para elegir archivo ya está abierta. Puede estar detrás de esta."
  },
  "bolinha": {
   "pergunta": "¿Minimizar a dónde?",
@@ -581,7 +589,15 @@
    ],
    [
     "¿Puedo usar una playlist de Spotify o de Apple Music?",
-    "Sí. En Descargar, pega el enlace. La app solo lee los nombres en la página pública y busca cada canción en YouTube. Ningún audio viene de Spotify ni de Apple. Las marcadas con Revisa quedan sin marcar hasta que elijas. Spotify solo muestra las 100 primeras: para listas más largas, envía un archivo CSV o TXT con una canción por línea."
+    "Sí. En Descargar, pega el enlace. La app solo lee los nombres en la página pública y busca cada canción en YouTube. Ningún audio viene de Spotify ni de Apple. Las marcadas con Revisa quedan sin marcar hasta que elijas. Spotify solo muestra las 100 primeras, y la app te dice cuántas leyó."
+   ],
+   [
+    "¿La app envía datos míos al buscar la foto de un artista?",
+    "Solo el nombre del artista y el de una canción o un álbum suyo. Las fotos quedan en tu ordenador, y puedes elegir Omitir por ahora."
+   ],
+   [
+    "¿Cómo cambio la foto de un artista?",
+    "En Artistas, pasa el ratón por la foto y haz clic en la cámara. Puedes elegir del ordenador, usar la portada de un álbum o buscar. También puedes arrastrar una imagen hasta la foto."
    ],
    [
     "Una canción de la playlist no se descargó. ¿Por qué?",
@@ -1422,15 +1438,7 @@
   "baixoDir": "Abajo a la derecha"
  },
  "nomes": {
-  "enviar": "Enviar un archivo con la lista",
-  "colar": "Pegar la lista",
-  "planoB": "¿Solo tienes los nombres de las canciones?",
-  "colarTitulo": "Pegar la lista de canciones",
-  "colarTexto": "Una canción por línea, como Artista - Canción.",
-  "colarDica": "Artista - Canción",
-  "usarLista": "Usar esta lista",
   "reconheci": "Voy a leer los nombres de esta playlist y buscar las canciones en YouTube.",
-  "listaSua": "Tu lista",
   "musicaDe": "Canción de {site}",
   "certeza": "Seguro",
   "confira": "Revisa",
@@ -1459,5 +1467,127 @@
    "site": "YouTube pidió esperar. Sigo solo dentro de poco.",
    "internet": "Falló internet. Sigo solo cuando vuelva."
   }
+ },
+ "artistas": {
+  "titulo": "Artistas",
+  "dica": "Buscar artista",
+  "todos": "Fotos de los artistas",
+  "anterior": "Artista anterior",
+  "proximo": "Artista siguiente",
+  "nenhum": "Ningún artista con ese nombre.",
+  "vazio": "Tus artistas aparecerán aquí",
+  "vazioTexto": "Descarga una canción y su artista entrará solo en esta pantalla.",
+  "porNome": "A a Z",
+  "porOuvidos": "Más escuchados",
+  "porNaFila": "Poner en la cola",
+  "semArquivos": "Los archivos de este artista ya no están en la carpeta de música.",
+  "ver": "Ver a {nome}",
+  "sem": "Sin artista",
+  "trocarFoto": "Cambiar foto",
+  "renomear": "Nuevo nombre del artista",
+  "renomeado": "Ahora es {nome}.",
+  "juntarCurto": "Unir",
+  "juntar": "Unir dos artistas",
+  "juntarSim": "Unir",
+  "juntarTexto": "{fica} ya existe. Las canciones de {sai} pasarán ahí. Los archivos no cambian y se puede deshacer.",
+  "juntarCom": "Elige el artista que es el mismo que {nome}.",
+  "qualFica": "¿Qué nombre queda?",
+  "qualFicaTexto": "También queda su foto.",
+  "juntados": "Todo está en {nome}.",
+  "todasMusicas": "Todas las canciones"
+ },
+ "foto": {
+  "trocar": "Cambiar foto",
+  "trocarCurto": "Cambiar",
+  "computador": "Elegir del ordenador",
+  "album": "Usar la portada de un álbum",
+  "automatica": "Volver a la automática",
+  "trocada": "Foto cambiada",
+  "ajustar": "Ajustar la foto",
+  "ajustarTexto": "Arrastra para colocarla. Usa la rueda del ratón o el control para acercar.",
+  "posicao": "Posición de la foto. Usa las flechas para mover.",
+  "aproximar": "Acercar",
+  "salvar": "Guardar",
+  "pergunta": "¿Buscar las fotos de los artistas?",
+  "sim": "Sí, buscar",
+  "eu": "Yo elijo",
+  "pular": "Omitir por ahora",
+  "lembrar": "Recordar mi elección",
+  "procurar": "Buscar foto",
+  "procurarDica": "En el canal del artista y en fotos libres",
+  "faltam": "Buscar fotos que faltan",
+  "naoAchei": "No encontré la foto de {nome}",
+  "nenhuma": "Ninguna de estas",
+  "escolher": "Elegir foto",
+  "escolherVarias": "Elegir las fotos",
+  "escolhidas_um": "{n} foto elegida",
+  "escolhidas_outros": "{n} fotos elegidas",
+  "titulo": "Fotos de los artistas",
+  "conta": "{n} de {total}",
+  "achei": "Encontrada",
+  "verFotos": "Ver fotos",
+  "estado": {
+   "fila": "En espera",
+   "procurando": "Buscando",
+   "duvida": "¿Cuál es la correcta?",
+   "depois": "Más tarde"
+  },
+  "qual": "¿Qué foto es de {nome}?",
+  "qualTexto": "Hay más de un artista con ese nombre.",
+  "semInternet": "Sin internet. ¿Busco después?",
+  "ocupado": "El servicio de fotos está lleno ahora. ¿Busco después?",
+  "depois": "Buscar después",
+  "tituloAjuste": "Foto de los artistas al descargar",
+  "textoAjuste": "Solo se envían el nombre del artista y el de una canción. Las fotos quedan en tu ordenador.",
+  "perguntar": "Preguntar"
+ },
+ "destino": {
+  "album": {
+   "escolher": "Elegir álbum",
+   "buscar": "Buscar álbum",
+   "sem": "Sin álbum",
+   "nenhum": "Ningún álbum con ese nombre. Créalo abajo.",
+   "nome": "Nombre del álbum nuevo",
+   "criar": "Crear álbum",
+   "foto": "Portada del álbum (opcional)"
+  },
+  "artista": {
+   "escolher": "Elegir artista",
+   "buscar": "Buscar artista",
+   "sem": "Sin artista",
+   "nenhum": "Ningún artista con ese nombre. Créalo abajo.",
+   "nome": "Nombre del artista nuevo",
+   "criar": "Crear artista",
+   "foto": "Foto del artista (opcional)"
+  }
+ },
+ "passo2": {
+  "passos": "Pasos",
+  "generos": "Géneros",
+  "titulo": "Álbumes y artistas",
+  "como": "¿Cómo separarlas?",
+  "porAlbum": "Separar por álbum",
+  "porArtista": "Separar por artista",
+  "albumCada": "Álbum de cada canción",
+  "albumCadaTexto": "Lo que vino del enlace. Lo que falte, lo compruebo al descargar.",
+  "umAlbum": "Un álbum para todas",
+  "artistaCada": "Artista de cada canción",
+  "artistaCadaTexto": "Lo que vino del enlace.",
+  "umArtista": "Un artista para todas",
+  "nenhum": "Las canciones entran sin álbum. Conservan el nombre del artista.",
+  "semAlbum": "Sin álbum",
+  "semArtista": "Sin artista",
+  "trocarAlbumDe": "Cambiar el álbum de {titulo}. Ahora: {album}",
+  "trocarArtistaDe": "Cambiar el artista de {titulo}. Ahora: {artista}",
+  "trocarAlbum": "Cambiar álbum",
+  "trocarArtista": "Cambiar artista",
+  "marcar": "Marcar {titulo}",
+  "escolhidas_um": "{n} marcada",
+  "escolhidas_outros": "{n} marcadas",
+  "escolherAlbum": "Elegir álbum",
+  "escolherArtista": "Elegir artista",
+  "novo": "Nuevo",
+  "doLink": "Del enlace",
+  "daPlaylist": "Nombre y portada de la playlist"
  }
 }

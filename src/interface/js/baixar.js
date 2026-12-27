@@ -1,15 +1,18 @@
 // Tela Baixar: link do YouTube ou do SoundCloud, quatro perguntas, progresso. As playlists ficam em baixar-lista.js.
 // As mesmas perguntas servem para importar um arquivo e para organizar o que está na pasta Geral.
-import { E, h, t, icone, dados, musica, textoErro, avisar, ao, ordemNome } from './nucleo.js';
+import { E, h, t, icone, dados, musica, textoErro, avisar, ao, ordemNome, artistaDe } from './nucleo.js';
 import * as P from './tocador.js';
 import { generosUsados } from './telas.js';
+import { separarArtistas, chaveArtista, limparArtista } from './artistas.js';
+import { artistas, artistaDoNome } from './quem.js';
+import { perguntaFotos, respostaNova, respondida, semFoto, procurar as procurarFotos, caixaFotos } from './fotos-busca.js';
 import { capa, pilula, ficha, aviso, recado, pedir } from './pecas.js';
 import { lerLetra, idiomaDe } from './letra-base.js';
 import { M as ML, alvoDe, resumo, primeiras, paraSalvar } from './letras.js';
 import { listaOpcoes } from './tela-musica.js';
-import { lerLista, largarLista, enviarLista, colarLista, umaOuTodas, telaLista, telaFila, temFila, temLista } from './baixar-lista.js';
+import { lerLista, largarLista, umaOuTodas, telaLista, telaFila, temFila, temLista } from './baixar-lista.js';
 
-const vazio = () => ({ fonte: 'link', ids: [], fase: 'link', link: '', info: null, erro: '', passo: 1, genero: '', generos: [], album: null, albuns: [], sim: false, playlists: [], listas: [], novoA: '', novoP: '', parte: 0, etapa: '', soJuntar: false, sugestao: null, letra: { modo: null, estado: '', escolhida: null, opcoes: [], texto: '', nome: '', arquivo: '', chave: '', traducao: '' } });
+const vazio = () => ({ fonte: 'link', ids: [], fase: 'link', link: '', info: null, erro: '', passo: 1, genero: '', generos: [], album: null, albumId: null, albuns: [], artistas: [], novoR: '', foto: respostaNova(), sim: false, playlists: [], listas: [], novoA: '', novoP: '', parte: 0, etapa: '', soJuntar: false, sugestao: null, letra: { modo: null, estado: '', escolhida: null, opcoes: [], texto: '', nome: '', arquivo: '', chave: '', traducao: '' } });
 let S = vazio();
 const M = () => window.medusa.baixar;
 const desenhar = () => { if (E.tela === 'baixar') avisar('desenhar'); };
@@ -17,16 +20,32 @@ const limpar = (s) => String(s).normalize('NFC').replace(/[\u0000-\u001f<>:"/\\|
 
 // Spotify e Apple Music: diz antes o que vai acontecer.
 const soNomes = (s) => /^\s*(?:https?:\/\/)?(?:open\.spotify\.com|play\.spotify\.com|spotify\.link|spotify\.app\.link|(?:geo\.|embed\.)?music\.apple\.com)\/|^\s*spotify:/i.test(s);
+const mostrarX = () => { const e = document.getElementById('limpa-link'); if (e) e.hidden = !S.link; };
 const dizerDoLink = () => { const e = document.getElementById('dica-link'); if (e) { const x = soNomes(S.link); e.textContent = t(x ? 'nomes.reconheci' : 'baixar.direito'); e.classList.toggle('forte', x); } };
-const comecaLista = async (f) => { const eu = S = { ...vazio(), link: S.link }; const e = await f(); if (e && S === eu) { S.erro = e; desenhar(); } };
-const planoB = () => h('div', { class: 'plano-b' }, h('span', {}, t('nomes.planoB')), pilula(t('nomes.enviar'), () => comecaLista(enviarLista), { foco: 'lista:enviar', disabled: !E.bib?.disponivel }), pilula(t('nomes.colar'), () => comecaLista(colarLista), { foco: 'lista:colar', disabled: !E.bib?.disponivel }));
+
+/* ---------- cancelar ---------- */
+// Cancelar, Esc e o X fazem sempre a mesma coisa: param o que estiver andando e devolvem a tela limpa.
+// A fila de playlists não entra aqui: ela tem o próprio Cancelar, que pergunta antes.
+export function cancelarTudo() {
+  if (document.querySelector('dialog[open]')) return false;
+  const f = S.fonte, sujo = f !== 'link' || S.fase !== 'link' || S.link || S.erro || S.info || temLista();
+  if (!sujo) return false;
+  if (S.fase === 'buscando' || S.fase === 'baixando') { if (f === 'arquivo') window.medusa.deFora.cancelar(); else M().cancelar(); }
+  largarLista();
+  S = vazio();
+  if (f === 'organizar') avisar('organizou');
+  else { desenhar(); focarLink(); }
+  return true;
+}
+const focarLink = () => document.querySelector('[data-foco="link"]')?.focus({ focusVisible: false });
+ao('baixar-limpar', cancelarTudo);
 
 async function buscar() {
   if (S.fase === 'buscando' || S.fase === 'baixando' || !S.link.trim()) return;
   const link = S.link, eu = S = { ...vazio(), link, fase: 'buscando' };
   largarLista();
   desenhar();
-  const erroDe = (texto) => { S.fase = 'link'; S.erro = texto; desenhar(); };
+  const erroDe = (texto) => { S.fase = 'link'; S.erro = texto; desenhar(); focarLink(); };
   // Primeiro, o que é o link: uma música, uma playlist ou uma música dentro de uma playlist.
   const que = await window.medusa.lista.entrada(link);
   if (S !== eu) return;
@@ -46,24 +65,38 @@ async function buscar() {
   }
   const r = await M().info(alvo);
   if (S !== eu) return;
-  if (r.erro) { S.fase = 'link'; S.erro = textoErro(r); return desenhar(); }
+  if (r.erro) return erroDe(textoErro(r));
   const i = r.ok, d = dados();
   const usados = generosUsados();
-  const recentes = Object.values(d.albuns).sort((a, b) => b.criada - a.criada).slice(0, 11).map((a) => a.nome);
   Object.assign(S, {
     fase: 'perguntas', info: i, titulo: i.titulo, artista: i.artista, sugestao: i.sugestao ?? null, generos: usados.length ? usados.slice(0, 12) : ['Pop', 'Rap', 'MPB', 'Rock', 'Eletrônica'],
-    album: i.album || '', albuns: [...new Set([i.album, ...recentes].filter(Boolean))], listas: Object.values(d.playlists).sort(ordemNome('nome')).map((p) => p.nome), repetida: i.repetida, soJuntar: false
+    album: i.album || '', albuns: opcoesDeAlbum(i.album, i.artista), artistas: opcoesDeArtista(i), listas: Object.values(d.playlists).sort(ordemNome('nome')).map((p) => p.nome), repetida: i.repetida, soJuntar: false
   });
+  // O álbum do link já existe na biblioteca: é ele que vem marcado.
+  S.albumId = S.albuns.find((a) => a.nome === S.album)?.id ?? null;
   desenhar();
+}
+// Os álbuns recentes, cada um pelo que é: dois com o mesmo nome mostram também o artista.
+function opcoesDeAlbum(primeiro, artista) {
+  const l = Object.values(dados().albuns).sort((a, b) => b.criada - a.criada), recentes = l.slice(0, 11), k = chaveArtista(primeiro ?? '');
+  const mesmo = primeiro && l.find((a) => chaveArtista(a.nome) === k && chaveArtista(a.artista) === chaveArtista(separarArtistas(artista)[0] ?? ''));
+  const todos = [...new Set([...(mesmo ? [mesmo] : []), ...recentes])], conta = new Map();
+  for (const a of todos) conta.set(chaveArtista(a.nome), (conta.get(chaveArtista(a.nome)) ?? 0) + 1);
+  if (primeiro && !mesmo) conta.set(k, (conta.get(k) ?? 0) + 1);
+  return [...(primeiro && !mesmo ? [{ nome: primeiro, id: null, rotulo: primeiro }] : []), ...todos.map((a) => ({ nome: a.nome, id: a.id, rotulo: conta.get(chaveArtista(a.nome)) > 1 ? `${a.nome} (${artistaDe(a) || t('artistas.sem')})` : a.nome }))];
+}
+// Quem veio do link, quem o nome da música sugere e os que a pessoa mais tem.
+function opcoesDeArtista(i) {
+  const l = [i.artista, i.sugestao?.artista, ...[...artistas().por.values()].sort((a, b) => b.musicas.length - a.musicas.length).slice(0, 10).map((a) => a.nome)].map((n) => limparArtista(n)).filter(Boolean);
+  return [...new Map(l.map((n) => [chaveArtista(n), artistaDoNome(n)?.nome ?? n])).values()];
 }
 
 // Importar: copia arquivos de fora para a biblioteca. Vários de uma vez recebem as mesmas respostas.
 export function importar(l) {
   if (S.fase === 'baixando') return recado(t('abrirCom.espere'));
   const d = dados(), m = l[0], um = l.length === 1, usados = generosUsados(), albuns = [...new Set(l.map((x) => x.album))], generos = [...new Set(l.map((x) => x.genero).filter(Boolean))];
-  const recentes = Object.values(d.albuns).sort((a, b) => b.criada - a.criada).slice(0, 11).map((a) => a.nome);
   S = { ...vazio(), link: S.fonte === 'link' ? S.link : '', fonte: 'arquivo', ids: l.map((x) => x.id), fase: 'perguntas', info: { site: 'arquivo', musica: l.find((x) => x.capa) ?? m, album: albuns.length === 1 ? albuns[0] : '', duracao: m.duracao }, titulo: um ? m.titulo : t('organizar.varias', { n: l.length }), artista: um ? m.artista : '',
-    genero: generos.length === 1 ? generos[0] : '', generos: [...new Set([...generos.slice(0, 4), ...(usados.length ? usados.slice(0, 12) : ['Pop', 'Rap', 'MPB', 'Rock', 'Eletrônica'])])], album: albuns.length === 1 ? albuns[0] : '*', albuns: [...new Set([...(albuns.length === 1 ? albuns : []), ...recentes].filter(Boolean))], listas: Object.values(d.playlists).sort(ordemNome('nome')).map((p) => p.nome) };
+    genero: generos.length === 1 ? generos[0] : '', generos: [...new Set([...generos.slice(0, 4), ...(usados.length ? usados.slice(0, 12) : ['Pop', 'Rap', 'MPB', 'Rock', 'Eletrônica'])])], album: albuns.length === 1 ? albuns[0] : '*', albuns: opcoesDeAlbum(albuns.length === 1 ? albuns[0] : '', um ? m.artista : ''), listas: Object.values(d.playlists).sort(ordemNome('nome')).map((p) => p.nome) };
   avisar('ir', 'baixar');
 }
 // Organizar: as mesmas perguntas, para músicas que já estão na biblioteca.
@@ -71,11 +104,11 @@ export function organizar(ids) {
   if (S.fase === 'baixando' || !ids.length) return;
   const d = dados(), m = musica(ids[0]), usados = generosUsados(), um = ids.length === 1;
   S = { ...vazio(), link: S.fonte === 'link' ? S.link : '', fonte: 'organizar', ids, fase: 'perguntas', info: { site: 'geral', musica: m }, titulo: um ? m.titulo : t('organizar.varias', { n: ids.length }), artista: um ? m.artista : '',
-    generos: usados.length ? usados.slice(0, 12) : ['Pop', 'Rap', 'MPB', 'Rock', 'Eletrônica'], albuns: Object.values(d.albuns).sort((a, b) => b.criada - a.criada).slice(0, 12).map((a) => a.nome), album: '', listas: Object.values(d.playlists).sort(ordemNome('nome')).map((p) => p.nome) };
+    generos: usados.length ? usados.slice(0, 12) : ['Pop', 'Rap', 'MPB', 'Rock', 'Eletrônica'], albuns: opcoesDeAlbum('', ''), album: '', listas: Object.values(d.playlists).sort(ordemNome('nome')).map((p) => p.nome) };
   avisar('ir', 'baixar');
 }
 async function salvarOrganizar(playlists) {
-  const { ids, genero, album } = S, n = await pedir(window.medusa.biblioteca.organizar(ids, { genero, album, playlists }));
+  const { ids, genero, album, albumId } = S, n = await pedir(window.medusa.biblioteca.organizar(ids, { genero, album, albumId: albumId ?? undefined, playlists }));
   if (n === undefined) return;
   S = vazio();
   recado(t('organizar.pronto', { n, genero }));
@@ -89,7 +122,7 @@ async function salvar(pressa = false) {
     const b = window.medusa.biblioteca, m = musica(S.repetida);
     for (const [tipo, nomes] of [['albuns', S.album ? [S.album] : []], ['playlists', playlists]]) {
       for (const n of nomes) {
-        const id = await pedir(b.criar(tipo, n));
+        const id = (tipo === 'albuns' && S.albumId) || await pedir(b.criar(tipo, n));
         if (!id || (await pedir(b.juntar(tipo, id, [m.id]))) === undefined) return;
       }
     }
@@ -103,11 +136,13 @@ async function salvar(pressa = false) {
   S.etapa = '';
   S.erro = '';
   desenhar();
-  const varias = S.ids.length > 1, r = S.fonte === 'arquivo' ? await window.medusa.deFora.importar([...S.ids], { titulo: varias ? '' : S.titulo, artista: varias ? '' : S.artista, ...(pressa ? { geral: true } : { genero: S.genero, album: S.album, playlists }) }) : await M().comecar(pressa ? { titulo: S.titulo, artista: S.artista, geral: true } : { titulo: S.titulo, artista: S.artista, genero: S.genero, album: S.album, playlists });
+  const eu = S, jpg = [...S.foto.fotos.values()][0], semFotos = !pressa && S.fonte === 'link' && respondida(S.foto) === 'sim' ? semFoto([{ nome: artistaPrincipal(), musicas: [{ titulo: S.titulo, album: S.album, videoId: S.info.videoId }] }]) : [];
+  const varias = S.ids.length > 1, r = S.fonte === 'arquivo' ? await window.medusa.deFora.importar([...S.ids], { titulo: varias ? '' : S.titulo, artista: varias ? '' : S.artista, ...(pressa ? { geral: true } : { genero: S.genero, album: S.album, ...(S.albumId ? { albumId: S.albumId } : {}), playlists }) }) : await M().comecar(pressa ? { titulo: S.titulo, artista: S.artista, geral: true } : { titulo: S.titulo, artista: S.artista, genero: S.genero, album: S.album, albumId: S.albumId, playlists });
+  // Cancelou no meio: a tela já está limpa.
+  if (S !== eu) return r.erro ? undefined : recado(t('avisos.salva'));
   if (r.erro) {
     S.fase = 'perguntas';
-    if (r.erro === 'cancelado') recado(t('baixar.cancelado'));
-    else if (r.erro === 'repetida') S.repetida = r.id;
+    if (r.erro === 'repetida') S.repetida = r.id;
     else S.erro = textoErro(r);
     return desenhar();
   }
@@ -117,6 +152,10 @@ async function salvar(pressa = false) {
   // A música já está salva: se a letra falhar, é só um recado.
   if (letra && !pressa) { const l = await ML().salvar(m.id, paraSalvar(letra), false); if (l.erro) recado(textoErro(l)); }
   else if (pressa || S.letra.modo !== 'nao') ML().achar(m.id, 'nova');
+  // A foto escolhida antes entra agora, com a música já salva. A procurada vem em segundo plano.
+  const dono = artistaPrincipal();
+  if (jpg && dono && !pressa) await pedir(window.medusa.artistas.foto(chaveArtista(dono), jpg));
+  if (semFotos.length) procurarFotos(semFotos);
   S = vazio();
   desenhar();
   const tocarJa = () => P.tocarLista([m.id], 0);
@@ -136,7 +175,7 @@ function importouVarias({ novas, repetidas, falhas }, pressa) {
 }
 
 // A leitura da playlist parou antes de mostrar qualquer música.
-ao('lista-falhou', (texto) => { S.erro = texto; });
+ao('lista-falhou', (texto) => { S.erro = texto; setTimeout(focarLink); });
 export function progressoBaixar(p) {
   if (p.fase === 'copiando') { S.parte = p.parte; S.etapa = 'copiando'; S.conta = p; const e = document.getElementById('progresso-baixar'); if (e) pintar(e); return; }
   // Baixar vale 85% da barra; gravar música e capa, o resto.
@@ -152,6 +191,7 @@ function pintar(e) {
   e.querySelector('span').textContent = S.etapa === 'copiando' ? t('abrirCom.copiando', { n: S.conta.n, total: S.conta.total }) : S.etapa ? t(S.etapa === 'baixando' ? 'baixar.baixando' : 'baixar.convertendo', { n }) : t('baixar.preparando');
 }
 
+const artistaPrincipal = () => separarArtistas(S.artista)[0] ?? '';
 const campo = (rot, v, aoDigitar, extra = {}) => h('input', { type: 'text', class: 'campo', 'aria-label': rot, placeholder: rot, value: v, maxlength: 200, 'data-foco': `campo:${rot}`, oninput: (e) => aoDigitar(e.target.value), ...extra });
 function comCriar(rot, k, criar) {
   const f = () => { const n = S[k].trim(); if (n) { S[k] = ''; criar(n); desenhar(); } };
@@ -214,10 +254,12 @@ function perguntaDaLetra() {
 
 const caixaSeparar = () => S.sugestao && !S.soJuntar ? h('div', { class: 'sugestao', role: 'status' }, h('p', {}, `${t('baixar.separar')} ${t('baixar.separarComo', S.sugestao)}`), h('div', { class: 'linha' }, h('button', { type: 'button', class: 'ficha', 'data-foco': 'separar', onclick: () => mudar({ ...S.sugestao, sugestao: null }) }, t('baixar.separarSim')), h('button', { type: 'button', class: 'simples', 'data-foco': 'naoseparar', onclick: () => mudar({ sugestao: null }) }, t('baixar.separarNao')))) : null;
 function perguntas() {
-  const org = S.fonte === 'organizar', arq = S.fonte === 'arquivo', tres = org || (arq && S.ids.length > 1), totalP = S.soJuntar ? 2 : tres ? 3 : 4, ultima = S.soJuntar || tres ? 3 : 4, n = S.soJuntar ? S.passo - 1 : S.passo;
-  const segue = S.passo < ultima ? () => mudar({ passo: S.passo + 1 }) : () => salvar();
+  const org = S.fonte === 'organizar', arq = S.fonte === 'arquivo', tres = org || (arq && S.ids.length > 1);
+  // A ordem das perguntas. A do artista (5) só existe para quem baixa uma música por link.
+  const ordem = S.soJuntar ? [2, 3] : tres ? [1, 2, 3] : arq ? [1, 2, 3, 4] : [1, 2, 5, 3, 4], onde = ordem.indexOf(S.passo), fim = onde === ordem.length - 1;
+  const segue = !fim ? () => mudar({ passo: ordem[onde + 1] }) : () => salvar();
   const pode = S.passo === 1 ? S.genero.trim() && S.titulo.trim() : S.passo === 3 && S.soJuntar ? S.album || (S.sim && S.playlists.length) : true;
-  const seguir = pilula(t(S.passo < ultima ? 'baixar.continuar' : S.soJuntar ? 'baixar.adicionar' : org ? 'organizar.salvar' : arq ? 'abrirCom.importarJa' : 'baixar.salvar'), segue, { cheia: true, disabled: !pode, foco: 'seguir' });
+  const seguir = pilula(t(!fim ? 'baixar.continuar' : S.soJuntar ? 'baixar.adicionar' : org ? 'organizar.salvar' : arq ? 'abrirCom.importarJa' : 'baixar.salvar'), segue, { cheia: true, disabled: !pode, foco: 'seguir' });
   let corpo;
   if (S.passo === 1) {
     const fichas = h('div', { class: 'fichas' });
@@ -226,14 +268,19 @@ function perguntas() {
     pintarF();
     corpo = [h('h2', {}, t(S.ids.length > 1 ? 'organizar.p1' : 'baixar.p1')), h('p', {}, t('baixar.p1t')), campo(t('baixar.genero'), S.genero, (v) => { S.genero = v; pintarF(); caminho(); seguir.disabled = !v.trim(); }, { placeholder: t('baixar.digiteGenero'), class: 'campo alto', onkeydown: (e) => { if (e.key === 'Enter' && S.genero.trim()) { e.preventDefault(); segue(); } } }), fichas];
   } else if (S.passo === 2) {
-    corpo = [h('h2', {}, t(S.ids.length > 1 ? 'organizar.p2v' : 'baixar.p2')), h('p', {}, org || arq ? t('organizar.p2') : S.info.album ? t('baixar.p2t', { album: S.info.album, site: SITES[S.info.site] }) : t('baixar.p2s', { site: SITES[S.info.site] })), h('div', { class: 'fichas' }, arq && S.ids.length > 1 ? ficha(t('abrirCom.albumDeCada'), S.album === '*', () => mudar({ album: '*' }), 'f:*') : null, S.albuns.map((a) => ficha(a, a === S.album, () => mudar({ album: a }))), ficha(t('albuns.sem'), !S.album, () => mudar({ album: '' }))), comCriar(t('baixar.novoAlbum'), 'novoA', (a) => { if (!S.albuns.includes(a)) S.albuns.push(a); S.album = a; })];
+    corpo = [h('h2', {}, t(S.ids.length > 1 ? 'organizar.p2v' : 'baixar.p2')), h('p', {}, org || arq ? t('organizar.p2') : S.info.album ? t('baixar.p2t', { album: S.info.album, site: SITES[S.info.site] }) : t('baixar.p2s', { site: SITES[S.info.site] })), h('div', { class: 'fichas' }, arq && S.ids.length > 1 ? ficha(t('abrirCom.albumDeCada'), S.album === '*', () => mudar({ album: '*', albumId: null }), 'f:*') : null, S.albuns.map((a) => ficha(a.rotulo, a.nome === S.album && a.id === S.albumId, () => mudar({ album: a.nome, albumId: a.id }), `al:${a.id ?? a.nome}`)), ficha(t('albuns.sem'), !S.album, () => mudar({ album: '', albumId: null }))), comCriar(t('baixar.novoAlbum'), 'novoA', (a) => { let e = S.albuns.find((y) => chaveArtista(y.nome) === chaveArtista(a)); if (!e) S.albuns.push(e = { nome: a, id: null, rotulo: a }); S.album = e.nome; S.albumId = e.id; })];
+  } else if (S.passo === 5) {
+    const k = chaveArtista(artistaPrincipal());
+    corpo = [h('h2', {}, t('baixar.p5')), h('p', {}, t(S.info.artista ? 'baixar.p5t' : 'baixar.p5s', { artista: S.info.artista })), h('div', { class: 'fichas' }, S.artistas.map((a) => ficha(a, chaveArtista(a) === chaveArtista(S.artista) || chaveArtista(a) === k, () => mudar({ artista: a, sugestao: null }), `ar:${a}`)), ficha(t('artistas.sem'), !S.artista.trim(), () => mudar({ artista: '', sugestao: null }))),
+      comCriar(t('baixar.novoArtista'), 'novoR', (a) => { const n = artistaDoNome(a)?.nome ?? S.artistas.find((y) => chaveArtista(y) === chaveArtista(a)) ?? a; if (!S.artistas.includes(n)) S.artistas.push(n); S.artista = n; S.sugestao = null; }),
+      perguntaFotos({ quem: () => (artistaPrincipal() ? semFoto([{ nome: artistaPrincipal(), musicas: [] }]) : []), resp: S.foto, aoMudar: desenhar })];
   } else if (S.passo === 4) corpo = perguntaDaLetra();
   else {
     corpo = [h('h2', {}, t('baixar.p3')), h('p', {}, S.album && S.album !== '*' ? t(S.ids.length > 1 ? 'organizar.p3' : 'baixar.p3t', { album: S.album }) : t('baixar.p3s')), h('div', { class: 'fichas' }, ficha(t('baixar.sim'), S.sim, () => mudar({ sim: true })), ficha(t(S.album ? 'baixar.nao' : 'baixar.naoS'), !S.sim, () => mudar({ sim: false }))),
       S.sim ? [h('div', { class: 'fichas' }, S.listas.map((p) => ficha(p, S.playlists.includes(p), () => mudar({ playlists: S.playlists.includes(p) ? S.playlists.filter((x) => x !== p) : [...S.playlists, p] }), `pl:${p}`))), comCriar(t('baixar.novaPlaylist'), 'novoP', (p) => { if (!S.listas.includes(p)) S.listas.push(p); if (!S.playlists.includes(p)) S.playlists.push(p); })] : null];
   }
-  return [h('div', { class: 'pergunta' }, corpo, caixaSeparar()), S.erro ? h('p', { class: 'erro', role: 'alert' }, S.erro) : null, h('div', { class: 'pe' }, h('div', { class: 'onde-fica' }, t('baixar.pergunta', { n, total: totalP }), h('br'), h('span', { id: 'caminho' }, caminhoTexto())),
-    S.passo > (S.soJuntar ? 2 : 1) ? h('button', { type: 'button', class: 'simples', 'data-foco': 'volta', onclick: () => mudar({ passo: S.passo - 1 }) }, t('baixar.voltar')) : null, seguir)];
+  return [h('div', { class: 'pergunta' }, corpo, caixaSeparar()), S.erro ? h('p', { class: 'erro', role: 'alert' }, S.erro) : null, h('div', { class: 'pe' }, h('div', { class: 'onde-fica' }, t('baixar.pergunta', { n: onde + 1, total: ordem.length }), h('br'), h('span', { id: 'caminho' }, caminhoTexto())),
+    onde > 0 ? h('button', { type: 'button', class: 'simples', 'data-foco': 'volta', onclick: () => mudar({ passo: ordem[onde - 1] }) }, t('baixar.voltar')) : null, seguir)];
 }
 const caminhoTexto = () => (S.fonte === 'organizar' ? `Generos/${limpar(S.genero) || '…'}/${S.ids.length === 1 ? musica(S.ids[0])?.caminho.split('/').pop() ?? '' : ''}` : S.soJuntar ? musica(S.repetida)?.caminho ?? '' : `${S.pressa && S.fase === 'baixando' ? dados().geral ?? 'Geral' : `Generos/${limpar(S.genero) || '…'}`}/${S.fonte === 'arquivo' && S.ids.length > 1 ? '' : `${limpar([S.artista, S.titulo].filter(Boolean).join(' - '))}.${S.fonte === 'arquivo' ? musica(S.ids[0])?.nome.split('.').pop().toLowerCase() ?? '' : E.config.formato}`}`);
 const atualizarCaminho = () => { const e = document.getElementById('caminho'); if (e) e.textContent = caminhoTexto(); };
@@ -242,8 +289,10 @@ const botaoPressa = () => h('div', { class: 'pressa' }, pilula(t('pressa.botao')
 
 export function baixar() {
   const ocupado = S.fase === 'buscando' || S.fase === 'baixando';
-  const casa = S.fonte !== 'link', topo = casa ? h('div', { class: 'link' }, pilula(t('comum.cancelar'), () => { const f = S.fonte; S = vazio(); if (f === 'organizar') avisar('organizou'); else desenhar(); }, { foco: 'desistir', disabled: S.fase === 'baixando' })) : h('form', { class: 'link', onsubmit: (e) => { e.preventDefault(); buscar(); } },
-    h('input', { type: 'text', inputmode: 'url', 'aria-label': t('baixar.link'), placeholder: t('baixar.link'), value: S.link, disabled: ocupado, 'data-foco': 'link', maxlength: 2000, oninput: (e) => { S.link = e.target.value; dizerDoLink(); } }),
+  const casa = S.fonte !== 'link', topo = casa ? h('div', { class: 'link' }, pilula(t('comum.cancelar'), cancelarTudo, { foco: 'desistir' })) : h('form', { class: 'link', onsubmit: (e) => { e.preventDefault(); buscar(); } },
+    h('div', { class: 'campo-link' }, h('input', { type: 'text', inputmode: 'url', 'aria-label': t('baixar.link'), placeholder: t('baixar.link'), value: S.link, readonly: ocupado, 'data-foco': 'link', maxlength: 2000, oninput: (e) => { S.link = e.target.value; dizerDoLink(); mostrarX(); } }),
+      h('button', { type: 'button', class: 'redondo limpa-link', id: 'limpa-link', 'aria-label': t('baixar.limpar'), title: t('baixar.limpar'), hidden: !S.link && !ocupado, 'data-foco': 'limpar', onclick: cancelarTudo }, icone('xis', 18, { traco: 2.4 }))),
+    S.fase === 'buscando' ? h('button', { type: 'button', class: 'pilula', 'data-foco': 'busca:cancelar', onclick: cancelarTudo }, t('comum.cancelar')) : null,
     h('button', { type: 'submit', class: 'pilula cheia', disabled: ocupado || !E.bib?.disponivel, 'data-foco': 'buscar' }, t(S.fase === 'buscando' ? 'baixar.buscando' : 'baixar.buscar')));
   let caixa;
   const lista = !S.info && !casa && S.fase !== 'buscando' && !S.erro ? telaLista() : null;
@@ -257,10 +306,10 @@ export function baixar() {
     if (S.fase === 'baixando') {
       const b = h('div', { id: 'progresso-baixar', class: 'progresso', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('span', {}), h('i', {}));
       pintar(b);
-      lado = [h('div', { class: 'pergunta' }, h('h2', {}, S.titulo), h('p', {}, caminhoTexto()), b), h('div', { class: 'pe' }, h('div', { class: 'onde-fica' }), pilula(t('baixar.cancelar'), () => (S.fonte === 'arquivo' ? window.medusa.deFora.cancelar() : M().cancelar()), { foco: 'cancelar' }))];
+      lado = [h('div', { class: 'pergunta' }, h('h2', {}, S.titulo), h('p', {}, caminhoTexto()), b), h('div', { class: 'pe' }, h('div', { class: 'onde-fica' }), pilula(t('baixar.cancelar'), cancelarTudo, { foco: 'cancelar' }))];
     } else if (rep) {
       const m = musica(S.repetida);
-      lado = [h('div', { class: 'pergunta' }, h('h2', {}, t('baixar.jaTem')), h('p', {}, t(S.fonte === 'arquivo' ? 'abrirCom.jaTemUma' : 'baixar.jaTemTexto', { titulo: m?.titulo ?? S.titulo }))), h('div', { class: 'pe' }, h('div', { class: 'onde-fica' }, m?.caminho ?? ''), pilula(t('baixar.tocarAgora'), () => P.tocarLista([S.repetida], 0), { foco: 'tocar' }), pilula(t('baixar.soAdicionar'), () => mudar({ soJuntar: true, passo: 2, album: '' }), { cheia: true, foco: 'juntar' }))];
+      lado = [h('div', { class: 'pergunta' }, h('h2', {}, t('baixar.jaTem')), h('p', {}, t(S.fonte === 'arquivo' ? 'abrirCom.jaTemUma' : 'baixar.jaTemTexto', { titulo: m?.titulo ?? S.titulo }))), h('div', { class: 'pe' }, h('div', { class: 'onde-fica' }, m?.caminho ?? ''), pilula(t('baixar.tocarAgora'), () => P.tocarLista([S.repetida], 0), { foco: 'tocar' }), pilula(t('baixar.soAdicionar'), () => mudar({ soJuntar: true, passo: 2, album: '', albumId: null }), { cheia: true, foco: 'juntar' }))];
     } else lado = perguntas();
     const org = S.fonte === 'organizar', fixo = S.fase === 'baixando' || S.repetida || org || S.ids.length > 1, deCasa = org || S.fonte === 'arquivo';
     caixa = h('section', { class: 'caixa encontrada', 'aria-label': t('baixar.encontrada') }, h('div', { class: 'achado' }, deCasa ? capa(S.info.musica, 'cheia', t('baixar.capa')) : S.info.previa ? h('img', { src: S.info.previa, alt: t('baixar.capa') }) : capa(null, 'cheia', t('baixar.semCapa')),
@@ -269,6 +318,6 @@ export function baixar() {
       h('p', {}, org ? t('organizar.lado') : deCasa ? t(S.ids.length > 1 ? 'abrirCom.ladoVarias' : 'abrirCom.lado') : S.info.site === 'soundcloud' ? t('baixar.direto') : t(E.config.formato === 'm4a' ? 'baixar.dentroM4A' : 'baixar.dentroMP3')),
       S.fase === 'perguntas' && !S.repetida && !org ? botaoPressa() : null), h('div', { class: 'lado-perguntas' }, lado));
   }
-  return h('div', { class: 'pagina folga' }, h('header', { class: 'cabeca' }, h('h1', {}, t(S.fonte === 'organizar' ? 'organizar.titulo' : casa ? 'abrirCom.importar' : 'baixar.titulo')), casa ? topo : null), casa ? null : [topo, embaixo ? null : h('p', { class: `direito${soNomes(S.link) ? ' forte' : ''}`, id: 'dica-link', role: 'status' }, t(soNomes(S.link) ? 'nomes.reconheci' : 'baixar.direito')), !S.info && !ocupado ? planoB() : null], caixa, embaixo);
+  return h('div', { class: 'pagina folga' }, h('header', { class: 'cabeca' }, h('h1', {}, t(S.fonte === 'organizar' ? 'organizar.titulo' : casa ? 'abrirCom.importar' : 'baixar.titulo')), casa ? topo : null), casa ? null : [topo, embaixo ? null : h('p', { class: `direito${soNomes(S.link) ? ' forte' : ''}`, id: 'dica-link', role: 'status' }, t(soNomes(S.link) ? 'nomes.reconheci' : 'baixar.direito'))], caixa, embaixo, embaixo ? null : caixaFotos());
 }
 export const estadoBaixar = { ver: () => S, por: (v) => { S = { ...vazio(), ...v }; }, buscar, salvar };
