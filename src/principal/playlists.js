@@ -2,11 +2,12 @@
 import fsp from 'node:fs/promises';
 import { lerEntrada, seguirCurto } from '../download/link.js';
 import { lerLista } from '../download/lista.js';
-import { lerNomes, lerListaEscrita } from '../download/nomes.js';
+import { lerNomes } from '../download/nomes.js';
 import { tituloLimpo } from '../download/achar.js';
 import { sugerir } from '../download/generos.js';
 import { bytesDe, taxaDe } from '../download/fila.js';
 import { chave } from './nomes.js';
+import { nomesDaMusica, chaveArtista, limparArtista } from '../interface/js/artistas.js';
 
 const erro = (codigo, extra) => Object.assign(new Error(codigo), { codigo, ...extra });
 const CASAS = /(^|\.)(ytimg\.com|googleusercontent\.com|ggpht\.com|sndcdn\.com)$/;
@@ -66,7 +67,7 @@ export class Playlists {
     const vale = () => this.atual === a;
     const mandar = () => { clearTimeout(relogio); relogio = null; if (vale() && Object.keys(junta).length) { this.mandar({ id: a.id, ...junta }); } junta = {}; };
     const por = (p) => { for (const [k, v] of Object.entries(p)) junta[k] = Array.isArray(v) ? [...(junta[k] ?? []), ...v] : v; relogio ??= setTimeout(mandar, 120); };
-    const publico = (x) => { x.tenho = x.lendo ? null : comparar(x)?.id ?? null; const { capa, numero, url, ...y } = x; return { ...y, baixavel: Boolean(url) }; };
+    const publico = (x) => { x.tenho = x.lendo ? null : comparar(x)?.id ?? null; const { capa, numero, url, canal, ...y } = x; return { ...y, baixavel: Boolean(url) }; };
     (async () => {
       const f = await fsp.statfs(b.raiz).catch(() => null);
       por({ espaco: { livre: f ? f.bavail * f.bsize : null, ...taxaDe(this.formato()) } });
@@ -102,11 +103,6 @@ export class Playlists {
     return { id: a.id, lista: { site: lista.site, mix: lista.mix } };
   }
 
-  /** Uma lista em arquivo ou colada: só nomes também. */
-  escrita(cru, nome = '') {
-    const r = lerListaEscrita(cru, nome);
-    return this._nomes({ site: 'arquivo', mix: false, album: false, so: r.itens.length === 1 }, async () => r);
-  }
   // Lista de nomes: lê, mostra e procura cada música no YouTube, aos poucos.
   _nomes(lista, ler) {
     this.cancelar();
@@ -115,7 +111,7 @@ export class Playlists {
     const vale = () => this.atual === a, mandar = (p) => { if (vale()) this.mandar({ id: a.id, ...p }); };
     // Já tenho? Vale o nome completo, ou o nome sem os convidados e com o primeiro artista.
     a.tenho = (x) => comparar(x)?.id ?? comparar({ titulo: tituloLimpo(x.titulo), artista: x.principal, duracao: x.duracao })?.id ?? null;
-    a.publico = (x) => { x.tenho = a.tenho(x); const { url, capa, numero, ...y } = x; return { ...y, baixavel: Boolean(url), nOpcoes: a.opcoes.get(x.i)?.length ?? 0 }; };
+    a.publico = (x) => { x.tenho = a.tenho(x); const { url, capa, numero, canal, ...y } = x; return { ...y, baixavel: Boolean(url), nOpcoes: a.opcoes.get(x.i)?.length ?? 0 }; };
     (async () => {
       const r = await ler(a.c.signal);
       if (!vale()) return;
@@ -170,6 +166,28 @@ export class Playlists {
   }
   pausarBusca(id, sim) { const a = this.atual; if (!a?.busca || a.id !== id) throw erro('pedido-invalido'); if (sim) a.busca.pausar(); else a.busca.continuar(); return a.busca.estado(); }
 
+  // O passo "Álbuns e artistas": o que é novo só passa a existir quando a primeira música chegar.
+  async _separar(q, nome, b) {
+    if (!q || typeof q !== 'object') return null;
+    const s = { album: ['cada', 'um'].includes(q.album) ? q.album : null, destinos: {}, fotos: {} };
+    const jpg = (f) => { if (!(f instanceof Uint8Array)) return null; if (f.length > 3e6 || f[0] !== 0xff || f[1] !== 0xd8) throw erro('foto-invalida'); return Buffer.from(f); };
+    for (const [ref, a] of Object.entries(q.albuns ?? {}).slice(0, 5000)) {
+      if (a.id) { if (!b.dados.albuns[a.id]) throw erro('nao-existe'); s.destinos[ref] = { id: a.id, nome: b.dados.albuns[a.id].nome }; continue; }
+      const n = nome(a.nome ?? ''), f = jpg(a.foto);
+      if (n) s.destinos[ref] = { nome: n, ...(f ? { foto: await b.guardarFoto(f) } : {}) };
+    }
+    for (const [n, f] of Object.entries(q.fotos ?? {}).slice(0, 5000)) { const k = chaveArtista(limparArtista(nome(n))), g = jpg(f); if (k && g) s.fotos[k] = await b.guardarFoto(g); }
+    return s;
+  }
+  _doPasso2(x, q, s, nome) {
+    const canal = x.canal ? { canal: x.canal } : {};
+    if (!s) return { ...canal, ...(x.artistas?.length ? { artistas: x.artistas } : {}) };
+    const meu = q.artistas && Object.hasOwn(q.artistas, x.i) ? limparArtista(nome(q.artistas[x.i])) : '';
+    const deles = nomesDaMusica({ artista: x.artista, artistas: x.artistas, titulo: '' }), l = meu ? [meu, ...deles.slice(1).filter((n) => chaveArtista(n) !== chaveArtista(meu))] : deles;
+    const ref = s.album && q.doAlbum && Object.hasOwn(q.doAlbum, x.i) ? q.doAlbum[x.i] : undefined;
+    return { ...canal, artistas: l, ...(meu ? { artista: l.join(', '), principal: meu, artistaMeu: true } : {}), ...(ref === '' ? { semAlbum: true } : typeof ref === 'string' && s.destinos[ref] ? { destino: ref } : {}) };
+  }
+
   /** Confere tudo o que a tela mandou e põe na fila. */
   async comecar(id, r) {
     const a = this.atual, b = this.bib();
@@ -177,6 +195,7 @@ export class Playlists {
     await b.exigirDisco();
     const nome = (s) => { if (typeof s !== 'string' || s.length > 200) throw erro('pedido-invalido'); return s.replace(/[\u0000-\u001f]/g, ' ').trim(); };
     if (!['auto', 'um', 'geral'].includes(r?.modo) || !Array.isArray(r.marcadas)) throw erro('pedido-invalido');
+    const separar = await this._separar(r.separar, nome, b);
     const marcadas = new Set(r.marcadas), genero = r.modo === 'um' ? nome(r.genero ?? '') : null, itens = [];
     for (const x of a.itens) {
       const quer = marcadas.has(x.i) && x.url;
@@ -186,6 +205,7 @@ export class Playlists {
       const dela = r.generos && Object.hasOwn(r.generos, x.i) ? nome(r.generos[x.i]) : undefined;
       itens.push({ i: x.i, videoId: x.videoId, url: x.url, titulo: x.titulo, artista: x.artista, album: x.album, duracao: x.duracao || x.duracaoAchada || 0, ...(x.daLista ? { daLista: true, principal: x.principal } : {}), ...(x.faixa ? { faixa: x.faixa } : {}), capa: x.capa, doSite: x.genero,
         ...(quer ? { estado: 'fila', ...(x.tenho ? { denovo: true } : {}) } : fora ? { estado: 'fora', motivo: fora } : { estado: 'tenho', musica: x.tenho }),
+        ...this._doPasso2(x, r.separar, separar, nome),
         ...(dela !== undefined ? { genero: dela, de: 'pessoa', sugestao: x.sugestao || null } : x.sugestao !== undefined ? { genero: x.sugestao, de: 'sugestao', sugestao: x.sugestao || null } : {}) });
     }
     if (!itens.some((x) => x.estado === 'fila')) throw erro('lista-nada-marcado');
@@ -200,7 +220,7 @@ export class Playlists {
     // Os nomes que ainda não chegaram vão direto para a fila.
     this.atual = null;
     let lote;
-    try { lote = await this.fila.juntar({ cabeca: { ...a.cabeca, titulo: a.cabeca.titulo || 'Playlist' }, itens, modo: r.modo, genero, playlist, letras: r.letras === true }); } catch (e) { this.atual ??= a; throw e; }
+    try { lote = await this.fila.juntar({ cabeca: { ...a.cabeca, titulo: a.cabeca.titulo || 'Playlist' }, itens, modo: r.modo, genero, playlist, letras: r.letras === true, separar }); } catch (e) { this.atual ??= a; throw e; }
     if (a.completa) { a.c.abort(); if (a.nomes) this.aoLargar?.(); }
     else {
       this.fila.completar(lote, a.itens.filter((x) => !x.lendo));

@@ -38,7 +38,8 @@ import { desinstalar, apagarAjustes, testarInstalado } from '../instalador/nucle
 import { levantar, apagarMusicas, apagarExtras } from '../instalador/musicas.js';
 import { CABELOS } from '../interface/js/cabelos.js';
 import { Achador } from '../download/achar.js';
-import { decodificar } from '../download/nomes.js';
+import { Fotos } from '../download/fotos.js';
+import { FotosArtistas } from './fotos-artistas.js';
 import { eDanca, unicaValida } from '../interface/js/dancas.js';
 import { ambienteLimpo, abrirSolto } from './processos.js';
 import { spawn } from 'node:child_process';
@@ -91,6 +92,15 @@ const trechos = { pasta: null, prontos: new Map(), sinal: null };
 async function soltarTrechos() { trechos.sinal?.abort(); const p = trechos.pasta; Object.assign(trechos, { pasta: null, prontos: new Map(), sinal: null }); if (p) await fsp.rm(p, { recursive: true, force: true }).catch(() => {}); }
 const achador = new Achador({ youtube, pasta: DADOS });
 const playlists = new Playlists({ achador, aoLargar: soltarTrechos, youtube, fila, mb: musicbrainz, miniaturas, bib: () => bib, idioma: () => idioma(), formato: () => config.d.formato, mandar: (p) => mandar('progresso', { tipo: 'lista', ...p }) });
+const reduzirFoto = (b) => {
+  const i = nativeImage.createFromBuffer(b);
+  if (i.isEmpty()) return null;
+  const { width: l, height: a } = i.getSize(), m = Math.min(l, a);
+  // Quadrada, do meio. Em uma foto em pé, um pouco mais para cima, onde costuma estar o rosto.
+  const q = l === a ? i : i.crop({ x: Math.round((l - m) / 2), y: Math.round((a - m) / 4), width: m, height: m });
+  return (m > 640 ? q.resize({ width: 640, quality: 'best' }) : q).toJPEG(88);
+};
+const fotosArtistas = new FotosArtistas({ fotos: new Fotos({ youtube, mb: musicbrainz }), bib: () => bib, reduzir: reduzirFoto, avisar: (p) => mandar('progresso', { tipo: 'fotos', ...p }), lembrar: (l) => { config.mudar({ fotosDepois: [...(config.d.fotosDepois ?? []), ...l].slice(-500) }); } });
 procura.segurar = () => fila.ocupada();
 
 const avisarBandeja = () => bandeja?.estado({ aberta: janelas.aberta, lado: janelas.lado, semBolinha: config.d.semBolinha });
@@ -142,6 +152,7 @@ async function ativar(reg) {
   try { dados = JSON.parse(await fsp.readFile(copiaIndice(reg.id), 'utf8')); } catch { /* ainda não há cópia */ }
   bib = criarBib(reg, dados);
   procura.outraBiblioteca();
+  fotosArtistas.outraBiblioteca();
   playlists.parar();
   fila.outraBiblioteca();
   config.mudar({ atual: reg.id });
@@ -151,8 +162,17 @@ async function ativar(reg) {
   if (disponivel && !process.env.MEDUSA_ENSAIO) setTimeout(() => procura.retomar().catch((e) => console.error('procura', e.message)), 4000);
   // As playlists que ficaram no meio também.
   if (!CONFERIR) setTimeout(() => { if (registro === reg) { for (const l of fila.meus()) miniaturas.lembrar(l.itens); fila.retomar(); } }, 2500);
+  // As fotos que ficaram para depois.
+  if (disponivel && !CONFERIR && !process.env.MEDUSA_ENSAIO) setTimeout(() => { if (registro === reg) retomarFotos(); }, 8000);
 }
 
+function retomarFotos() {
+  const l = config.d.fotosDepois ?? [];
+  if (!l.length || !bib || !disponivel) return 0;
+  config.mudar({ fotosDepois: [] });
+  fotosArtistas.procurar(l);
+  return l.length;
+}
 async function usarPasta(pasta, extra = {}) {
   await fsp.access(pasta, fs.constants.W_OK).catch(() => { throw erro('sem-permissao'); });
   const reg = await registrar(config.d, pasta, discos, extra);
@@ -207,11 +227,19 @@ async function listarDiscos() {
 }
 
 /* ---------- pedidos da interface ---------- */
+// A janelinha do sistema para escolher um arquivo ou uma pasta. Ela não fica presa à do app: presa, o sistema desliga
+// todos os cliques do app, e ele parece travado quando a janelinha abre atrás ou em outra área de trabalho.
+let escolhendo = false;
+async function escolherNoDisco(op) {
+  if (escolhendo) throw erro('ja-escolhendo');
+  escolhendo = true;
+  try { return await dialog.showOpenDialog(op); } finally { escolhendo = false; }
+}
 const textoCurto = (s, max = 300) => { if (typeof s !== 'string' || s.length > max) throw erro('pedido-invalido'); return s; };
 const TIPO = (t) => { if (t !== 'albuns' && t !== 'playlists') throw erro('pedido-invalido'); return t; };
 const daCasa = (e) => e.senderFrame?.url.startsWith('medusa://app/');
 // Enquanto um destes anda, a atualização espera.
-const DEMORADOS = new Set(['baixar:comecar', 'baixar:atualizar', 'bib:importar', 'bib:organizar', 'bib:exemplo', 'fora:importar', 'clipe:baixar', 'clipe:usar', 'capaviva:preparar', 'escuta:baixar', 'tradutor:baixar', 'letra:traduzir', 'lista:trecho', 'lista:trocar', 'lista:arquivo']);
+const DEMORADOS = new Set(['baixar:comecar', 'baixar:atualizar', 'bib:importar', 'bib:organizar', 'bib:exemplo', 'fora:importar', 'clipe:baixar', 'clipe:usar', 'capaviva:preparar', 'escuta:baixar', 'tradutor:baixar', 'letra:traduzir', 'lista:trecho', 'lista:trocar']);
 let demorados = 0;
 const ocupado = () => demorados > 0 || fila.ocupada() || procura.trabalhando();
 function atenderPedido(canal, f) {
@@ -227,8 +255,8 @@ function atenderPedido(canal, f) {
   });
 }
 const exigirBib = () => { if (!bib) throw erro('sem-biblioteca'); return bib; };
-const MUDAVEIS = { idioma: (v) => IDIOMAS.includes(v), tema: (v) => typeof v === 'string' && v.length < 40, claro: (v) => typeof v === 'boolean', cor: (v) => Number.isInteger(v) && v >= -1 && v < 8, fundo: (v) => ['Flores', 'Serra', 'Floresta', 'Cidade', 'Dunas', 'Minha'].includes(v), embacado: (v) => v >= 0 && v <= 40, escurecer: (v) => v >= 0 && v <= 100, formato: (v) => v === 'mp3' || v === 'm4a', atualizarSozinho: (v) => typeof v === 'boolean', volume: (v) => v >= 0 && v <= 1, menu: (v) => v && typeof v === 'object', ouvinte: (v) => ['miku', 'garoto', 'ninguem'].includes(v), cabelo: (v) => v === 'tema' || v === 'original' || CABELOS.includes(v), animacao: (v) => /^(parado|flores|gif[1-6])$/.test(v) || eDanca(v) || (v === 'meu' && Boolean(config.d.gif)), quantos: (v) => ['unica', 'poucas', 'medio', 'muitas'].includes(v), unica: (v) => unicaValida(v), dicaUnica: (v) => v === true, aoPausar: (v) => v === 'tudo' || v === 'fundo', medusaTocando: (v) => typeof v === 'boolean', aoAbrir: (v) => [null, 'tocar', 'importar'].includes(v), introducao: (v) => v === 'vista', bandeja: (v) => typeof v === 'boolean', semBolinha: (v) => typeof v === 'boolean', fundoBolinha: (v) => ['tema', 'transparente', 'opaca'].includes(v), letraBusca: (v) => typeof v === 'boolean', letraAberta: (v) => typeof v === 'boolean', ouvirLetra: (v) => typeof v === 'boolean', letraModo: (v) => ['dupla', 'original'].includes(v), letraPara: (v) => v === null || IDIOMAS_LETRA.includes(v), botoes: (v) => v === 'app' || v === 'sistema', bolinha: (v) => v && LADOS.includes(v.lado) && typeof v.lembrar === 'boolean' };
-const publico = () => { const c = config.d; return { idioma: idioma(), tema: c.tema, claro: c.claro, cor: c.cor, fundo: c.fundo, embacado: c.embacado, escurecer: c.escurecer, formato: c.formato, atualizarSozinho: c.atualizarSozinho !== false, volume: c.volume, menu: c.menu, temImagem: Boolean(c.imagem), papelV: c.papelV ?? 0, botoes: c.botoes, ouvinte: c.ouvinte, cabelo: c.cabelo, animacao: c.animacao, quantos: c.quantos, unica: c.unica, dicaUnica: c.dicaUnica, aoPausar: c.aoPausar, medusaTocando: c.medusaTocando !== false, ultimaDanca: c.ultimaDanca, aoAbrir: c.aoAbrir, introducao: c.introducao, bandeja: c.bandeja, semBolinha: c.semBolinha, fundoBolinha: c.fundoBolinha, letraBusca: c.letraBusca, letraAberta: c.letraAberta, ouvirLetra: c.ouvirLetra, letraModo: c.letraModo, letraPara: c.letraPara, gif: c.gif && { v: c.gif.v, tirar: c.gif.tirar }, bolinha: { lado: c.bolinha.lado, lembrar: c.bolinha.lembrar } }; };
+const MUDAVEIS = { idioma: (v) => IDIOMAS.includes(v), tema: (v) => typeof v === 'string' && v.length < 40, claro: (v) => typeof v === 'boolean', cor: (v) => Number.isInteger(v) && v >= -1 && v < 8, fundo: (v) => ['Flores', 'Serra', 'Floresta', 'Cidade', 'Dunas', 'Minha'].includes(v), embacado: (v) => v >= 0 && v <= 40, escurecer: (v) => v >= 0 && v <= 100, formato: (v) => v === 'mp3' || v === 'm4a', atualizarSozinho: (v) => typeof v === 'boolean', volume: (v) => v >= 0 && v <= 1, menu: (v) => v && typeof v === 'object', ouvinte: (v) => ['miku', 'garoto', 'ninguem'].includes(v), cabelo: (v) => v === 'tema' || v === 'original' || CABELOS.includes(v), animacao: (v) => /^(parado|flores|gif[1-6])$/.test(v) || eDanca(v) || (v === 'meu' && Boolean(config.d.gif)), quantos: (v) => ['unica', 'poucas', 'medio', 'muitas'].includes(v), unica: (v) => unicaValida(v), dicaUnica: (v) => v === true, aoPausar: (v) => v === 'tudo' || v === 'fundo', medusaTocando: (v) => typeof v === 'boolean', aoAbrir: (v) => [null, 'tocar', 'importar'].includes(v), introducao: (v) => v === 'vista', bandeja: (v) => typeof v === 'boolean', semBolinha: (v) => typeof v === 'boolean', fundoBolinha: (v) => ['tema', 'transparente', 'opaca'].includes(v), letraBusca: (v) => typeof v === 'boolean', fotoArtista: (v) => ['perguntar', 'sim', 'eu', 'pular'].includes(v), letraAberta: (v) => typeof v === 'boolean', ouvirLetra: (v) => typeof v === 'boolean', letraModo: (v) => ['dupla', 'original'].includes(v), letraPara: (v) => v === null || IDIOMAS_LETRA.includes(v), botoes: (v) => v === 'app' || v === 'sistema', bolinha: (v) => v && LADOS.includes(v.lado) && typeof v.lembrar === 'boolean' };
+const publico = () => { const c = config.d; return { idioma: idioma(), tema: c.tema, claro: c.claro, cor: c.cor, fundo: c.fundo, embacado: c.embacado, escurecer: c.escurecer, formato: c.formato, atualizarSozinho: c.atualizarSozinho !== false, volume: c.volume, menu: c.menu, temImagem: Boolean(c.imagem), papelV: c.papelV ?? 0, botoes: c.botoes, ouvinte: c.ouvinte, cabelo: c.cabelo, animacao: c.animacao, quantos: c.quantos, unica: c.unica, dicaUnica: c.dicaUnica, aoPausar: c.aoPausar, medusaTocando: c.medusaTocando !== false, ultimaDanca: c.ultimaDanca, aoAbrir: c.aoAbrir, introducao: c.introducao, bandeja: c.bandeja, semBolinha: c.semBolinha, fundoBolinha: c.fundoBolinha, letraBusca: c.letraBusca, fotoArtista: c.fotoArtista ?? 'perguntar', fotosDepois: c.fotosDepois?.length ?? 0, letraAberta: c.letraAberta, ouvirLetra: c.ouvirLetra, letraModo: c.letraModo, letraPara: c.letraPara, gif: c.gif && { v: c.gif.v, tirar: c.gif.tirar }, bolinha: { lado: c.bolinha.lado, lembrar: c.bolinha.lembrar } }; };
 const mandarAparencia = () => { for (const w of [janelas.web, janelas.seta?.webContents]) if (w && !w.isDestroyed()) w.send('aparencia', publico()); };
 
 const abrirNoNavegador = (u) => { if (!process.env.MEDUSA_ENSAIO) spawn('xdg-open', [u], { stdio: 'ignore', detached: true, env: ambienteLimpo() }).on('error', () => {}).unref(); };
@@ -263,7 +291,7 @@ function registrarPedidos() {
     return r;
   });
   atenderPedido('gif:escolher', async () => {
-    const r = await dialog.showOpenDialog(janelas.app, { title: textos().fundo.meu, properties: ['openFile'], filters: [{ name: 'GIF, WebP, PNG', extensions: GIFS.map((x) => x.slice(1)) }] });
+    const r = await escolherNoDisco({ title: textos().fundo.meu, properties: ['openFile'], filters: [{ name: 'GIF, WebP, PNG', extensions: GIFS.map((x) => x.slice(1)) }] });
     if (r.canceled) return null;
     const ext = path.extname(r.filePaths[0]).toLowerCase();
     if (!GIFS.includes(ext)) throw erro('gif');
@@ -311,6 +339,7 @@ function registrarPedidos() {
     if (!INSTALADO) throw erro('nao-instalado');
     await descartar();
     playlists.parar();
+    fotosArtistas.parar();
     await fila.encerrar();
     await bib?._vez;
     // Daqui em diante, nada mais escreve na biblioteca.
@@ -383,7 +412,7 @@ function registrarPedidos() {
   atenderPedido('monitores:usar', async (id) => { if (!janelas.usarMonitor(textoCurto(id, 60))) throw erro('pedido-invalido'); return janelas.listarMonitores(); });
   atenderPedido('lugares:estado', estadoLugares);
   atenderPedido('lugares:pasta', async () => {
-    const r = await dialog.showOpenDialog(janelas.app, { title: textos().lugares.pasta, defaultPath: app.getPath('home'), properties: ['openDirectory', 'createDirectory'] });
+    const r = await escolherNoDisco({ title: textos().lugares.pasta, defaultPath: app.getPath('home'), properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? null : olhar(r.filePaths[0], discos);
   });
   atenderPedido('lugares:salvar', async (v) => {
@@ -399,7 +428,7 @@ function registrarPedidos() {
   });
 
   atenderPedido('bib:escolher', async () => {
-    const r = await dialog.showOpenDialog(janelas.app, { title: textos().discos.escolherOutra, defaultPath: bib && !registro.demo ? bib.raiz : app.getPath('home'), properties: ['openDirectory', 'createDirectory'] });
+    const r = await escolherNoDisco({ title: textos().discos.escolherOutra, defaultPath: bib && !registro.demo ? bib.raiz : app.getPath('home'), properties: ['openDirectory', 'createDirectory'] });
     if (r.canceled) return null;
     await usarPasta(r.filePaths[0]);
     return bib.raiz;
@@ -442,8 +471,37 @@ function registrarPedidos() {
   atenderPedido('bib:organizar', async (ids, r) => {
     const genero = textoCurto(r.genero).trim();
     if (!genero || !Array.isArray(ids)) throw erro('nome-vazio');
-    return exigirBib().organizar(ids.map((i) => textoCurto(i)), { genero, album: textoCurto(r.album ?? '').trim(), playlists: (r.playlists ?? []).map((p) => textoCurto(p)) });
+    return exigirBib().organizar(ids.map((i) => textoCurto(i)), { genero, album: textoCurto(r.album ?? '').trim(), albumId: typeof r.albumId === 'string' ? textoCurto(r.albumId, 40) : undefined, playlists: (r.playlists ?? []).map((p) => textoCurto(p)) });
   });
+  atenderPedido('bib:desfazer', async (v) => exigirBib().desfazer(textoCurto(v, 40)));
+  atenderPedido('artistas:renomear', async (k, n) => exigirBib().renomearArtista(textoCurto(k), textoCurto(n, 200)));
+  atenderPedido('artistas:juntar', async (a, b) => exigirBib().juntarArtistas(textoCurto(a), textoCurto(b)));
+  // A tela já entrega a foto cortada e leve. Nulo volta para a capa genérica.
+  atenderPedido('artistas:foto', async (k, jpg) => {
+    if (jpg === null) return exigirBib().porFoto(textoCurto(k), null);
+    if (!(jpg instanceof Uint8Array) || jpg.length > 3e6 || jpg[0] !== 0xff || jpg[1] !== 0xd8) throw erro('foto-invalida');
+    return exigirBib().porFoto(textoCurto(k), Buffer.from(jpg), { minha: true });
+  });
+  // Só lê a imagem escolhida. O original nunca é mexido.
+  atenderPedido('artistas:imagem', async () => {
+    const r = await escolherNoDisco({ title: textos().artistas.trocarFoto, properties: ['openFile'], filters: [{ name: 'JPG, PNG, WebP', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] });
+    if (r.canceled) return null;
+    if ((await fsp.stat(r.filePaths[0])).size > 40e6) throw erro('foto-grande');
+    return new Uint8Array(await fsp.readFile(r.filePaths[0]));
+  });
+  atenderPedido('fotos:ver', async () => fotosArtistas.ver());
+  atenderPedido('fotos:procurar', async (l, trocar) => {
+    if (!Array.isArray(l) || l.length > 20000) throw erro('pedido-invalido');
+    // O canal que veio junto com o link poupa uma pergunta ao site.
+    const canais = new Map([...fila.meus().flatMap((x) => x.itens), ...(baixando ? [baixando.info] : [])].filter((x) => x.canal).map((x) => [x.videoId, x.canal]));
+    fotosArtistas.procurar(l.map((a) => ({ nome: textoCurto(a?.nome), musicas: (Array.isArray(a.musicas) ? a.musicas : []).slice(0, 6).map((m) => ({ titulo: textoCurto(m?.titulo ?? ''), album: textoCurto(m?.album ?? ''), ...(typeof m?.videoId === 'string' ? { videoId: textoCurto(m.videoId, 200), canal: canais.get(m.videoId) } : {}) })) })), { trocar: trocar === true });
+  });
+  atenderPedido('fotos:usar', async (k, n) => fotosArtistas.usar(textoCurto(k), n));
+  atenderPedido('fotos:pular', async (k) => fotosArtistas.pular(textoCurto(k)));
+  atenderPedido('fotos:cancelar', async () => fotosArtistas.cancelar());
+  atenderPedido('fotos:fechar', async () => fotosArtistas.fechar());
+  atenderPedido('fotos:depois', async () => fotosArtistas.depois());
+  atenderPedido('fotos:retomar', async () => retomarFotos());
   atenderPedido('bib:mostrar', async (id) => {
     const m = exigirBib().dados.musicas[id];
     janelas.mostrarNaPasta(m ? bib.abs(m.caminho) : bib.raiz);
@@ -452,12 +510,17 @@ function registrarPedidos() {
   atenderPedido('discos:listar', listarDiscos);
   atenderPedido('discos:montar', async (uuid) => { await discos.montar(textoCurto(uuid)).catch(() => { throw erro('montar-falhou'); }); await discos.verificar(); });
 
+  let olhando = null;
   atenderPedido('baixar:info', async (link) => {
+    olhando?.abort();
     exigirBib();
     await descartar();
-    const info = await youtube.info(textoCurto(link, 2000));
+    const c = olhando = new AbortController(), info = await youtube.info(textoCurto(link, 2000), { sinal: c.signal });
+    if (c.signal.aborted) throw erro('cancelado');
     const pasta = await youtube.pastaNova();
     const capa = await youtube.capa(info, pasta);
+    // Cancelou enquanto a capa vinha: nada fica para trás.
+    if (c.signal.aborted) { await fsp.rm(pasta, { recursive: true, force: true }).catch(() => {}); throw erro('cancelado'); }
     baixando = { info, pasta, capa };
     const dados = capa ? `data:image/jpeg;base64,${(nativeImage.createFromPath(capa).resize({ width: 600 })).toJPEG(88).toString('base64')}` : null;
     return { ...info, capas: undefined, previa: dados, repetida: bib.procurarRepetida(info)?.id ?? null };
@@ -468,6 +531,8 @@ function registrarPedidos() {
     const m = { titulo: textoCurto(meta.titulo).trim(), artista: textoCurto(meta.artista).trim(), album: textoCurto(meta.album ?? '').trim(), genero: textoCurto(meta.genero ?? '').trim(), geral: meta.geral === true };
     if (m.geral) m.album = m.genero = '';
     if (!m.titulo) throw erro('nome-vazio');
+    Object.assign(m, b.artistasCertos({ artista: m.artista, titulo: m.titulo }));
+    if (typeof meta.albumId === 'string' && b.dados.albuns[meta.albumId]) m.albumId = meta.albumId;
     const playlists = m.geral ? [] : (meta.playlists ?? []).map((p) => textoCurto(p));
     await b.exigirDisco();
     const rep = b.procurarRepetida({ ...m, videoId: baixando.info.videoId });
@@ -476,7 +541,7 @@ function registrarPedidos() {
     baixando.sinal = c;
     try {
       const formato = config.d.formato;
-      const r = await youtube.baixar({ info: baixando.info, meta: { ...m, artistaAlbum: m.artista, ano: baixando.info.ano }, formato, capa: baixando.capa, pasta: baixando.pasta, sinal: c.signal, aoProgresso: (p) => mandar('progresso', { tipo: 'baixar', ...p }) });
+      const r = await youtube.baixar({ info: baixando.info, meta: { ...m, artistaAlbum: m.artistas[0] ?? m.artista, ano: baixando.info.ano }, formato, capa: baixando.capa, pasta: baixando.pasta, sinal: c.signal, aoProgresso: (p) => mandar('progresso', { tipo: 'baixar', ...p }) });
       const nova = await b.adicionarArquivo(r.arquivo, { ...m, ano: baixando.info.ano, duracao: r.duracao, videoId: baixando.info.videoId, playlists, capa: Boolean(baixando.capa) });
       await descartar();
       return nova;
@@ -486,14 +551,6 @@ function registrarPedidos() {
   const daFila = (id) => { const l = fila.achar(textoCurto(id, 40)); if (l.bib !== registro?.id) throw erro('pedido-invalido'); return l.id; };
   atenderPedido('lista:entrada', async (link) => { exigirBib(); return playlists.entrada(textoCurto(link, 2000)); });
   atenderPedido('lista:ler', async (link) => { exigirBib(); return playlists.ler(textoCurto(link, 2000)); });
-  atenderPedido('lista:texto', async (x) => { exigirBib(); if (typeof x !== 'string' || x.length > 2e6) throw erro('grande'); return playlists.escrita(x, ''); });
-  atenderPedido('lista:arquivo', async () => {
-    exigirBib();
-    const r = await dialog.showOpenDialog(janelas.app, { title: textos().nomes.enviar, properties: ['openFile'], filters: [{ name: 'CSV, TXT', extensions: ['csv', 'txt', 'tsv'] }] });
-    if (r.canceled) return null;
-    if ((await fsp.stat(r.filePaths[0])).size > 5e6) throw erro('grande');
-    return playlists.escrita(decodificar(await fsp.readFile(r.filePaths[0])), path.basename(r.filePaths[0]));
-  });
   atenderPedido('lista:opcoes', async (id, i) => playlists.opcoes(id, i));
   atenderPedido('lista:trocar', async (id, i, v) => playlists.trocar(id, i, typeof v?.link === 'string' ? { link: textoCurto(v.link, 2000) } : { videoId: textoCurto(v?.videoId, 200) }));
   atenderPedido('lista:pausar', async (id, sim) => playlists.pausarBusca(id, sim === true));
@@ -515,7 +572,7 @@ function registrarPedidos() {
   atenderPedido('fila:cancelar', async (id, apagar) => fila.cancelar(daFila(id), { apagar: apagar === true }));
   atenderPedido('fila:denovo', async (id) => fila.denovo(daFila(id)));
   atenderPedido('fila:dispensar', async (id) => fila.dispensar(daFila(id)));
-  atenderPedido('baixar:cancelar', async () => { baixando?.sinal?.abort(); });
+  atenderPedido('baixar:cancelar', async () => { olhando?.abort(); baixando?.sinal?.abort(); });
   atenderPedido('baixar:descartar', descartar);
   atenderPedido('baixar:modulo', async () => { const { versao, origem } = await youtube.modulo(); return { versao, origem }; });
   atenderPedido('baixar:atualizar', async () => { const r = await youtube.atualizar((p) => mandar('progresso', { tipo: 'modulo', parte: p })); return { versao: r.versao, origem: r.origem, jaEra: Boolean(r.jaEra) }; });
@@ -570,7 +627,7 @@ function registrarPedidos() {
   atenderPedido('letra:ajustar', async (id, a) => letras().ajustar(textoCurto(id), a));
   atenderPedido('letra:apagar', async (id) => { await letras().apagar(textoCurto(id)); await procura.anotar(id, 'apagada'); });
   atenderPedido('letra:arquivo', async () => {
-    const r = await dialog.showOpenDialog(janelas.app, { title: textos().letra.escolherArquivo, properties: ['openFile'], filters: [{ name: 'TXT, LRC', extensions: ['txt', 'lrc'] }] });
+    const r = await escolherNoDisco({ title: textos().letra.escolherArquivo, properties: ['openFile'], filters: [{ name: 'TXT, LRC', extensions: ['txt', 'lrc'] }] });
     if (r.canceled) return null;
     const arq = r.filePaths[0];
     if (!/\.(txt|lrc)$/i.test(arq)) throw erro('letra-arquivo');
@@ -653,7 +710,7 @@ function registrarPedidos() {
   const mudou = (d) => { mandarBib(); return d; };
   atenderPedido('capaviva:por', async (id, modo) => mudou(await exigirBib().vivas.por(idOuTodas(id), modo)));
   atenderPedido('capaviva:escolher', async () => {
-    const r = await dialog.showOpenDialog(janelas.app, { title: textos().capaviva.escolher, properties: ['openFile'], filters: [{ name: 'GIF, WebP, MP4, WebM', extensions: ACEITA.map((x) => x.slice(1)) }] });
+    const r = await escolherNoDisco({ title: textos().capaviva.escolher, properties: ['openFile'], filters: [{ name: 'GIF, WebP, MP4, WebM', extensions: ACEITA.map((x) => x.slice(1)) }] });
     if (r.canceled) return null;
     const { duracao } = await examinar(audio, r.filePaths[0]);
     video = { arquivo: r.filePaths[0], duracao };
@@ -679,7 +736,7 @@ function registrarPedidos() {
   atenderPedido('capaviva:cancelar', async () => { video?.sinal?.abort(); });
 
   atenderPedido('papel:escolher', async () => {
-    const r = await dialog.showOpenDialog(janelas.app, { title: textos().papel.minha, properties: ['openFile'], filters: [{ name: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'] }] });
+    const r = await escolherNoDisco({ title: textos().papel.minha, properties: ['openFile'], filters: [{ name: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'] }] });
     if (r.canceled) return null;
     const ext = path.extname(r.filePaths[0]).toLowerCase();
     if (!['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'].includes(ext)) throw erro('formato');
@@ -731,6 +788,7 @@ async function sair() {
   escuta.cancelarModelo();
   escuta.parar();
   // Antes de fechar a janela: o que estava no meio volta para a fila, sem arquivo pela metade.
+  fotosArtistas.parar();
   if (!apagarNoFim) await fila.encerrar().catch((e) => console.error('fila', e.message));
   await janelas?.encerrar();
   await mixer.terminar();
@@ -774,7 +832,7 @@ app.whenReady().then(async () => {
   protocol.handle('medusa', atender({
     interfaceDir: INTERFACE,
     som: (id) => { const f = deFora.caminho(id); if (f) return f; const m = disponivel && bib?.dados.musicas[id]; return m ? bib.abs(m.caminho) : null; },
-    capa: (id) => { if (deFora.caminho(id)) return deFora.capa(id); const m = bib?.dados.musicas[id]; return m ? capas.de(m, disponivel ? bib.abs(m.caminho) : null) : null; },
+    capa: (id) => { if (id.startsWith('foto:')) return bib?.caminhoFoto(id.slice(5)) ?? null; if (deFora.caminho(id)) return deFora.capa(id); const m = bib?.dados.musicas[id]; return m ? capas.de(m, disponivel ? bib.abs(m.caminho) : null) : null; },
     miniatura: (id) => miniaturas.de(id),
     papel: () => (config.d.imagem ? path.join(DADOS, path.basename(config.d.imagem)) : null),
     clipe: () => clipe?.arquivo ?? null,

@@ -149,21 +149,38 @@ export class MusicBrainz {
     for (;;) {
       const p = this.filas[0].shift() ?? this.filas[1].shift();
       if (!p) break;
+      if (p.fazer) { try { p.ok(await p.fazer()); } catch (e) { p.falha(e); } continue; }
       try { const f = await this._pedir(p.nome), m = await this._memoria(); m[p.k] = [f, Date.now()]; this._guardar(); p.ok(f); } catch (e) { p.falha(e); }
     }
     this.andando = false;
   }
   async _pedir(nome) {
-    // Fora do ar há pouco: não insiste a cada artista.
-    if (Date.now() < this.desiste) throw Object.assign(new Error('ocupado'), { codigo: 'mb-ocupado' });
     const u = new URL('https://musicbrainz.org/ws/2/artist'), q = nome.replace(/["\\]/g, ' ').slice(0, 120);
     u.searchParams.set('query', `artist:"${q}" OR alias:"${q}"`); u.searchParams.set('fmt', 'json'); u.searchParams.set('limit', '5');
-    for (let i = 0; i < 4; i++) {
-      await dormir(Math.max(0, this.livre - Date.now()));
+    const j = await this._json(u);
+    return j && lerMusicBrainz(j, nome);
+  }
+  /** Outra pergunta ao serviço, na mesma fila e com o mesmo respeito de um pedido por segundo. Nulo: não existe. */
+  consultar(caminho, campos, { sinal } = {}) {
+    const u = new URL(`https://musicbrainz.org/ws/2/${caminho}`);
+    for (const [k, v] of Object.entries({ ...campos, fmt: 'json' })) u.searchParams.set(k, v);
+    return new Promise((ok, falha) => {
+      this.filas[1].push({ ok, falha, fazer: () => { if (sinal?.aborted) throw Object.assign(new Error('cancelado'), { codigo: 'cancelado' }); return this._json(u, { vezes: 3, sinal, semRede: true }); } });
+      this._andar();
+    });
+  }
+  async _json(u, { vezes = 4, sinal, semRede = false } = {}) {
+    // Fora do ar há pouco: não insiste a cada artista.
+    if (Date.now() < this.desiste) throw Object.assign(new Error('ocupado'), { codigo: 'mb-ocupado' });
+    for (let i = 0; i < vezes; i++) {
+      await dormir(Math.max(0, this.livre - Date.now()), sinal);
+      if (sinal?.aborted) throw Object.assign(new Error('cancelado'), { codigo: 'cancelado' });
       let r = null;
-      try { r = await this.buscar(u, { headers: { 'User-Agent': this.agente, Accept: 'application/json' }, signal: AbortSignal.timeout(15000), redirect: 'error' }); } catch { /* sem internet */ } finally { this.livre = Date.now() + this.espera; }
-      if (r?.ok) { const j = await r.json().catch(() => null); if (j && !j.error) return lerMusicBrainz(j, nome); }
+      const tempo = AbortSignal.timeout(15000);
+      try { r = await this.buscar(u, { headers: { 'User-Agent': this.agente, Accept: 'application/json' }, signal: sinal ? AbortSignal.any([sinal, tempo]) : tempo, redirect: 'error' }); } catch { /* sem internet */ } finally { this.livre = Date.now() + this.espera; }
+      if (r?.ok) { const j = await r.json().catch(() => null); if (j && !j.error) return j; }
       if (r && r.status < 500 && r.status !== 429 && !r.ok) return null;
+      if (!r && semRede) throw Object.assign(new Error('rede'), { codigo: sinal?.aborted ? 'cancelado' : 'sem-internet' });
       this.livre = Date.now() + Math.max(this.espera, Math.min(60, Number(r?.headers.get('retry-after')) || 0) * 1000, this.recuo * 2 ** i);
     }
     this.desiste = Date.now() + 5 * 60000;

@@ -22,7 +22,7 @@ export function itemDoYouTube(j, album) {
   if (fora) return { ...base, titulo: '', artista: '', album: '', duracao: 0, genero: '', motivo: /^\[private/i.test(j.title ?? '') ? 'privada' : 'removida' };
   const i = arrumarInfo(album ? { id: j.id, track: texto(j.title), artist: texto(j.channel ?? j.uploader).replace(/\s*-\s*Topic$/i, '') } : { id: j.id, title: texto(j.title), channel: texto(j.channel ?? j.uploader) });
   const motivo = /^(is_live|is_upcoming|post_live)$/.test(j.live_status ?? '') ? 'ao-vivo' : /^(private|premium_only|subscriber_only|needs_auth)$/.test(j.availability ?? '') ? 'privada' : null;
-  return { ...base, titulo: i.titulo, artista: i.artista, album: album || '', duracao: Number(j.duration) || 0, genero: generoDoSite(j), motivo };
+  return { ...base, ...(/^UC[\w-]{22}$/.test(j.channel_id ?? '') ? { canal: { id: j.channel_id, nome: texto(j.channel ?? j.uploader, 120) } } : {}), titulo: i.titulo, artista: i.artista, album: album || '', duracao: Number(j.duration) || 0, genero: generoDoSite(j), motivo };
 }
 
 // "Artista - Música" publicado pelo próprio artista: o nome dele sai do título.

@@ -1,5 +1,4 @@
 // Lê só os nomes de uma lista do Spotify ou do Apple Music, na página pública. Nenhum áudio, conta, senha, cookie ou chave.
-// Também entende listas em CSV e TXT.
 const erro = (codigo, detalhe) => Object.assign(new Error(codigo), { codigo, detalhe });
 const texto = (s, n = 300) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u00a0]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 export const LIMITE_NOMES = 5000;
@@ -87,65 +86,4 @@ export async function lerNomes({ lista, buscar = fetch, sinal }) {
   r.itens = r.itens.slice(0, LIMITE_NOMES);
   if (r.total !== null && r.total < r.itens.length) r.total = r.itens.length;
   return r;
-}
-
-/* ---------- arquivo ou texto colado ---------- */
-export function decodificar(b) {
-  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
-  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); }
-}
-export function lerCsv(t, sep) {
-  const linhas = [];
-  let campo = '', linha = [], aspas = false;
-  const fecha = () => { linha.push(campo); campo = ''; }, acaba = () => { fecha(); if (linha.some((x) => x.trim())) linhas.push(linha); linha = []; };
-  for (let i = 0; i < t.length; i++) {
-    const c = t[i];
-    if (aspas) { if (c === '"') { if (t[i + 1] === '"') { campo += '"'; i++; } else aspas = false; } else campo += c; } else if (c === '"' && !campo.trim()) { campo = ''; aspas = true; } else if (c === sep) fecha(); else if (c === '\n') acaba(); else if (c !== '\r') campo += c;
-  }
-  acaba();
-  return linhas;
-}
-const semAcento = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z\d]+/g, ' ').trim();
-// Os nomes das colunas nos programas mais comuns: Exportify, TuneMyMusic, Soundiiz, FreeYourMusic e o próprio app Música.
-const COLUNAS = {
-  titulo: ['track name', 'title', 'name', 'song', 'song name', 'song title', 'track', 'track title', 'titulo', 'nome', 'musica', 'nome da musica', 'faixa', 'cancion', 'nombre'],
-  artista: ['artist name s', 'artist names', 'artist name', 'artist', 'artists', 'track artist', 'artista', 'artistas', 'nome do artista'],
-  album: ['album name', 'album', 'album title', 'release', 'nome do album'],
-  duracao: ['duration ms', 'track duration ms', 'duration', 'time', 'length', 'track duration', 'duracao', 'tempo', 'total time', 'duracion'],
-  isrc: ['isrc', 'track isrc']
-};
-export function lerDuracao(v, nome = '') {
-  const s = String(v ?? '').trim(), m = /^(?:(\d+):)?(\d{1,3}):(\d{2})(?:\.\d+)?$/.exec(s);
-  if (m) return (Number(m[1]) || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
-  const n = Number(s.replace(',', '.'));
-  return !s || !Number.isFinite(n) || n <= 0 ? 0 : / ms$/.test(nome) || n > 10000 ? n / 1000 : n;
-}
-const TRACO = /\s+[-–—]\s+/;
-function daLinha(l) {
-  let s = texto(l.replace(/^\s*(?:\d{1,4}\s*[.)\]:]\s+|[-•*·]\s+)/, ''), 400), duracao = 0;
-  const f = /\s+[[(]?(\d{1,2}:\d{2}(?::\d{2})?)[\])]?$/.exec(s);
-  if (f) { duracao = lerDuracao(f[1]); s = s.slice(0, f.index).replace(/\s+[-–—]$/, ''); }
-  if (!s) return null;
-  const p = TRACO.exec(s);
-  return p ? { artistas: [s.slice(0, p.index)], titulo: s.slice(p.index + p[0].length), duracao } : { artistas: [], titulo: s, duracao };
-}
-/** Lista em CSV ou TXT, uma música por linha. */
-export function lerListaEscrita(cru, nome = '') {
-  const t = String(cru ?? '').replace(/^\ufeff/, ''), primeira = t.split(/\r?\n/).find((l) => l.trim()) ?? '';
-  const sep = ['\t', ';', ','].map((s) => [s, lerCsv(`${primeira}\n`, s)[0]?.length ?? 0]).sort((a, b) => b[1] - a[1])[0];
-  let itens = [];
-  const cab = sep[1] > 1 ? lerCsv(primeira, sep[0])[0].map(semAcento) : [], achar = (k) => { for (const n of COLUNAS[k]) { const i = cab.indexOf(n); if (i >= 0) return i; } return -1; };
-  const c = Object.fromEntries(Object.keys(COLUNAS).map((k) => [k, achar(k)]));
-  if (c.titulo >= 0 && c.artista >= 0) {
-    itens = lerCsv(t, sep[0]).slice(1).map((l) => uma({ titulo: l[c.titulo], artistas: /;/.test(l[c.artista] ?? '') ? l[c.artista].split(/\s*;\s*/) : [l[c.artista]], album: l[c.album], duracao: lerDuracao(l[c.duracao], cab[c.duracao]), isrc: l[c.isrc]?.trim() }));
-  } else {
-    // Um CSV sem nomes nas colunas: "Artista,Música".
-    const duas = /\.csv$/i.test(nome) && sep[1] >= 2 && !TRACO.test(primeira) ? lerCsv(t, sep[0]) : null;
-    itens = duas ? duas.map((l) => uma({ artistas: [l[0]], titulo: l[1], album: l[2] })) : t.split(/\r?\n/).filter((l) => l.trim() && !/^\s*#/.test(l)).map(daLinha).filter(Boolean).map(uma);
-  }
-  itens = itens.filter((x) => x.titulo);
-  if (!itens.length) throw erro('nomes-arquivo');
-  const total = itens.length;
-  return { titulo: texto(nome.replace(/\.[^.]{1,5}$/, '').replace(/_+/g, ' '), 120), artista: '', total, itens: itens.slice(0, LIMITE_NOMES).map((x) => ({ ...x, incerto: true })) };
 }

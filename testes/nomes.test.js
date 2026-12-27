@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { lerEntrada } from '../src/download/link.js';
-import { lerNomes, lerListaEscrita, decodificar, lerDuracao } from '../src/download/nomes.js';
+import { lerNomes } from '../src/download/nomes.js';
 import { Achador, avaliar, escolher, tituloLimpo } from '../src/download/achar.js';
 import { Playlists, Miniaturas } from '../src/principal/playlists.js';
 import { Fila, contar } from '../src/download/fila.js';
@@ -53,16 +53,6 @@ test('privada, vazia, limite e site que mudou: um motivo para cada', async () =>
   const da = (p) => p.then(() => 'ok', (e) => e.codigo), com = (b) => da(lerNomes({ lista: lerEntrada(AP).lista, buscar: async () => b() }));
   assert.equal(await da(ler(SP, 'spotify-privada')), 'nomes-fora'); assert.equal(await da(ler(AP, 'nao-existe')), 'nomes-fora'); assert.equal(await da(ler(SP, 'spotify-vazia')), 'lista-vazia');
   assert.equal(await com(() => new Response('<html>outra coisa</html>')), 'nomes-mudou'); assert.equal(await com(() => new Response('', { status: 429 })), 'site-espere'); assert.equal(await com(() => { throw new TypeError('rede'); }), 'sem-internet');
-});
-test('arquivo com a lista: CSV de programas conhecidos, TXT e texto colado', () => {
-  const e = lerListaEscrita(decodificar(fs.readFileSync(path.join(P, 'exportify.csv'))), 'Minha_lista.csv');
-  assert.deepEqual([e.titulo, e.itens.length, e.itens[0].titulo, e.itens[0].artistas, e.itens[0].duracao], ['Minha lista', 2, 'Coração, Pão e "Mel"', ['Lia Prado', 'Vera Luz'], 204]);
-  const s = lerListaEscrita(gravado('soundiiz.csv'), 'x.csv'); assert.deepEqual([s.itens.length, s.itens[0].isrc, s.itens[1].artistas], [2, 'BRXXX2100001', ['Nilo Serra']]);
-  assert.deepEqual(lerListaEscrita(gravado('lista.txt')).itens.map((x) => [x.artistas[0] ?? '', x.titulo, x.duracao]), [['Caju Norte', 'Domingo', 0], ['Lia Prado', 'Coração & Pão', 204], ['Nilo Serra', 'Raio Seco - Remix', 0], ['Banda Mormaço', 'Quilômetro 40', 256], ['', 'Só o nome', 0]]);
-  assert.deepEqual(lerListaEscrita('Caju Norte,Domingo\nLia Prado,Avenida\n', 'a.csv').itens.map((x) => x.titulo), ['Domingo', 'Avenida']);
-  assert.equal(decodificar(Buffer.from('Cora\xe7\xe3o', 'latin1')), 'Coração'); assert.equal(decodificar(Buffer.from('\ufeffMaré', 'utf16le')), 'Maré');
-  assert.deepEqual([lerDuracao('3:24'), lerDuracao('204000', 'duration ms'), lerDuracao('204'), lerDuracao('')], [204, 204, 204, 0]);
-  assert.throws(() => lerListaEscrita(' \n\n'), { codigo: 'nomes-arquivo' });
 });
 
 const v = (titulo, canal, duracao, mais = {}) => ({ videoId: 'dAbCdEfGh12', titulo, canal, duracao, vistas: 100, verificado: false, aoVivo: false, ...mais }), m = (titulo, artistas, duracao, mais = {}) => ({ titulo, artistas: [artistas].flat(), duracao, album: '', ...mais });

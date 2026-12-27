@@ -51,7 +51,7 @@ export function arrumarInfo(j) {
   const quadrada = minis.filter((t) => t.width && t.width === t.height).sort((a, b) => b.width - a.width)[0];
   const maior = [...minis].sort((a, b) => (b.width ?? 0) - (a.width ?? 0) || (b.preference ?? -99) - (a.preference ?? -99))[0];
   return {
-    videoId: j.id, titulo: titulo || j.id, artista: artista || canal, album: j.album || '', ano: String(j.release_year || ''), genero: generoDoSite(j), duracao: j.duration || 0,
+    videoId: j.id, titulo: titulo || j.id, artista: artista || canal, album: j.album || '', ...(/^(various artists|v[áa]rios artistas|varios artistas)$/i.test(j.album_artist ?? j.album_artists?.[0] ?? '') ? { coletanea: true } : {}), ...(j.channel_id ? { canal: { id: j.channel_id, nome: String(j.channel ?? j.uploader ?? '') } } : {}), ano: String(j.release_year || ''), genero: generoDoSite(j), duracao: j.duration || 0,
     capas: [...new Set([quadrada?.url, maior?.url, j.thumbnail, `https://i.ytimg.com/vi/${j.id}/hqdefault.jpg`].filter(Boolean))], aoVivo: Boolean(j.is_live)
   };
 }

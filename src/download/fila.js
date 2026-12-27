@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { gravarSeguro } from '../principal/arquivos.js';
 import { classificar } from './youtube.js';
 import { separarDono, motivoCurto } from './lista.js';
+import { nomesDaMusica, chaveArtista } from '../interface/js/artistas.js';
 import { converter, nomeDaFamilia, sugerir } from './generos.js';
 
 const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
@@ -18,6 +19,9 @@ const DEFINITIVOS = new Set(['video-indisponivel', 'video-idade', 'video-ao-vivo
 const MOTIVO = { 'video-indisponivel': 'removida', 'video-idade': 'idade', 'video-ao-vivo': 'ao-vivo', 'sem-audio': 'sem-audio', 'modulo-desatualizado': 'modulo', 'sem-internet': 'internet' };
 const motivoDe = (c) => MOTIVO[c] ?? (String(c).startsWith('sc-') ? motivoCurto(c) : 'erro');
 const codigoDe = (e) => e?.codigo ?? (e?.code === 'ENOSPC' ? 'disco-cheio' : ['EACCES', 'EPERM', 'EROFS'].includes(e?.code) ? 'sem-permissao' : /No space left/i.test(`${e?.saidaErro ?? ''}${e?.message ?? ''}`) ? 'disco-cheio' : e?.saidaErro && classificar(e.saidaErro) === 'sem-internet' ? 'sem-internet' : 'erro');
+const VARIOS = { 'pt-BR': 'Vários artistas', en: 'Various artists', es: 'Varios artistas' };
+// O lugar é de cada música; o resto, inclusive o id que a biblioteca anota, é do álbum.
+const comLugar = (d, lugar) => { d.postos ??= {}; return { lugar, get id() { return d.id; }, set id(v) { d.id = v; }, get artista() { return d.artista; }, get foto() { return d.foto; }, get postos() { return d.postos; } }; };
 const valida = (d) => d && typeof d === 'object' && Array.isArray(d.lotes);
 export const contar = (l) => {
   const n = { total: l.itens.length, prontas: 0, tenho: 0, falhas: 0, faltam: 0 };
@@ -68,8 +72,10 @@ export class Fila {
   }
 
   /* ---------- pedidos da pessoa ---------- */
-  async juntar({ cabeca, itens, modo, genero, playlist, letras }) {
-    const l = { id: crypto.randomBytes(5).toString('hex'), bib: this.idBib(), titulo: cabeca.titulo, site: cabeca.site, album: cabeca.album, artista: cabeca.artista ?? '', modo, genero, letras, estado: 'andando', criado: Date.now(), playlist: playlist ? { nome: playlist.nome, id: playlist.id ?? null, criada: false, minhas: [] } : null, itens };
+  async juntar({ cabeca, itens, modo, genero, playlist, letras, separar = null }) {
+    const l = { id: crypto.randomBytes(5).toString('hex'), bib: this.idBib(), titulo: cabeca.titulo, site: cabeca.site, album: cabeca.album, artista: cabeca.artista ?? '', modo, genero, letras, estado: 'andando', criado: Date.now(), playlist: playlist ? { nome: playlist.nome, id: playlist.id ?? null, criada: false, minhas: [] } : null, ...(separar ? { separar } : {}), itens };
+    // As fotos que a pessoa escolheu antes de baixar.
+    for (const [k, f] of Object.entries(separar?.fotos ?? {})) await this.bib().porFoto(k, f, { minha: true }).catch((e) => console.error('foto', e.codigo ?? e));
     this.d.lotes.push(l);
     await this._guardar(true);
     this._avisar(l, l.itens);
@@ -132,7 +138,7 @@ export class Fila {
     for (const x of l.itens) {
       const n = novos.get(x.i);
       if (!n || x.estado !== 'fila' || this.ativos.has(x)) continue;
-      Object.assign(x, { titulo: n.titulo, artista: n.artista, duracao: n.duracao, doSite: n.genero, capa: n.capa, videoId: n.videoId, url: n.url ?? x.url });
+      Object.assign(x, { titulo: n.titulo, ...(x.artistaMeu ? {} : { artista: n.artista, artistas: undefined }), duracao: n.duracao, doSite: n.genero, capa: n.capa, videoId: n.videoId, url: n.url ?? x.url });
       if (n.motivo) Object.assign(x, n.motivo === 'repetida' ? { estado: 'fila' } : { estado: 'falhou', motivo: n.motivo });
       m.push(x);
     }
@@ -216,17 +222,19 @@ export class Fila {
     try {
       const guardada = path.join(pasta, 'site.json'), info = await y.info(x.url, { sinal, guardar: guardada });
       // De uma lista de nomes, valem o nome, o artista e o álbum da lista.
-      const titulo = x.daLista || (l.album && l.site === 'youtube') ? x.titulo : info.site === 'soundcloud' ? separarDono(info.titulo, info.artista) : info.titulo, artista = (x.daLista && x.artista) || info.artista || x.artista;
+      const titulo = x.daLista || (l.album && l.site === 'youtube') ? x.titulo : info.site === 'soundcloud' ? separarDono(info.titulo, info.artista) : info.titulo, deLa = x.artistaMeu || (x.daLista && x.artista) ? null : info.artista || x.artista, { artista, artistas: todos } = b.artistasCertos({ artista: deLa ?? x.artista, artistas: deLa ? null : x.artistas, titulo });
       Object.assign(x, { titulo, artista, duracao: info.duracao || x.duracao });
       if (tem({ videoId: info.videoId, titulo, artista, duracao: info.duracao })) return this._naPlaylist(l);
       const [genero, capa] = [await this._generoDe(l, x, info), await y.capa(info, pasta)];
-      const artistas = new Set(l.itens.map((i) => i.artista).filter(Boolean));
-      const meta = { titulo, artista, album: l.album ? l.titulo : (x.daLista ? x.album : info.album) || '', genero, ano: info.ano, ...(l.album ? { faixa: x.faixa } : {}) };
+      const artistas = new Set(l.itens.map((i) => chaveArtista(nomesDaMusica(i)[0])).filter(Boolean));
+      const { album, faixa, destino } = this._albumDoItem(l, x, info, artistas);
+      const meta = { titulo, artista, artistas: todos, album, genero, ano: info.ano, ...(faixa ? { faixa } : {}) };
+      const doAlbum = b.dados.albuns[destino.id]?.artista ?? destino.artista;
       let ultimo = 0;
-      const r = await y.baixar({ info, meta: { ...meta, artistaAlbum: x.daLista ? (l.album && l.artista) || x.principal || artista : l.album && artistas.size > 1 ? '' : artista }, formato: this.formato(), capa, pasta, sinal, respostaDoSite: guardada,
+      const r = await y.baixar({ info, meta: { ...meta, artistaAlbum: doAlbum === '*' ? VARIOS[this.idioma()] ?? VARIOS['pt-BR'] : doAlbum || todos[0] || artista }, formato: this.formato(), capa, pasta, sinal, respostaDoSite: guardada,
         aoProgresso: (p) => { x.parte = p.fase === 'baixando' ? p.parte * 0.85 : 0.85 + p.parte * 0.14; const n = Math.floor(x.parte * 100); if (n !== ultimo) { ultimo = n; this._avisar(l, [x]); } } });
       if (sinal.aborted) throw erro('cancelado');
-      const nova = await b.adicionarArquivo(r.arquivo, { ...meta, geral: !genero, duracao: r.duracao, videoId: info.videoId, capa: Boolean(capa), lote: true, deNovo: Boolean(x.denovo) });
+      const nova = await b.adicionarArquivo(r.arquivo, { ...meta, destino, geral: !genero, duracao: r.duracao, videoId: info.videoId, capa: Boolean(capa), lote: true, deNovo: Boolean(x.denovo) });
       Object.assign(x, { estado: 'pronta', musica: nova.id, parte: 1, genero: this._generoFinal(l, genero) });
       this.vezes = 0;
       await this._naPlaylist(l);
@@ -235,6 +243,31 @@ export class Fila {
       Object.assign(x, { estado: 'tenho', musica: e.id, parte: 1 });
       await this._naPlaylist(l);
     } finally { await fsp.rm(pasta, { recursive: true, force: true }).catch(() => {}); }
+  }
+  // Em que álbum a música entra. O mesmo objeto serve a todas as que vão para ele, e o álbum só passa a existir com a primeira.
+  _albumDoItem(l, x, info, artistas) {
+    const s = l.separar, nada = { album: '', destino: {} };
+    if (s && (!s.album || x.semAlbum)) return nada;
+    if (x.destino) {
+      const d = s.destinos[x.destino];
+      if (d.artista === undefined && !d.id) {
+        // O artista do álbum novo é o de todas as músicas que vão para ele. Com vários, é uma coletânea.
+        const quem = new Map(l.itens.filter((y) => y.destino === x.destino && y.estado !== 'fora').map((y) => nomesDaMusica(y)[0]).filter(Boolean).map((n) => [chaveArtista(n), n]));
+        d.artista = quem.size > 1 ? '*' : [...quem.values()][0] ?? '';
+      }
+      return { album: d.nome, destino: comLugar(d, x.i) };
+    }
+    if (l.album) {
+      // O álbum inteiro é um só, mesmo com vários artistas.
+      const d = l.inteiro ??= { artista: l.artista || (artistas.size > 1 ? '*' : undefined) };
+      if (d.artista === undefined) delete d.artista;
+      return { album: l.titulo, faixa: x.faixa, destino: comLugar(d, x.i) };
+    }
+    const album = (x.daLista ? x.album : info.album) || x.album || '';
+    if (!album) return nada;
+    // Cada álbum pela dupla nome e artista. Quem confere se já existe é a biblioteca.
+    const k = `${chaveArtista(album)}|${info.coletanea ? '*' : chaveArtista(x.principal || nomesDaMusica({ artista: x.artista })[0] || '')}`, d = (l.achados ??= {})[k] ??= info.coletanea ? { artista: '*' } : {};
+    return { album, faixa: x.faixa, destino: comLugar(d, x.i) };
   }
   _generoFinal(l, g) { return l.modo === 'auto' ? g : null; }
   _falhou(l, x, e, c) {
