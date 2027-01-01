@@ -13,7 +13,8 @@ import { nomesComLink, nomesTodos, artistas, abrirArtista } from './quem.js';
 import { modo, botaoSincronizar, fraseDoModo, barraDoModo, marcarNo, avisoDeRepetidas, linhasDeSincronizar } from './tela-sincronizar.js';
 import { escolhasDeQuantas, mudarDeLugar } from './unica.js';
 import { DANCAS, TODAS } from './dancas.js';
-import { capa, capaDe, barra, botao, pilula, ficha, cartao, recado, pedir, confirmar, perguntarNome, listaMusicas, carrossel, trocarBotoes, avisoBotoes, bibliotecaVazia, menuMusica, tocarOuAbrir } from './pecas.js';
+import { capa, capaDe, barra, botao, pilula, ficha, cartao, recado, pedir, confirmar, perguntarNome, listaMusicas, carrossel, trocarBotoes, avisoBotoes, bibliotecaVazia, menuMusica, tocarOuAbrir, iconeDistro } from './pecas.js';
+import { LOGOS, PINGUIM } from './distros.js';
 
 const ir = (...a) => avisar('ir', ...a);
 const bib = () => window.medusa.biblioteca;
@@ -27,6 +28,13 @@ const generosUsados = () => {
 export { generosUsados };
 export const titulo = (texto, ...lado) => h('header', { class: 'cabeca' }, h('h1', {}, texto), lado);
 export const campoBusca = (dica, valor, aoDigitar) => h('label', { class: 'busca vidro' }, icone('buscar', 18, { traco: 2 }), h('input', { type: 'search', 'aria-label': dica, placeholder: dica, value: valor, 'data-foco': 'busca', oninput: (e) => aoDigitar(e.target.value) }));
+// O ícone do sistema, no pé do menu.
+function escolhaIcone() {
+  const c = E.config, por = (v) => async () => { const r = await pedir(window.medusa.config({ iconeSistema: v })); if (r) { Object.assign(E.config, r); avisar('desenhar'); } };
+  const op = (v, nome) => h('button', { type: 'button', class: 'ficha com-logo', 'aria-pressed': String(c.iconeSistema === v), 'data-foco': `f:logo-${v}`, onclick: por(v) }, iconeDistro(v, 24), nome);
+  const minha = async () => { const r = await pedir(window.medusa.iconeSistema()); if (r) { Object.assign(E.config, r); avisar('desenhar'); } };
+  return [op('auto', t('iconeSistema.auto')), Object.entries(LOGOS).map(([v, n]) => op(v, n)), op(PINGUIM, t('iconeSistema.pinguim')), c.temIconeMeu ? op('minha', t('iconeSistema.aMinha')) : null, pilula(t('iconeSistema.minha'), minha, { foco: 'icone-meu' })];
+}
 export const botoesAparencia = () => [pilula(t('temas.titulo'), () => avisar('painel', 'temas'), { icone: 'temas', foco: 'temas', 'data-painel': 'temas' }), pilula(t('papel.titulo'), () => avisar('painel', 'papel'), { icone: 'papel', foco: 'papel', 'data-painel': 'papel' })];
 
 /* ---------- Início ---------- */
@@ -254,7 +262,7 @@ export function discos() {
 
 /* ---------- Ajustes ---------- */
 let modulo = null, atualizando = null;
-export const progressoModulo = (p) => { atualizando = p.parte; const e = document.getElementById('atualizando'); if (e) e.textContent = t('ajustes.atualizando', { n: Math.round(p.parte * 100) }); };
+export const progressoModulo = (p) => { if (p.sozinho) { modulo = null; if (E.tela === 'ajustes') avisar('desenhar'); return; } atualizando = p.parte; const e = document.getElementById('atualizando'); if (e) e.textContent = t('ajustes.atualizando', { n: Math.round(p.parte * 100) }); };
 export function ajustes() {
   if (!modulo) { modulo = {}; pedir(window.medusa.baixar.modulo()).then((m) => { modulo = m ?? {}; if (E.tela === 'ajustes') avisar('desenhar'); }); }
   const c = E.config;
@@ -276,8 +284,11 @@ export function ajustes() {
     bloco(t('semBolinha.titulo'), t(c.semBolinha ? 'semBolinha.sem' : 'semBolinha.texto'), [[false, 'bandeja.mostrar'], [true, 'bandeja.esconder']].map(([v, k]) => ficha(t(k), c.semBolinha === v, () => { mudar({ semBolinha: v }); avisar('desenhar'); }, `f:bola${v}`))),
     c.semBolinha ? null : bloco(t('semBolinha.fundo'), t('semBolinha.fundoTexto'), ['tema', 'transparente', 'opaca'].map((v) => ficha(t(`semBolinha.${v}`), c.fundoBolinha === v, () => mudar({ fundoBolinha: v }), `f:fb${v}`))),
     c.semBolinha ? null : bloco(t('ajustes.minimizar'), t('ajustes.minimizarTexto'), [['', 'bolinha.perguntar'], ['esq', 'bolinha.esquerdo'], ['topo', 'bolinha.topo'], ['dir', 'bolinha.direito']].map(([l, k]) => ficha(t(k), c.bolinha.lembrar ? c.bolinha.lado === l : !l, () => mudar({ bolinha: { lado: l || c.bolinha.lado, lembrar: Boolean(l) } }), `f:l${l}`))),
+    bloco(t('iconeSistema.titulo'), t('iconeSistema.texto', { nome: E.distro.nome }), escolhaIcone()),
     bloco(t('ajustes.formato'), t('ajustes.formatoTexto'), ficha(t('ajustes.mp3'), c.formato === 'mp3', () => mudar({ formato: 'mp3' }), 'f:mp3'), ficha(t('ajustes.m4a'), c.formato === 'm4a', () => mudar({ formato: 'm4a' }), 'f:m4a')),
     bloco(t('ajustes.modulo'), t('ajustes.moduloTexto'), h('span', { id: 'atualizando', role: 'status' }, atualizando !== null ? t('ajustes.atualizando', { n: Math.round(atualizando * 100) }) : modulo.versao ? t('ajustes.moduloVersao', { v: modulo.versao }) : ''), pilula(t('ajustes.atualizar'), atualizar, { disabled: atualizando !== null, foco: 'atualizar' }), pilula(t('ajustes.registro'), async () => { if ((await pedir(window.medusa.baixar.registro(true))) === false) recado(t('ajustes.semRegistro')); }, { foco: 'registro' })),
+    bloco(t('nuvem.ajuste'), t('nuvem.ajusteTexto'), ['perguntar', 'sozinho', 'esperar'].map((v) => ficha(t(`nuvem.${v}`), (c.seBloquear ?? 'perguntar') === v, () => { mudar({ seBloquear: v }); avisar('desenhar'); }, `f:bloq-${v}`))),
+    bloco(t('ajustes.moduloSozinho'), t('ajustes.moduloSozinhoTexto'), [[true, 'atualizar.ligado'], [false, 'atualizar.desligado']].map(([v, k]) => ficha(t(k), (c.moduloSozinho !== false) === v, () => { mudar({ moduloSozinho: v }); avisar('desenhar'); }, `f:mod${v}`))),
     linhasDeSincronizar(bloco),
     bloco(t('ajustes.exemplo'), t('ajustes.exemploTexto'), E.bib?.demo ? (outra ? pilula(t('ajustes.voltarMinha'), async () => { const s = await pedir(bib().usar(outra)); if (s !== undefined) { P.restaurar(s); ir('inicio'); } }, { foco: 'minha' }) : pilula(t('primeira.escolher'), escolherPasta, { foco: 'escolher' })) : pilula(t('ajustes.verExemplo'), (e) => abrirExemplo(e.currentTarget), { foco: 'exemplo' })),
     bloco(t('ajustes.sair'), t(c.semBolinha ? 'semBolinha.sair' : 'ajustes.sairTexto'), pilula(t('ajustes.sair'), () => window.medusa.sair(), { foco: 'sair' })),

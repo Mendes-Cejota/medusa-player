@@ -8,7 +8,7 @@ import { baixar, progressoBaixar, estadoBaixar, organizar, cancelarTudo } from '
 import { lerFila, faltamNaFila, progressoLista, progressoFila, seguraDesenho, estadoLista } from './baixar-lista.js';
 import { telaMixer } from './tela-mixer.js';
 import { ajuda, sobre, chegouMonitores, progressoLetras, progressoDoOuvinte } from './telas-novas.js';
-import { tocando, progressoTraducao, progressoTradutor, progressoLetra, progressoEscuta, estadoLetra } from './tela-musica.js';
+import { tocando, progressoTraducao, progressoTradutor, progressoLetra, progressoEscuta, progressoSincLetra, estadoLetra } from './tela-musica.js';
 import { telaCapa, progressoCapa } from './tela-capa.js';
 import { abrirDeFora, importarMusicas } from './de-fora.js';
 import { abrirAtualizacao, contarNovidade } from './atualizar.js';
@@ -237,7 +237,7 @@ M.ao.discoSaiu(({ nome, total }) => {
   avisoDisco = aviso('saiu', nome ? t('avisos.saiu', { nome }) : t('avisos.saiuSem'), t(total === 1 ? 'avisos.saiuTextoUm' : 'avisos.saiuTexto', { n: total }), t('avisos.verDiscos'), () => ir('discos'), { fica: true });
 });
 M.ao.discoVoltou(({ nome }) => { avisoDisco?.(); recado(nome ? t('avisos.voltou', { nome }) : t('avisos.voltouSem')); });
-M.ao.progresso((p) => ({ exemplo: telas.progressoExemplo, importar: telas.progressoImportar, baixar: progressoBaixar, lista: progressoLista, fila: progressoFila, modulo: telas.progressoModulo, traducao: progressoTraducao, tradutor: progressoTradutor, letra: progressoLetra, letras: progressoLetras, fotos: progressoFotos, escuta: (p) => { progressoEscuta(p); progressoDoOuvinte(p); }, capaviva: progressoCapa })[p.tipo]?.(p));
+M.ao.progresso((p) => ({ exemplo: telas.progressoExemplo, importar: telas.progressoImportar, baixar: progressoBaixar, lista: progressoLista, fila: progressoFila, modulo: telas.progressoModulo, traducao: progressoTraducao, tradutor: progressoTradutor, letra: progressoLetra, sincLetra: progressoSincLetra, letras: progressoLetras, fotos: progressoFotos, escuta: (p) => { progressoEscuta(p); progressoDoOuvinte(p); }, capaviva: progressoCapa })[p.tipo]?.(p));
 M.ao.fone((f) => { E.fone = f; avisar('tocador'); if (E.tela === 'tocando') guardandoFoco(desenharMenu); });
 M.ao.comando((c, v) => ({ alternar: P.alternar, proxima: () => P.proxima(), anterior: P.anterior, mudo: P.mudo, volume: () => P.volume(v), posicao: () => P.mover(v), mixer: () => ir('mixer'), tocando: () => ir('tocando'), conferir: async () => { try { X.volumeSaida(0.08); await X.ouvirExemplo(); let n = 0; for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 120)); n = Math.max(n, X.nivel()); } X.pararExemplo(); M.conferido(n); } catch { M.conferido(0); } } })[c]?.());
 M.ao.monitores((l) => chegouMonitores(l));

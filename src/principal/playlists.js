@@ -7,6 +7,7 @@ import { tituloLimpo } from '../download/achar.js';
 import { sugerir } from '../download/generos.js';
 import { bytesDe, taxaDe } from '../download/fila.js';
 import { chave } from './nomes.js';
+import { LIMITOU } from '../download/controle.js';
 import { nomesDaMusica, chaveArtista, limparArtista } from '../interface/js/artistas.js';
 
 const erro = (codigo, extra) => Object.assign(new Error(codigo), { codigo, ...extra });
@@ -14,13 +15,14 @@ const CASAS = /(^|\.)(ytimg\.com|googleusercontent\.com|ggpht\.com|sndcdn\.com)$
 
 // Capinhas da lista. Só saem dos endereços dos próprios sites, poucas de cada vez, e ficam só na memória.
 export class Miniaturas {
-  constructor({ buscar = fetch, juntas = 6, maximo = 600 } = {}) { Object.assign(this, { buscar, juntas, maximo, urls: new Map(), prontas: new Map(), fila: [], n: 0 }); }
+  constructor({ buscar = fetch, juntas = 6, maximo = 600, parado = () => false } = {}) { Object.assign(this, { buscar, juntas, maximo, parado, urls: new Map(), prontas: new Map(), fila: [], n: 0 }); }
   lembrar(itens) { for (const x of itens) if (x.videoId && x.capa) this.urls.set(x.videoId, x.capa); }
   _url(id) { return this.urls.get(id) ?? (/^[\w-]{11}$/.test(id) ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null); }
   async de(id) {
     if (this.prontas.has(id)) return this.prontas.get(id);
     const url = this._url(id);
-    if (!url) return null;
+    // Com o YouTube limitando a internet, nem as imagens dele são pedidas.
+    if (!url || (/(^|\.)(ytimg|ggpht)\.com\//.test(url.replace(/^https:\/\//, '')) && this.parado())) return null;
     const p = this._vez(async () => {
       const u = new URL(url);
       if (u.protocol !== 'https:' || !CASAS.test(u.hostname)) return null;
@@ -100,7 +102,7 @@ export class Playlists {
       // Já deu para ler uma parte: ela continua valendo, com o aviso.
       if (!e.codigo) console.error('lista', e);
       a.lido = a.itens.some((x) => !x.motivo);
-      por({ erro: e.codigo ?? 'erro', detalhe: e.detalhe ?? (e.codigo ? undefined : e.message), lido: a.lido });
+      por({ erro: e.codigo ?? 'erro', detalhe: e.detalhe ?? (e.codigo ? undefined : e.message), ...(LIMITOU.has(e.codigo) ? { ate: this.youtube.controle?.situacao()?.ate } : {}), lido: a.lido });
       mandar();
     });
     return { id: a.id, lista: { site: lista.site, mix: lista.mix } };

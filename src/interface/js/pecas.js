@@ -1,4 +1,5 @@
 // Peças usadas em várias telas.
+import { arteDe, PINGUIM } from './distros.js';
 import { poupador, quadroDaBoneca } from './motor-ritmo.js';
 import { E, h, t, icone, tempo, musica, pode, dados, total, textoErro, artistaDe, ordemNome, avisar } from './nucleo.js';
 import * as P from './tocador.js';
@@ -66,10 +67,10 @@ export function medusa(tipo) {
 export function cartao(tipo, titulo, texto, acoes = [], extra = null) {
   return h('section', { class: 'cartao' }, medusa(tipo), h('div', { class: 'cartao-texto' }, h('h2', {}, titulo), h('p', {}, texto), h('div', { class: 'linha' }, acoes)), extra);
 }
-export function aviso(tipo, titulo, texto, rotulo, acao, { fica = false } = {}) {
+export function aviso(tipo, titulo, texto, rotulo, acao, { fica = false, mais = null } = {}) {
   const area = document.getElementById('avisos');
   const some = () => c.remove();
-  const c = cartao(tipo, titulo, texto, [pilula(rotulo, () => { some(); acao(); }, { cheia: true })], botao('redondo fechar', t('avisos.fechar'), icone('xis', 18), some));
+  const c = cartao(tipo, titulo, texto, [pilula(rotulo, () => { some(); acao(); }, { cheia: true }), mais ? pilula(mais[0], () => { some(); mais[1](); }) : null], botao('redondo fechar', t('avisos.fechar'), icone('xis', 18), some));
   c.setAttribute('role', 'status');
   area.replaceChildren(c);
   if (!fica) {
@@ -186,6 +187,26 @@ export async function escolherDestino(tipo, ids) {
   return true;
 }
 
+// Põe um menu ao lado do botão que o abriu. Clicar fora ou Esc fecha.
+function soltar(c, ancora) {
+  const fechar = () => { c.remove(); removeEventListener('pointerdown', fora_, true); if (ancora.isConnected) ancora.focus({ focusVisible: false }); };
+  const fora_ = (e) => { if (!c.contains(e.target)) fechar(); };
+  c.fechar = fechar;
+  document.body.append(c);
+  const r = ancora.getBoundingClientRect();
+  c.style.left = `${Math.max(8, Math.min(innerWidth - c.offsetWidth - 8, r.right - c.offsetWidth))}px`;
+  c.style.top = `${r.bottom + c.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - c.offsetHeight - 4) : r.bottom + 4}px`;
+  addEventListener('pointerdown', fora_, true);
+  c.querySelector('button:not([disabled])')?.focus();
+  return fechar;
+}
+/** Um menu simples: [[texto, ação, desligado]]. */
+export function menuDe(ancora, rotulo, itens) {
+  document.querySelector('.menu-flutuante')?.remove();
+  const c = h('div', { class: 'menu-flutuante', role: 'menu', 'aria-label': rotulo }, itens.filter(Boolean).map(([texto, f, desligado]) => h('button', { type: 'button', role: 'menuitem', disabled: desligado, onclick: () => { fechar(); f(); } }, texto)));
+  const fechar = soltar(c, ancora);
+}
+
 /* ---------- menu de uma música ---------- */
 export function menuMusica(m, ancora, ctx = {}) {
   document.querySelector('.menu-flutuante')?.remove();
@@ -202,15 +223,7 @@ export function menuMusica(m, ancora, ctx = {}) {
     m.deFora ? null : item(t('sinc.trocarQuem'), () => avisar('quem-canta', m.id), fora), m.deFora ? null : item(t('sinc.detalhes'), () => avisar('detalhes', m.id)),
     item(t('musica.mostrar'), () => pedir(b.mostrar(m.id)), !pode(m)),
     item(t('musica.remover'), async () => { if (await confirmar(t('musica.removerTitulo'), t('musica.removerTexto', { titulo: m.titulo }), t('musica.remover')) && (await pedir(b.remover(m.id))) !== undefined) recado(t('musica.removida')); }, fora));
-  const fechar = () => { c.remove(); removeEventListener('pointerdown', fora_, true); if (ancora.isConnected) ancora.focus({ focusVisible: false }); };
-  const fora_ = (e) => { if (!c.contains(e.target)) fechar(); };
-  c.fechar = fechar;
-  document.body.append(c);
-  const r = ancora.getBoundingClientRect();
-  c.style.left = `${Math.max(8, Math.min(innerWidth - c.offsetWidth - 8, r.right - c.offsetWidth))}px`;
-  c.style.top = `${r.bottom + c.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - c.offsetHeight - 4) : r.bottom + 4}px`;
-  addEventListener('pointerdown', fora_, true);
-  c.querySelector('button:not([disabled])')?.focus();
+  const fechar = soltar(c, ancora);
 }
 
 export function coracao(id, tam = 20) {
@@ -362,11 +375,14 @@ export function foneMini(tam = 20) {
   if (!E.fone) return null;
   return h('span', { class: 'fone', title: E.fone.nome }, icone('fone', tam, { rotulo: E.fone.nome || t('player.bateriaFone') }), E.fone.bateria === null ? null : `${E.fone.bateria}%`);
 }
+/** A imagem do sistema. Se ela não abrir, fica o pinguim do app. */
+export function iconeDistro(qual, tam, alt = '') {
+  const i = h('img', { src: `medusa://distro/${qual}/${E.config.iconeV ?? 0}`, alt, width: tam, height: tam });
+  i.addEventListener('error', () => { i.src = arteDe(PINGUIM); }, { once: true });
+  return i;
+}
 export function distroMini(tam = 20, comNome = true) {
-  const g = () => icone('terminal', tam, { rotulo: comNome ? null : E.distro.nome });
-  let i = g();
-  if (E.distro.icone) { i = h('img', { src: 'medusa://distro/icone', alt: comNome ? '' : E.distro.nome, width: tam, height: tam }); i.addEventListener('error', () => i.replaceWith(g()), { once: true }); }
-  return h('span', { class: 'distro', title: E.distro.nome }, i, comNome ? h('span', {}, E.distro.nome) : null);
+  return h('span', { class: 'distro', title: E.distro.nome }, iconeDistro(E.config.iconeSistema ?? 'auto', tam, comNome ? '' : E.distro.nome), comNome ? h('span', {}, E.distro.nome) : null);
 }
 export const bibliotecaVazia = () => cartao('vazia', t('avisos.vazia'), t('avisos.vaziaTexto'), [pilula(t('avisos.escolher'), () => avisar('escolher-pasta'), { cheia: true }), pilula(t('avisos.baixar'), () => avisar('ir', 'baixar'))]);
 export const semMusicas = () => !total();

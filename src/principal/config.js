@@ -12,6 +12,10 @@ const PADRAO = {
   letraBusca: true, letraModo: 'dupla', letraPara: null, letraAberta: true, ouvirLetra: null,
   introducao: null, // 'nova' (primeira vez), 'anterior' (veio de outra versão) ou 'vista'
   atualizarSozinho: true,
+  moduloSozinho: true, // o módulo de download, uma vez por dia
+  seBloquear: 'perguntar', // se o YouTube bloquear: 'perguntar', 'sozinho' (procura no SoundCloud) ou 'esperar'
+  modulo: {}, // quando conferiu e a versão que não abriu
+  iconeSistema: 'auto', iconeMeu: null, iconeV: 0, // 'auto', uma das logos do app ou 'minha'
   atualizacao: {}, // quando procurou, versão adiada e versão que não abriu
   aoAbrir: null // "Abrir com": null pergunta; 'tocar' ou 'importar'
 };

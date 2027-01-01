@@ -1,29 +1,29 @@
 ## Português
 
-- **Sincronizar.** Em Artistas e em Álbuns, clique nos que são o mesmo e junte tudo em um nome só. Os arquivos também são atualizados, e Desfazer devolve tudo.
-- **Foto por link.** Em Trocar foto, use Colar link da imagem. Pode ser de qualquer site que mostre a imagem sem pedir conta.
-- **Quem canta é o artista.** Produtor e convidado não viram mais cartão separado. O convidado aparece ao lado do nome, e a produção fica nos Detalhes da música.
-- **Confira.** Na dúvida de quem canta, o app avisa e deixa você escolher.
-- **Músicas repetidas.** O app avisa antes de baixar de novo e mostra lado a lado as que você já tem. Nada é apagado sozinho.
-- **Download mais firme.** Se o site recusar por um momento, o app tenta mais uma vez. Os erros ficam guardados no seu computador, em Ajustes.
-- Correção: com vários artistas, os nomes ficam em uma linha só.
+- **Menos bloqueios do YouTube.** O app faz bem menos pedidos e baixa uma música por vez, com pausas.
+- **A música fica guardada.** Se o YouTube limitar a sua internet, o app guarda o que você já respondeu e baixa sozinho quando liberar.
+- **Procurar no SoundCloud.** Se o YouTube limitar, o app procura a mesma música lá. Na dúvida, você ouve e escolhe.
+- **Sincronizar letra.** O app ouve a música no seu computador e faz a sua letra acompanhar. Também dá para marcar na mão.
+- **Módulo de download sempre novo.** O app confere uma vez por dia e atualiza sozinho. Dá para desligar em Ajustes.
+- **Ícone do sistema.** Em Ajustes, deixe no automático, escolha da lista ou use uma imagem sua.
+- Correção: o menu mostrava o ícone do ambiente gráfico no lugar do ícone do sistema.
 
 ## English
 
-- **Sync.** In Artists and Albums, click the ones that are the same and bring everything under one name. The files are updated too, and Undo brings everything back.
-- **Photo from a link.** In Change photo, use Paste image link. It can come from any site that shows the image without an account.
-- **The artist is who sings.** Producers and guests no longer get their own card. Guests show next to the name, and production is in the song's Details.
-- **Check this.** When it is not clear who sings, the app tells you and lets you choose.
-- **Repeated songs.** The app tells you before downloading again and shows the ones you already have side by side. Nothing is deleted by itself.
-- **Steadier downloads.** If the site refuses for a moment, the app tries once more. Errors are saved on your computer, in Settings.
-- Fix: with several artists, the names stay on a single line.
+- **Fewer YouTube blocks.** The app makes far fewer requests and downloads one song at a time, with pauses.
+- **Your song is saved.** If YouTube limits your internet, the app keeps your answers and downloads by itself when it is allowed again.
+- **Search SoundCloud.** If YouTube limits you, the app looks for the same song there. When in doubt, you listen and choose.
+- **Sync lyrics.** The app listens to the song on your computer and makes your lyrics follow it. You can also set the timing by hand.
+- **Download module always new.** The app checks once a day and updates by itself. You can turn it off in Settings.
+- **System icon.** In Settings, leave it automatic, pick from the list or use your own image.
+- Fix: the menu showed the desktop environment's icon instead of the system's.
 
 ## Español
 
-- **Sincronizar.** En Artistas y en Álbumes, haz clic en los que son el mismo y une todo en un solo nombre. Los archivos también se actualizan, y Deshacer lo devuelve todo.
-- **Foto por enlace.** En Cambiar foto, usa Pegar enlace de la imagen. Puede ser de cualquier sitio que muestre la imagen sin pedir cuenta.
-- **El artista es quien canta.** Productores e invitados ya no tienen tarjeta aparte. El invitado aparece junto al nombre, y la producción está en los Detalles de la canción.
-- **Revisa.** Si no está claro quién canta, la app avisa y te deja elegir.
-- **Canciones repetidas.** La app avisa antes de descargar otra vez y muestra lado a lado las que ya tienes. Nada se borra solo.
-- **Descargas más firmes.** Si el sitio rechaza por un momento, la app lo intenta una vez más. Los errores quedan guardados en tu ordenador, en Ajustes.
-- Corrección: con varios artistas, los nombres quedan en una sola línea.
+- **Menos bloqueos de YouTube.** La app hace muchos menos pedidos y descarga una canción a la vez, con pausas.
+- **La canción queda guardada.** Si YouTube limita tu internet, la app guarda tus respuestas y descarga sola cuando se libere.
+- **Buscar en SoundCloud.** Si YouTube te limita, la app busca la misma canción allí. En la duda, escuchas y eliges.
+- **Sincronizar letra.** La app escucha la canción en tu computadora y hace que tu letra la siga. También puedes marcar a mano.
+- **Módulo de descarga siempre nuevo.** La app revisa una vez al día y se actualiza sola. Se puede apagar en Ajustes.
+- **Icono del sistema.** En Ajustes, déjalo en automático, elige de la lista o usa una imagen tuya.
+- Corrección: el menú mostraba el icono del entorno gráfico en lugar del icono del sistema.

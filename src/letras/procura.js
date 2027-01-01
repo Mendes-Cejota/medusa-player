@@ -4,6 +4,7 @@ import { gravarSeguro } from '../principal/arquivos.js';
 import { PASTA_LETRAS } from './letras.js';
 import { deLegendas, letraNaDescricao } from './video-letra.js';
 import { chaveNome } from './nomes-letra.js';
+import { LIMITOU } from '../download/controle.js';
 
 const ARQUIVO = `${PASTA_LETRAS}/procura.json`;
 export const FONTES = ['lrclib', 'youtube', 'descricao', 'ouvir'];
@@ -15,7 +16,7 @@ const vazioTodas = () => ({ estado: 'parada', ouvir: false, feitas: {}, motivo: 
 
 export class Procura {
   /** @param {{bib: () => object, disponivel: () => boolean, lrclib: object, youtube: object, escuta: object, config: () => object, avisar: (p: object) => void}} op */
-  constructor(op) { Object.assign(this, op); this.trabalhos = new Map(); this.filaRede = []; this.filaOuvir = []; this.naRede = null; this.ouvindo = null; this._dados = null; this._de = null; this._vez = Promise.resolve(); this.encerrada = false; }
+  constructor(op) { Object.assign(this, op); this.trabalhos = new Map(); this.filaRede = []; this.filaOuvir = []; this.adiadas = []; this.naRede = null; this.ouvindo = null; this._dados = null; this._de = null; this._vez = Promise.resolve(); this.encerrada = false; }
 
   /* ---------- o que já foi procurado ---------- */
   async dados() {
@@ -88,12 +89,15 @@ export class Procura {
     j.c.abort();
     this.filaRede = this.filaRede.filter((x) => x !== j);
     this.filaOuvir = this.filaOuvir.filter((x) => x !== j);
+    this.adiadas = this.adiadas.filter((x) => x !== j);
     if (this.naRede !== j && this.ouvindo !== j) this._terminar(j, 'parada');
     return true;
   }
   /** Há letra sendo procurada ou escrita agora? */
   trabalhando() { return Boolean(this.naRede || this.ouvindo || this.filaRede.length || this.filaOuvir.length); }
-  encerrar() { this.encerrada = true; for (const j of [...this.trabalhos.values()]) { j.calado = true; j.c.abort(); } this.trabalhos.clear(); this.filaRede = []; this.filaOuvir = []; }
+  encerrar() { this.encerrada = true; for (const j of [...this.trabalhos.values()]) { j.calado = true; j.c.abort(); } this.trabalhos.clear(); this.filaRede = []; this.filaOuvir = []; this.adiadas = []; }
+  /** Os downloads acabaram e o YouTube está liberado: continua as que só esperavam por ele. */
+  voltar() { if (!this.adiadas.length) return; for (const j of this.adiadas.splice(0)) { j.fase = 'rede'; this.filaRede.push(j); } this._andarRede(); }
   // Trocou de biblioteca: o que estava andando era da outra.
   outraBiblioteca() { const b = this.bib(); for (const j of [...this.trabalhos.values()]) if (j.b !== b) { j.troca = true; this.parar(j.id, true); } this._dados = this._de = null; }
 
@@ -118,7 +122,9 @@ export class Procura {
     let r;
     try { r = await this._rede(j); } catch (e) { r = j.c.signal.aborted ? 'parada' : 'falhou'; if (r === 'falhou') console.error('letra', e.codigo ?? e); }
     this.naRede = null;
-    if (r === 'ouvir' && !j.c.signal.aborted) { j.fase = 'ouvir'; this.filaOuvir.push(j); this._avisar(j); this._andarOuvir(); } else await this._terminar(j, j.c.signal.aborted ? 'parada' : r.fim ?? r, r.extra);
+    // Não prende as outras: elas ainda podem achar no banco de letras.
+    if (r === 'depois' && !j.c.signal.aborted) { j.fase = 'depois'; this.adiadas.push(j); this._avisar(j); }
+    else if (r === 'ouvir' && !j.c.signal.aborted) { j.fase = 'ouvir'; this.filaOuvir.push(j); this._avisar(j); this._andarOuvir(); } else await this._terminar(j, j.c.signal.aborted ? 'parada' : r.fim ?? r, r.extra);
     this._andarRede();
     this._andarOuvir();
   }
@@ -136,8 +142,9 @@ export class Procura {
     const nome = j.nome ?? { titulo: m.titulo, artista: m.artista, album: m.album };
     let semInternet = false;
     if (!c.letraBusca) { for (const f of FONTES.slice(0, 3)) j.fontes[f] = 'desligada'; } else {
-      this._por(j, 'lrclib', 'agora');
-      try {
+      // Voltou para ver só o YouTube: o banco de letras já respondeu.
+      if (!(j.adiada && j.fontes.lrclib === 'nao-achei')) try {
+        this._por(j, 'lrclib', 'agora');
         const r = await this.lrclib.procurar({ ...nome, duracao: m.duracao }, { sinal: j.c.signal, sempreEscolher: j.jeito === 'nome' });
         if (r.achada) { j.fontes.lrclib = 'achei'; const l = await this._salvar(j, r.achada); return { fim: r.achada.instrumental ? 'instrumental' : 'achou', extra: { letra: l } }; }
         if (r.opcoes.length) { this._por(j, 'lrclib', 'duvida'); return { fim: 'duvida', extra: { opcoes: r.opcoes } }; }
@@ -155,7 +162,7 @@ export class Procura {
       if (semInternet || !video) { j.fontes.youtube = j.fontes.descricao = semInternet ? 'sem-internet' : 'nao-tem'; this._avisar(j); } else {
         this._por(j, 'youtube', 'agora');
         let x = null;
-        try { x = await this.youtube.textos(video, { sinal: j.c.signal }); } catch (e) { if (j.c.signal.aborted) throw e; if (e.codigo === 'sem-internet') semInternet = true; j.fontes.youtube = j.fontes.descricao = semInternet ? 'sem-internet' : 'falhou'; this._avisar(j); }
+        try { x = await this.youtube.textos(video, { sinal: j.c.signal }); } catch (e) { if (j.c.signal.aborted) throw e; if (e.codigo === 'youtube-depois' || LIMITOU.has(e.codigo)) { j.adiada = true; j.fontes.descricao = 'depois'; this._por(j, 'youtube', 'depois'); return 'depois'; } if (e.codigo === 'sem-internet') semInternet = true; j.fontes.youtube = j.fontes.descricao = semInternet ? 'sem-internet' : 'falhou'; this._avisar(j); }
         if (x) {
           const l = x.legenda && deLegendas(x.legenda.original, x.legenda.traducao, x.legenda);
           if (l) { j.fontes.youtube = 'achei'; return { fim: 'achou', extra: { letra: await this._salvar(j, { ...l, duracao: x.duracao }) } }; }

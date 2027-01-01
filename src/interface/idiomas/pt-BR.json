@@ -332,7 +332,9 @@
   "minimizarTexto": "Onde a bolinha de música fica.",
   "medusaTexto": "Atalhos do teclado, versão e quem criou.",
   "registro": "Ver erros guardados",
-  "semRegistro": "Nenhum erro de download guardado."
+  "semRegistro": "Nenhum erro de download guardado.",
+  "moduloSozinho": "Atualizar o módulo sozinho",
+  "moduloSozinhoTexto": "Uma vez por dia, confere se há versão oficial nova. Se a nova não abrir, a anterior volta."
  },
  "comum": {
   "cancelar": "Cancelar",
@@ -352,7 +354,7 @@
   "video-indisponivel": "Este vídeo não está disponível. Ele pode ser privado, ter sido removido ou estar bloqueado na sua região.",
   "video-idade": "Este vídeo exige confirmar a idade em uma conta, então não dá para baixar por aqui.",
   "video-ao-vivo": "Transmissões ao vivo não podem ser baixadas.",
-  "youtube-bloqueou": "O YouTube pediu uma confirmação de que não é um robô. Espere um pouco e tente de novo.",
+  "youtube-bloqueou": "O YouTube está limitando a sua internet agora. Espere algumas horas e tente de novo.",
   "modulo-desatualizado": "Saiu uma versão mais nova do módulo de download, e esta não funcionou. Atualize em Ajustes e tente de novo.",
   "falha-download": "Não consegui baixar esta música. {detalhe}",
   "sem-audio": "Este vídeo não tem áudio.",
@@ -392,7 +394,7 @@
   "letra-servico": "O LRCLIB está com problema agora. Tente mais tarde.",
   "letra-desligada": "A busca de letras está desligada em Ajustes.",
   "letra-sua": "Você escreveu ou corrigiu esta letra, então não troquei.",
-  "letra-mudou": "A letra mudou durante a tradução. Traduza de novo.",
+  "letra-mudou": "A letra mudou enquanto eu trabalhava nela. Tente de novo.",
   "letra-vazia": "A letra está vazia.",
   "letra-arquivo": "Escolha um arquivo TXT ou LRC.",
   "letra-grande": "Este arquivo é grande demais para ser uma letra.",
@@ -583,6 +585,14 @@
    [
     "A letra não acompanha a minha versão slowed ou remix.",
     "Clique em Tentar acompanhar e ajuste com Atrasar, Adiantar e a velocidade. Em remix com partes trocadas não funciona."
+   ],
+   [
+    "A minha letra não acompanha a música. E agora?",
+    "Em Tocando agora, clique em Sincronizar letra. O app ouve a música no seu computador e acha o tempo de cada linha, sem mudar o texto. As linhas com Confira são as de que ele não teve certeza. Você também pode usar Marcar na mão, no botão com três pontos."
+   ],
+   [
+    "O YouTube bloqueou. Dá para baixar de outro lugar?",
+    "Clique em Procurar no SoundCloud. O app só baixa sozinho quando é o perfil do artista, com o mesmo nome e a mesma duração. Na dúvida, você ouve e escolhe. Em Ajustes, Se o YouTube bloquear, dá para deixar automático ou só esperar."
    ],
    [
     "Como funciona a tradução?",
@@ -1115,7 +1125,8 @@
    "desligada": "Desligado",
    "duvida": "Fiquei em dúvida",
    "achei": "Achei",
-   "parada": "Parei"
+   "parada": "Parei",
+   "depois": "Depois dos downloads"
   },
   "olhando": "Procurando na internet",
   "escrevendo": "Escrevendo a letra, {n}%",
@@ -1137,7 +1148,7 @@
   "instrumental": "Música instrumental",
   "instrumentalTexto": "Não ouvi ninguém cantando. Se eu errei, corrija aqui embaixo.",
   "modeloTitulo": "Posso baixar o ouvinte?",
-  "modeloTexto": "É ele que escuta a música e escreve a letra. São {tam}, baixados uma vez só. Tudo acontece neste computador: a sua música nunca vai para a internet.",
+  "modeloTexto": "É ele que escuta a música, para escrever a letra ou achar o tempo de cada linha. São {tam}, baixados uma vez só. Tudo acontece neste computador: a sua música nunca vai para a internet.",
   "modeloParte": "Já tenho {tam} da última vez. Continuo de onde parei.",
   "lento": "O processador deste computador é antigo ou simples. Funciona, mas pode levar bem mais tempo do que a duração da música.",
   "agoraNao": "Agora não",
@@ -1170,7 +1181,8 @@
   "escutaApagarTexto": "As letras já escritas ficam. Para escrever outra, será preciso baixar de novo.",
   "escutaApagado": "Ouvinte apagado.",
   "escutaBaixar": "Baixar",
-  "tituloAjuste": "Letras das músicas"
+  "tituloAjuste": "Letras das músicas",
+  "depois": "Continuo depois dos downloads, quando o YouTube estiver livre"
  },
  "pressa": {
   "botao": "Estou com pressa",
@@ -1426,7 +1438,11 @@
   },
   "suaVez": "Na fila, começa depois da outra",
   "lendoNomes_um": "Lendo os nomes, falta {n}. Já dá para baixar.",
-  "lendoNomes_outros": "Lendo os nomes, faltam {n}. Já dá para baixar."
+  "lendoNomes_outros": "Lendo os nomes, faltam {n}. Já dá para baixar.",
+  "demora": "Deve levar cerca de {quanto}.",
+  "faltaTempo": "Faltam cerca de {quanto}. Pode usar o app.",
+  "horas": "{h} h e {m} min",
+  "horasCheias": "{h} h"
  },
  "unica": {
   "onde": "Onde você quer que ela dance?",
@@ -1546,7 +1562,8 @@
   "textoAjuste": "Só o nome do artista e o de uma música vão para a busca. As fotos ficam no seu computador.",
   "perguntar": "Perguntar",
   "sozinho": "O serviço de fotos está cheio agora. Tento de novo sozinho em alguns minutos.",
-  "agora": "Tentar agora"
+  "agora": "Tentar agora",
+  "youtube": "O YouTube está ocupado com os downloads ou limitando a sua internet. Procuro sozinho depois."
  },
  "destino": {
   "album": {
@@ -1685,5 +1702,105 @@
   },
   "deNovo": "Tentar de novo",
   "falhasOk": "Pronto. Todos os arquivos estão atualizados."
+ },
+ "limite": {
+  "guardei": "O YouTube está limitando a sua internet agora. Guardei esta música e vou baixar sozinho quando liberar.",
+  "lista": "O YouTube está limitando a sua internet agora. As músicas estão guardadas e continuo sozinho quando liberar.",
+  "sohYoutube": "O YouTube está limitando a sua internet agora. As do SoundCloud continuam, e as do YouTube estão guardadas.",
+  "erro": "O YouTube está limitando a sua internet agora. Não faço nenhum pedido até {hora}. Depois disso, tente de novo.",
+  "soLink": "Ainda não consegui ler o nome. Ela vai para a pasta Geral, e depois é só organizar.",
+  "proxima": "Próxima tentativa às {hora}.",
+  "tentar": "Tentar agora",
+  "tentarEm": "O botão Tentar agora libera às {hora}.",
+  "testando": "Tentando baixar esta música.",
+  "liberou_um": "Liberou. Sua música está pronta.",
+  "liberou_outros": "Liberou. Suas {n} músicas estão prontas.",
+  "porque": "Por que isso acontece?",
+  "p1": "O YouTube recebeu muitos pedidos vindos da sua internet e parou de responder por um tempo. Não é problema da música nem do app.",
+  "p2": "Costuma passar em algumas horas. Enquanto isso, o app não faz pedidos ao YouTube, porque insistir faz demorar mais.",
+  "p3": "Ajuda desligar a VPN, se você usa uma, ou usar outra internet, como a do celular."
+ },
+ "iconeSistema": {
+  "titulo": "Ícone do sistema",
+  "texto": "Aparece no pé do menu, ao lado do nome {nome}.",
+  "auto": "Automático",
+  "minha": "Usar uma imagem minha",
+  "aMinha": "Minha imagem",
+  "pinguim": "Pinguim"
+ },
+ "nuvem": {
+  "procurar": "Procurar no SoundCloud",
+  "procurarSim": "Procurar",
+  "denovo": "Procurar de novo no SoundCloud",
+  "verOpcoes": "Ver opções do SoundCloud",
+  "escolher": "Escolher",
+  "baixando": "Achei no SoundCloud. Baixando de lá.",
+  "duvidas_um": "Em {n} música, achei parecidas no SoundCloud: toque em Escolher.",
+  "duvidas_outros": "Em {n} músicas, achei parecidas no SoundCloud: toque em Escolher.",
+  "estado": {
+   "procurar": "Vou procurar no SoundCloud.",
+   "procurando": "Procurando no SoundCloud.",
+   "duvida": "Achei parecidas no SoundCloud, mas não tenho certeza. Ouça e escolha, ou espere o YouTube.",
+   "nao": "Não achei esta música no SoundCloud. Continuo esperando o YouTube.",
+   "previa": "No SoundCloud só há 30 segundos desta música. Continuo esperando o YouTube."
+  },
+  "linha": {
+   "procurar": "Vou procurar",
+   "procurando": "Procurando",
+   "nao": "Não achei. Espera o YouTube",
+   "previa": "Só prévia. Espera o YouTube",
+   "baixa": "Do SoundCloud"
+  },
+  "escolhaTexto": "Nenhuma é certeza. Ouça antes de usar.",
+  "nenhuma": "Nenhuma, esperar o YouTube",
+  "jaFoi": "Esta música já está baixando ou já saiu da fila.",
+  "qual": "Qual é a música?",
+  "qualTexto": "O YouTube não chegou a dizer o nome. Escreva, e eu mostro o que achar no SoundCloud.",
+  "nome": "Nome da música",
+  "artista": "Artista",
+  "faltaNome": "Escreva o nome da música e o artista.",
+  "ajuste": "Se o YouTube bloquear",
+  "ajusteTexto": "O app pode procurar a mesma música no SoundCloud. Só baixa sozinho quando é o perfil do artista, com o mesmo nome e a mesma duração.",
+  "perguntar": "Perguntar",
+  "sozinho": "Procurar no SoundCloud sozinho",
+  "esperar": "Só esperar",
+  "veioDe": "Veio de",
+  "doSoundcloud": "SoundCloud, publicada por {nome}",
+  "noLugar": "SoundCloud, publicada por {nome}, porque o YouTube estava bloqueado",
+  "pronta_um": "Achei no SoundCloud. Sua música está pronta.",
+  "pronta_outros": "Suas {n} músicas estão prontas, com ajuda do SoundCloud."
+ },
+ "sincLetra": {
+  "botao": "Sincronizar letra",
+  "denovo": "Sincronizar de novo",
+  "naMao": "Marcar na mão",
+  "mais": "Mais opções da letra",
+  "quer": "Quer sincronizar com a música?",
+  "querTexto": "Eu ouço a música neste computador e descubro quando cada linha começa. O texto da letra não muda.",
+  "comeco": "Preparando para sincronizar a letra.",
+  "andamento": "Sincronizando a letra: {n}%. Você pode continuar ouvindo.",
+  "parte": "Sincronizei {achadas} de {total} linhas. Confira as marcadas.",
+  "toda": "Sincronizei as {total} linhas.",
+  "poucas": "Não consegui acompanhar bem esta música.",
+  "poucasTexto": "A letra pode ser de outra versão. Achei só {achadas} de {total} linhas, e não mudei nada.",
+  "parei": "Parei de sincronizar. A letra ficou como estava.",
+  "desfazer": "Desfazer a sincronia",
+  "desfeito": "A letra voltou a ser como era.",
+  "confira": "Confira",
+  "faltaConferir_um": "Falta conferir {n} linha marcada.",
+  "faltaConferir_outros": "Falta conferir {n} linhas marcadas.",
+  "soMarcadas_um": "Marcar na mão só a {n} marcada",
+  "soMarcadas_outros": "Marcar na mão só as {n} marcadas",
+  "comoMarcar": "Aperte Espaço quando a linha em destaque começar. Seta para cima volta uma linha.",
+  "fimMarcas": "Acabaram as linhas. Ouça, ajuste se precisar e salve.",
+  "contaMarcas": "{n} de {total} linhas",
+  "linhaAntes": "Voltar uma linha",
+  "comecouAgora": "Começou agora",
+  "salvar": "Salvar",
+  "salvei": "Tempos salvos.",
+  "poucasMarcas": "Marque pelo menos duas linhas.",
+  "antes": "Adiantar esta linha",
+  "depois": "Atrasar esta linha",
+  "ouvir": "Ouvir"
  }
 }

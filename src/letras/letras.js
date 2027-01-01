@@ -25,9 +25,12 @@ export function normalizar(d) {
   }
   return {
     versao: 1, titulo: uma(d.titulo ?? ''), artista: uma(d.artista ?? ''), linhas, tempos, instrumental: d.instrumental === true && !linhas.some(Boolean), idioma: IDIOMAS_LETRA.includes(d.idioma) ? d.idioma : null, duracao: numero(d.duracao, 0, 86400, 0),
+    // As linhas que a pessoa ainda precisa conferir, depois de sincronizar.
+    ...(tempos && Array.isArray(d.conferir) ? lista(d.conferir, n) : {}),
     origem: ORIGENS.includes(d.origem) ? d.origem : 'colada', fonte: Number.isInteger(d.fonte) ? d.fonte : null, minha: d.minha === true, traducoes, ajuste: limparAjuste(d.ajuste)
   };
 }
+function lista(l, n) { const r = [...new Set(l.filter((i) => Number.isInteger(i) && i >= 0 && i < n))].sort((a, b) => a - b); return r.length ? { conferir: r } : {}; }
 export const temMinha = (l) => Boolean(l && (l.minha || Object.values(l.traducoes).some((t) => (!t.automatica && !t.legenda) || t.corrigidas.length)));
 
 export class Letras {
@@ -58,6 +61,8 @@ export class Letras {
     return this._mudar(id, (v) => {
       if (!v) throw erro('nao-existe');
       const mudou = JSON.stringify(linhas) !== JSON.stringify(v.linhas), mapa = mapaDeLinhas(v.linhas, linhas), r = { ...v, linhas, tempos, minha: v.minha || mudou, instrumental: false, traducoes: {} };
+      // O que falta conferir acompanha a frase. Com outro tempo, ela já foi conferida.
+      if (v.conferir) r.conferir = mapa.map((i, j) => (v.conferir.includes(i) && tempos?.[j] === v.tempos?.[i] ? j : -1)).filter((j) => j >= 0);
       // As traduções acompanham as frases que ficaram.
       for (const [k, t] of Object.entries(v.traducoes)) r.traducoes[k] = { ...t, linhas: mapa.map((i) => (i < 0 ? '' : t.linhas[i])), corrigidas: mapa.map((i, j) => (t.corrigidas.includes(i) ? j : -1)).filter((j) => j >= 0) };
       if (para && traducao?.some(Boolean)) {
@@ -80,5 +85,12 @@ export class Letras {
   }
   porIdioma(id, idioma) { return this._mudar(id, (v) => { if (!v) throw erro('nao-existe'); return { ...v, idioma, traducoes: Object.fromEntries(Object.entries(v.traducoes).filter(([k, t]) => k !== idioma && (!t.automatica || t.corrigidas.length))) }; }); }
   ajustar(id, ajuste) { return this._mudar(id, (v) => { if (!v) throw erro('nao-existe'); return { ...v, ajuste }; }); }
+  // Só os tempos. O texto, a tradução e o dono da letra ficam como estão. Os tempos são desta gravação: nada de esticar.
+  porTempos(id, original, { tempos, conferir = [], duracao, ajuste = { atraso: 0, escala: 1, acompanhar: true } }) {
+    return this._mudar(id, (v) => {
+      if (!v || JSON.stringify(v.linhas) !== JSON.stringify(original)) throw erro('letra-mudou');
+      return { ...v, tempos, conferir, duracao: duracao || v.duracao, ajuste };
+    });
+  }
   apagar(id) { return this.b._emFila(async () => { await this.b.fs.rm(this._arq(id), { force: true }); }); }
 }

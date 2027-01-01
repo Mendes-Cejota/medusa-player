@@ -35,7 +35,7 @@ async function mesa(t, { demora = 25, falhas = {}, op = {}, raiz } = {}) {
   };
   m.novaBib = async () => { const b = new Biblioteca({ raiz: casa, disponivel: async () => m.disco, lixeira: (p) => fsp.rm(p) }); await b.abrir(); return b; };
   m.bib = await m.novaBib();
-  m.nova = () => new Fila({ pasta: dados, youtube, mb: { familia: async () => m.familia?.() ?? null }, bib: () => m.bib, idBib: () => 'b1', disponivel: () => m.disco, formato: () => 'mp3', idioma: () => 'pt-BR', avisar: (p) => m.avisos.push(structuredClone(p)), letras: (ids) => m.letras.push(ids), intervalo: 8, unidade: 1, ...op });
+  m.nova = () => new Fila({ pasta: dados, youtube, mb: { familia: async () => m.familia?.() ?? null }, bib: () => m.bib, idBib: () => 'b1', disponivel: () => m.disco, formato: () => 'mp3', idioma: () => 'pt-BR', avisar: (p) => m.avisos.push(structuredClone(p)), letras: (ids) => m.letras.push(ids), intervalo: 8, unidade: 1, pausa: [5, 10], pausaLonga: [10, 20], ...op });
   m.fila = m.nova();
   return m;
 }
@@ -44,11 +44,12 @@ const junta = (m, n, { itens: extra, ...op } = {}) => m.fila.juntar({ cabeca: { 
 const lote = (m, id) => m.fila.d.lotes.find((l) => l.id === id), acabou = (m, id, ms) => esperar(() => lote(m, id)?.estado === 'fim' && m.avisos.some((a) => a.fim === id), ms, JSON.stringify(m.fila.ver()).slice(0, 600));
 const limpo = async (m) => { assert.deepEqual(await fsp.readdir(m.tmp), [], 'sobrou pasta temporária'); assert.ok(!(await fsp.readdir(m.casa, { recursive: true })).some((f) => /\.part$|parcial|\.tmp$/.test(f)), 'arquivo pela metade na biblioteca'); };
 
-test('duas de cada vez, com intervalo, na ordem da playlist e um aviso só no fim', async (t) => {
-  const m = await mesa(t, { demora: 130, op: { intervalo: 60 } }), id = await junta(m, 9);
+test('uma de cada vez, com pausa que varia, na ordem da playlist e um aviso só no fim', async (t) => {
+  const m = await mesa(t, { demora: 130, op: { pausa: [60, 90] } }), id = await junta(m, 9);
   await acabou(m, id);
-  assert.equal(m.conta.maximo, 2);
-  for (let i = 1; i < m.conta.comecos.length; i++) assert.ok(m.conta.comecos[i] - m.conta.comecos[i - 1] >= 45);
+  assert.equal(m.conta.maximo, 1);
+  // Conta do fim de uma música até o começo da outra.
+  for (let i = 1; i < m.conta.comecos.length; i++) assert.ok(m.conta.comecos[i] - m.conta.comecos[i - 1] >= 130 + 55);
   assert.deepEqual(contar(lote(m, id)), { total: 9, prontas: 9, tenho: 0, falhas: 0, faltam: 0 });
   const pl = m.bib.acharPlaylist('Churrasco');
   assert.deepEqual(pl.musicas.map((x) => m.bib.dados.musicas[x].videoId), Array.from({ length: 9 }, (_, i) => `a${i}`));
@@ -104,9 +105,9 @@ test('app morto sem aviso: a fila gravada serve, e nada fica pela metade na bibl
   await fsp.writeFile(path.join(m.dados, 'fila-baixar.json'), '{"versao":1,"lot'); assert.ok(Array.isArray(m.nova().d.lotes));
 });
 test('site pede para esperar: cada espera é maior, avisa e continua sozinho', async (t) => {
-  const m = await mesa(t, { falhas: { a0: ['site-espere', 'sc-espere', 'youtube-bloqueou'] }, op: { juntas: 1 } }), vistas = [];
+  const m = await mesa(t, { falhas: { a0: ['sc-espere', 'site-espere', 'sc-espere'] } }), vistas = [];
   const de = m.fila._esperar.bind(m.fila); m.fila._esperar = (...a) => { de(...a); vistas.push(m.fila.espera.ate - Date.now()); };
-  const id = await junta(m, 3); await acabou(m, id);
+  const id = await junta(m, 3, { itens: Object.fromEntries([0, 1, 2].map((i) => [i, { url: `https://soundcloud.com/x/a${i}` }])) }); await acabou(m, id);
   assert.equal(vistas.length, 3); assert.ok(vistas[0] < vistas[1] && vistas[1] < vistas[2], String(vistas));
   assert.ok(m.avisos.some((a) => a.espera?.motivo === 'site')); assert.equal(contar(lote(m, id)).prontas, 3);
 });

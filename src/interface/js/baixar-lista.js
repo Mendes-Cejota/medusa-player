@@ -1,4 +1,8 @@
 // Tela Baixar, quando o link é de uma playlist: escolher as músicas, organizar e acompanhar a fila.
+import { segundosPara } from './estimativa.js';
+import { porQue, tentar, quando } from './limite.js';
+import { provador } from './provar.js';
+import { botaoNuvem, escolherDaNuvem, textoNuvem } from './nuvem.js';
 import { E, h, t, icone, tempo, tamanho, textoErro, chave, dados, avisar, artistaDe, ordemNome } from './nucleo.js';
 import * as P from './tocador.js';
 import { capa, capaDe, pilula, dialogo, confirmar, aviso, recado, pedir, ficha } from './pecas.js';
@@ -12,7 +16,7 @@ import { semFoto, perguntaFotos, respostaNova, respondida, procurar as procurarF
 const A = window.medusa.lista, F = window.medusa.fila, SITES = { youtube: 'YouTube', soundcloud: 'SoundCloud', spotify: 'Spotify', apple: 'Apple Music' }, ALTA = 78, BAIXA = 57;
 const x = (k, v) => t(`playlist.${k}`, v), nm = (k, v) => t(`nomes.${k}`, v);
 let L = null; // a playlist que está sendo escolhida
-const fila = { pausada: null, espera: null, faltam: 0, lotes: new Map(), lida: false };
+const fila = { pausada: null, espera: null, youtube: null, resta: 0, faltam: 0, lotes: new Map(), lida: false };
 let vendo = null; // qual lote da fila está na tela
 let rolo = { quem: null, topo: 0 }, peca = null;
 const naTela = () => E.tela === 'baixar';
@@ -90,7 +94,7 @@ async function abrirLista(link, pedirLista) {
   // A pessoa cancelou enquanto o link era aberto: a leitura que acabou de começar para também.
   if (L !== eu) { if (!L && r.ok) A.cancelar(); return null; }
   if (r.ok === null) { L = null; desenhar(); return null; }
-  if (r.erro) { L = null; return textoErro(r); }
+  if (r.erro) { L = null; return r; }
   L.id = r.ok.id;
   L.mix = r.ok.lista.mix;
   L.nomes = Boolean(r.ok.lista.nomes);
@@ -115,25 +119,7 @@ const marcaDe = (m, i) => (m.motivo || m.tenho || !m.certeza ? null : h('button'
 async function abrirOpcoes(m) {
   const eu = L, r = await pedir(A.opcoes(eu.id, m.i));
   if (!r || L !== eu) return;
-  const som = new Audio(), tocava = P.tocando();
-  let vez = null, relogio = 0;
-  const calar = () => { clearTimeout(relogio); som.pause(); if (vez) { vez.textContent = nm('ouvir'); vez.removeAttribute('aria-pressed'); vez = null; } };
-  const ouvir = async (b, o) => {
-    if (vez === b) return calar();
-    calar();
-    vez = b; b.textContent = nm('carregando'); b.setAttribute('aria-pressed', 'true');
-    const v = await A.trecho(o.videoId);
-    if (vez !== b) return;
-    if (v.erro) { calar(); if (v.erro !== 'cancelado') recado(textoErro(v)); return; }
-    if (P.tocando()) P.pausar();
-    som.src = `medusa://trecho/${o.videoId}`; som.volume = P.T.mudo ? 0 : P.T.volume;
-    // O meio da música diz mais do que o começo.
-    som.onloadedmetadata = () => { if (Number.isFinite(som.duration)) som.currentTime = Math.min(60, som.duration * 0.3); };
-    som.onended = calar; som.onerror = () => { if (vez === b) { calar(); recado(t('erros.falha-download')); } };
-    try { await som.play(); } catch { return; }
-    if (vez !== b) return som.pause();
-    b.textContent = nm('parar'); relogio = setTimeout(calar, 20000);
-  };
+  const { ouvir, fim } = provador((o) => A.trecho(o.videoId));
   const aplicar = async (v) => {
     const n = await pedir(A.trocar(eu.id, m.i, v));
     if (!n || L !== eu) return Boolean(n);
@@ -150,8 +136,7 @@ async function abrirOpcoes(m) {
       r.opcoes.length ? h('div', { class: 'opcoes-lista', role: 'list' }, r.opcoes.map((o) => h('div', { class: `opcao-nome${o.videoId === r.atual ? ' atual' : ''}`, role: 'listitem' }, miniatura(o), h('span', { class: 'nomes' }, h('b', { title: o.titulo }, o.titulo), h('small', {}, [o.canal, o.duracao ? tempo(o.duracao) : ''].filter(Boolean).join(', '))), /^[\w-]{11}$/.test(o.videoId) ? h('button', { type: 'button', class: 'ficha', 'aria-label': `${nm('ouvir')}: ${o.titulo}`, onclick: (e) => ouvir(e.currentTarget, o) }, nm('ouvir')) : null, h('button', { type: 'button', class: 'ficha usar', 'aria-label': `${nm('usar')}: ${o.titulo}`, onclick: () => fechar(o.videoId) }, nm('usar'))))) : h('p', {}, nm('semOpcoes')),
       h('div', { class: 'com-botao' }, campo, usar));
   }, [{ texto: t('comum.fechar') }]);
-  calar(); som.removeAttribute('src');
-  if (tocava && !P.tocando()) P.tocar();
+  fim();
   if (escolhido) await aplicar({ videoId: escolhido });
   document.querySelector(`[data-foco="certeza:${m.i}"]`)?.focus({ preventScroll: true, focusVisible: false });
 }
@@ -183,6 +168,8 @@ function contas() {
 }
 // Procurando agora: para baixar antes do fim, a pessoa pausa.
 const procurando = () => Boolean(L.nomes && L.busca && !L.busca.fim && !L.busca.pausada);
+// Aproximado de propósito: a pausa entre as músicas muda a cada vez.
+const duracaoDe = (s) => { const m = Math.max(1, Math.round(s / 60)), a = m > 20 ? Math.round(m / 5) * 5 : m; return a < 60 ? t('comum.min', { n: a }) : a % 60 ? x('horas', { h: Math.floor(a / 60), m: a % 60 }) : x('horasCheias', { h: a / 60 }); };
 const textoCabeca = () => `${nomeDoSite(L.cabeca)}, ${t('comum.musicas', { n: L.lido ? L.itens.length : Math.max(L.cabeca.total ?? 0, L.itens.length) })}`;
 function textoAviso(n) {
   if (L.erro) return textoErro(L.erro) + (L.itens.length ? ` ${x('parte')}` : '');
@@ -195,6 +182,7 @@ function textoAviso(n) {
   if (L.cabeca.mix) l.push(x('mixAviso'));
   else if (L.itens.some((m) => m.tenho)) l.push(x('jaTem'));
   if (n && L.espaco) l.push(x('espaco', { quanto: tamanho(bytes()) }));
+  if (n > 1) l.push(x('demora', { quanto: duracaoDe(segundosPara(n)) }));
   return l.join(' ');
 }
 const pegaUm = () => { const g = {}; for (const m of L.itens) if (m.sugestao) g[m.sugestao] = (g[m.sugestao] ?? 0) + 1; return Object.entries(g).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; };
@@ -387,7 +375,7 @@ function receber(p) {
   if (p.completa) L.completa = true;
   if (p.generosProntos) L.prontos = true;
   if (p.erro) {
-    if (!p.lido) { const e = textoErro(p); L = null; avisar('lista-falhou', e); return desenhar(); }
+    if (!p.lido) { L = null; avisar('lista-falhou', textoErro(p), p); return desenhar(); }
     L.erro = p;
   }
   if (!naTela()) return;
@@ -409,8 +397,10 @@ const arrumar = (l, itens = l.itens) => ({ ...l, itens: undefined, mapa: new Map
 export async function lerFila() {
   const r = await F.ver();
   if (!r.ok) return;
-  Object.assign(fila, { pausada: r.ok.pausada, espera: r.ok.espera, faltam: r.ok.faltam, lida: true });
+  Object.assign(fila, { pausada: r.ok.pausada, espera: r.ok.espera, youtube: r.ok.youtube, resta: r.ok.resta, faltam: r.ok.faltam, lida: true });
   fila.lotes = new Map(r.ok.lotes.map((l) => [l.id, arrumar(l)]));
+  // Ficaram prontas sem a tela ver.
+  for (const l of emOrdem()) if (l.uma && l.estado === 'fim' && !l.conta.falhas) umaPronta(l);
   contarNoMenu();
   desenhar();
 }
@@ -418,10 +408,12 @@ function contarNoMenu() {
   const e = document.querySelector('[data-foco="i:baixar"]');
   if (e) e.dispatchEvent(new CustomEvent('conta', { detail: fila.faltam }));
 }
+const comoEsta = () => `${[...fila.lotes.values()].map((l) => `${l.procuraveis}.${l.duvidas}`)}|${fila.pausada}|${fila.espera?.motivo}|${fila.youtube?.ate}|${fila.youtube?.outras}`;
+export const verNaFila = (id) => { vendo = id; lerFila(); };
 export function progressoFila(p) {
   if (p.tudo) { lerFila(); return; }
-  const eraPausa = `${fila.pausada}|${fila.espera?.motivo}`;
-  Object.assign(fila, { pausada: p.pausada, espera: p.espera, faltam: p.faltam });
+  const eraPausa = comoEsta();
+  Object.assign(fila, { pausada: p.pausada, espera: p.espera, youtube: p.youtube, resta: p.resta, faltam: p.faltam });
   contarNoMenu();
   if (p.saiu) { fila.lotes.delete(p.saiu); if (vendo === p.saiu) vendo = null; return L ? undefined : desenhar(); }
   let nova = false;
@@ -443,12 +435,27 @@ export function progressoFila(p) {
   }
   if (p.fim) terminou(fila.lotes.get(p.fim));
   if (!naTela() || L) return;
-  if (nova || eraPausa !== `${fila.pausada}|${fila.espera?.motivo}`) return desenhar();
+  if (nova || eraPausa !== comoEsta()) return desenhar();
   if (p.lote && p.lote.id === atual()?.id) { peca?.mudou(mexidas); numeros(); }
 }
 const resumo = (c) => [x('baixaram', { n: c.prontas }), c.tenho ? x('jaTinha', { n: c.tenho }) : '', c.falhas ? x('falharam', { n: c.falhas }) : '', c.fora ? nm('fora', { n: c.fora }) : ''].filter(Boolean).join(' ');
+// A música que esperou o YouTube liberar. Com várias, o aviso sai uma vez só, na última. Ele fica até a pessoa ver ou começar outra busca.
+let liberadas = [], daNuvem = false, tirarAviso = () => {};
+export const largarAviso = () => tirarAviso();
+function umaPronta(l) {
+  const id = l.itens_[0].musica;
+  if (id && !liberadas.includes(id)) liberadas.push(id);
+  // Veio do SoundCloud: o YouTube não liberou nada.
+  if (l.itens_[0].sc === 'baixa') daNuvem = true;
+  F.dispensar(l.id);
+  if (emOrdem().some((y) => y.uma && y !== l && y.estado === 'andando')) return;
+  const ids = liberadas, daqui = daNuvem;
+  liberadas = []; daNuvem = false;
+  tirarAviso = aviso('salva', t(daqui ? 'nuvem.pronta' : 'limite.liberou', { n: ids.length }), ids.length === 1 ? l.itens_[0].titulo : '', t('avisos.tocarAgora'), () => P.tocarLista(ids.filter((i) => dados().musicas[i]), 0), { fica: true });
+}
 function terminou(l) {
   if (!l) return;
+  if (l.uma && !l.conta.falhas) return umaPronta(l);
   // Quem está olhando para a lista já vê o resumo nela.
   if (naTela() && !L && E.visivel !== false && atual()?.id === l.id) return undefined;
   const pl = l.criar && Object.values(dados().playlists).find((p) => chave(p.nome) === chave(l.titulo));
@@ -461,7 +468,7 @@ function situacao(m) {
   if (m.estado === 'tenho') return x('jaTenho');
   if (m.estado === 'falhou' || m.estado === 'fora') return x(`motivo.${m.motivo ?? 'erro'}`);
   if (m.estado === 'baixando') return `${Math.floor(m.parte * 100)}%`;
-  return x('naFila');
+  return m.sc && m.sc !== 'duvida' ? t(`nuvem.linha.${m.sc}`) : x('naFila');
 }
 function linhaFila(n) {
   const l = atual(), m = l.itens_[n], troca = l.modo === 'auto' && m.estado === 'fila' && l.estado === 'andando';
@@ -469,14 +476,14 @@ function linhaFila(n) {
   return h('div', { class: 'linha-lista' }, h('span', { class: 'rotulo' }, miniatura(m), nomes(m)), troca ? botaoGenero(nome, x('trocarGenero', { titulo: m.titulo, genero: nome }), `fgenero:${m.i}`, (b) => {
     const k = chave(m.artista), outras = k ? l.itens_.filter((y) => y.estado === 'fila' && chave(y.artista) === k) : [m];
     escolherGenero(b, { titulo: m.titulo, atual: m.genero, sugestao: m.sugestao, outras: outras.length > 1 ? { n: outras.length, artista: m.artista } : null, aoEscolher: (g, todas) => pedir(F.genero(l.id, (todas ? outras : [m]).map((y) => y.i), g)) });
-  }, 'discreto') : null, h('span', { class: `situacao estado${['pronta', 'baixando'].includes(m.estado) ? ' forte' : ['falhou', 'fora'].includes(m.estado) ? ' ruim' : ''}`, 'data-anda': `${l.id}:${m.i}` }, situacao(m)), h('span', { class: 'dura' }, m.duracao ? tempo(m.duracao) : ''));
+  }, 'discreto') : null, m.estado === 'fila' && m.sc === 'duvida' ? h('button', { type: 'button', class: 'ficha escolher-sc', 'aria-haspopup': 'dialog', 'aria-label': `${t('nuvem.escolher')}: ${m.titulo}`, 'data-foco': `sc:${m.i}`, onclick: () => escolherDaNuvem(l.id, m) }, t('nuvem.escolher')) : null, h('span', { class: `situacao estado${['pronta', 'baixando'].includes(m.estado) ? ' forte' : ['falhou', 'fora'].includes(m.estado) ? ' ruim' : ''}`, 'data-anda': `${l.id}:${m.i}` }, situacao(m)), h('span', { class: 'dura' }, m.duracao ? tempo(m.duracao) : ''));
 }
 function textosDaFila(l) {
   const c = l.conta, total = c.total - c.tenho - (c.fora ?? 0), v = { n: c.prontas, total };
   const parado = fila.espera?.motivo;
   const antes = emOrdem().find((y) => y.estado === 'andando'), espera = antes && antes !== l && !l.conta.prontas && !l.itens_.some((m) => m.estado === 'baixando');
   const titulo = l.estado === 'fim' ? x(c.falhas || c.fora ? 'terminouCom' : 'terminou') : fila.pausada ? x('pausado', v) : espera ? x('suaVez') : x('baixando', v);
-  const texto = l.estado === 'fim' ? resumo(c) : ['disco-cheio', 'sem-permissao'].includes(fila.pausada) ? x(`parou.${fila.pausada}`) : fila.pausada ? x('pausadoTexto') : parado ? x(`espera.${parado}`) : x('podeUsar');
+  const texto = l.estado === 'fim' ? resumo(c) : ['disco-cheio', 'sem-permissao'].includes(fila.pausada) ? x(`parou.${fila.pausada}`) : fila.pausada ? x('pausadoTexto') : parado ? x(`espera.${parado}`) : fila.youtube ? [t(fila.youtube.outras ? 'limite.sohYoutube' : 'limite.lista'), ' ', ...quando(fila.youtube), l.duvidas ? h('span', { class: 'sc-duvidas' }, ` ${t('nuvem.duvidas', { n: l.duvidas })}`) : null].filter(Boolean) : fila.resta > 60 ? x('faltaTempo', { quanto: duracaoDe(fila.resta) }) : x('podeUsar');
   // A barra anda com as músicas prontas e com o pedaço das que estão no meio.
   const meio = l.itens_.reduce((n, m) => n + (m.estado === 'baixando' ? m.parte : 0), 0);
   return { titulo, texto, parte: total ? Math.min(100, ((c.prontas + c.falhas + meio) / total) * 100) : 100 };
@@ -487,7 +494,8 @@ function numeros() {
   const s = textosDaFila(l), a = document.getElementById('fila-titulo'), b = document.getElementById('fila-texto'), p = document.getElementById('fila-barra');
   if (!a) return;
   if (a.textContent !== s.titulo) a.textContent = s.titulo;
-  if (b.textContent !== s.texto) b.textContent = s.texto;
+  // Com o YouTube limitando, o texto tem horários e só muda junto com a tela.
+  if (typeof s.texto === 'string' && b.textContent !== s.texto) b.textContent = s.texto;
   p.style.setProperty('--p', `${s.parte}%`);
   p.setAttribute('aria-valuenow', Math.round(s.parte));
 }
@@ -499,15 +507,27 @@ async function cancelar(l) {
   const r = await pedir(F.cancelar(l.id, v === 'apagar'));
   if (r) recado(v === 'apagar' ? x(r.falhas ? 'apagueiMenos' : 'apaguei', { n: r.falhas }) : x('ficaram', { n: r.ficaram }));
 }
+const fichasDosLotes = (todos, l) => h('div', { class: 'fichas lotes' }, todos.map((y) => ficha(y.titulo, y.id === l.id, () => { vendo = y.id; desenhar(); }, `lote:${y.id}`)));
+// Uma música só: nada de lista. O que aconteceu, quando tenta de novo e o que dá para fazer.
+function telaUma(l, todos) {
+  const m = l.itens_[0], y = fila.youtube, fim = l.estado === 'fim', anda = m.estado === 'baixando';
+  const texto = fim ? x(`motivo.${m.motivo ?? 'erro'}`) : fila.pausada ? x('pausadoTexto') : y ? t('limite.guardei') : fila.espera ? x(`espera.${fila.espera.motivo}`) : m.sc === 'baixa' ? t('nuvem.baixando') : anda ? t('limite.testando') : x('suaVez');
+  return h('section', { class: 'caixa espera-uma', 'aria-label': x('naFila') }, todos, h('div', { class: 'espera-corpo' }, miniatura(m, 'grande'), h('div', { class: 'espera-dados' }, h('h3', { title: l.titulo }, m.titulo || l.titulo), m.artista ? h('small', {}, m.artista) : null,
+    h('p', { role: 'status' }, texto), y && !fim && !fila.pausada ? h('p', {}, quando(y)) : null, y && !fim && !fila.pausada && textoNuvem(m) ? h('p', { class: 'forte', role: 'status' }, textoNuvem(m)) : null, l.soLink && !m.titulo && !fim && !anda ? h('p', { class: 'leve' }, t('limite.soLink')) : null, anda ? h('p', { 'data-anda': `${l.id}:${m.i}`, class: 'forte' }, situacao(m)) : null,
+    h('div', { class: 'linha' }, fim ? [pilula(x('denovo'), () => pedir(F.denovo(l.id)), { foco: 'fila:denovo' }), pilula(x('concluir'), () => pedir(F.dispensar(l.id)), { cheia: true, foco: 'fila:concluir' })]
+      : [fila.pausada ? pilula(x('continuar'), () => pedir(F.continuar()), { cheia: true, foco: 'fila:pausa' }) : y ? [botaoNuvem(l, m), tentar(y)] : null, h('button', { type: 'button', class: 'simples', 'data-foco': 'fila:cancelar', onclick: () => pedir(F.cancelar(l.id, false)) }, t('comum.cancelar')), y ? porQue() : null]))));
+}
 export function telaFila() {
-  const l = atual(), s = textosDaFila(l), todos = emOrdem(), acao = fila.pausada ? ['continuar', () => pedir(F.continuar())] : ['pausar', () => pedir(F.pausar())];
+  const l = atual();
+  if (l.uma) { peca = null; const todos = emOrdem(); return telaUma(l, todos.length > 1 ? fichasDosLotes(todos, l) : null); }
+  const s = textosDaFila(l), todos = emOrdem(), acao = fila.pausada ? ['continuar', () => pedir(F.continuar())] : ['pausar', () => pedir(F.pausar())];
   peca = listaLonga(l.id, () => fila.lotes.get(l.id)?.itens_.length ?? 0, linhaFila, x('musicas'));
   const opcoes = [l.criar && 'criar', l.letras && 'letras'].filter(Boolean);
   return h('section', { class: 'caixa lista-caixa', 'aria-label': x('naFila') }, h('div', { class: 'lista-lado' }, cabecaDe(l.titulo, `${nomeDoSite(l)}, ${t('comum.musicas', { n: l.conta.total })}`, l.itens_), caixaFotos() ?? colunaModos(l.modo, null, h('span', { class: 'um-genero' }, nomeGenero(l.genero))), h('div', { class: 'estica' }), opcoes.map((k) => h('p', { class: 'marcado' }, icone('certo', 18, { traco: 2.4 }), x(k)))),
-    h('div', { class: 'lista-dir' }, todos.length > 1 ? h('div', { class: 'fichas lotes' }, todos.map((y) => ficha(y.titulo, y.id === l.id, () => { vendo = y.id; desenhar(); }, `lote:${y.id}`))) : null, h('div', { class: 'lista-topo' }, h('h3', { id: 'fila-titulo', role: 'status' }, s.titulo)), peca.area,
-      h('div', { class: 'fila-pe' }, h('div', { id: 'fila-barra', class: 'fila-barra', role: 'progressbar', 'aria-label': s.titulo, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(s.parte), estilo: { '--p': `${s.parte}%` } }), h('div', { class: 'lista-pe' }, h('span', { id: 'fila-texto', role: 'status' }, s.texto),
+    h('div', { class: 'lista-dir' }, todos.length > 1 ? fichasDosLotes(todos, l) : null, h('div', { class: 'lista-topo' }, h('h3', { id: 'fila-titulo', role: 'status' }, s.titulo)), peca.area,
+      h('div', { class: 'fila-pe' }, h('div', { id: 'fila-barra', class: 'fila-barra', role: 'progressbar', 'aria-label': s.titulo, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(s.parte), estilo: { '--p': `${s.parte}%` } }), h('div', { class: fila.youtube && !fila.pausada && l.estado !== 'fim' ? 'lista-pe limitada' : 'lista-pe' }, h('span', { id: 'fila-texto', role: 'status' }, s.texto),
         h('div', {}, l.estado === 'fim' ? [l.conta.falhas ? pilula(x('denovo'), () => pedir(F.denovo(l.id)), { foco: 'fila:denovo' }) : null, pilula(x('concluir'), () => pedir(F.dispensar(l.id)), { cheia: true, foco: 'fila:concluir' })]
-          : [h('button', { type: 'button', class: 'simples', 'data-foco': 'fila:cancelar', onclick: () => cancelar(l) }, t('comum.cancelar')), pilula(x(acao[0]), acao[1], { foco: 'fila:pausa', cheia: Boolean(fila.pausada) })])))));
+          : [fila.youtube && !fila.pausada ? porQue() : null, fila.youtube && !fila.pausada ? tentar(fila.youtube) : null, fila.youtube && !fila.pausada ? botaoNuvem(l) : null, h('button', { type: 'button', class: 'simples', 'data-foco': 'fila:cancelar', onclick: () => cancelar(l) }, t('comum.cancelar')), pilula(x(acao[0]), acao[1], { foco: 'fila:pausa', cheia: Boolean(fila.pausada) })])))));
 }
 export const telaLista = () => (L ? (() => { const e = telaEscolher(); return L.cabeca && L.lido ? [passos(), e] : e; })() : temFila() ? telaFila() : null);
 /** A biblioteca mudou. Com a lista na tela, não precisa redesenhar tudo: os números chegam pela fila. */

@@ -80,9 +80,10 @@ export class Escuta {
   // Prioridade baixa: a música e o resto do computador passam na frente.
   async _rodar(nome, args, op) { return rodar(this._programa(nome), args, { ...op, env: ambienteLimpo(), prioridade: 15 }); }
 
-  // Uma música por vez. Devolve a letra com tempo, ou {instrumental: true}.
-  escrever({ arquivo, duracao, titulo = '', artista = '', sinal, aoProgresso }) {
+  // Uma música por vez, para qualquer trabalho. f recebe o som já preparado em uma pasta temporária, que some no fim.
+  _comSom({ arquivo, sinal, aoProgresso }, f) {
     const p = this._vez.then(async () => {
+      if (sinal?.aborted) throw erro('cancelado');
       if (!(await this.temPrograma())) throw erro('escuta-sem-programa');
       if (!(await this.pronta())) throw erro('sem-modelo-escuta');
       const c = this.sinal = new AbortController(), s = sinal ? AbortSignal.any([sinal, c.signal]) : c.signal;
@@ -92,22 +93,8 @@ export class Escuta {
         aoProgresso?.(0);
         await this.audio.ffmpeg(['-v', 'error', '-i', arquivo, '-map', '0:a:0', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-t', '3600', wav], { sinal: s, tempo: 300000 });
         const total = ((await fsp.stat(wav)).size - 44) / 32000;
-        if (total < 1) return montarLetra([], { duracao });
         aoProgresso?.(0.02);
-        const voz = await this._voz(wav, s);
-        aoProgresso?.(0.04);
-        const { idioma, certeza } = await this._idioma(wav, pasta, total, s);
-        aoProgresso?.(0.08);
-        // Ninguém detectado e nenhum idioma reconhecido: não há o que escrever.
-        if (certeza < 0.45 && voz.reduce((n, [a, b]) => n + b - a, 0) < total * 0.03) return montarLetra([], { duracao: total });
-        const dica = [titulo, artista].filter(Boolean).join(', ').replace(/\s+/g, ' ').slice(0, 120), sai = path.join(pasta, 'letra');
-        await this._rodar('whisper-cli', ['-m', this.arquivoModelo, '-f', wav, '-l', idioma, '-t', String(this.maquina.linhas), '-mc', '0', '-sns', '-ojf', '-of', sai, '-np', '-pp', ...(dica ? ['--prompt', dica] : [])], {
-          sinal: s, aoErro: (d) => { for (const m of String(d).matchAll(/progress\s*=\s*(\d+)%/g)) aoProgresso?.(0.08 + 0.92 * Math.min(100, Number(m[1])) / 100); }
-        });
-        const j = JSON.parse(await fsp.readFile(`${sai}.json`, 'utf8')), trechos = (j.transcription ?? []).map((x) => { const q = (x.tokens ?? []).filter((y) => !/^\[_|^<\|/.test(y.text)).map((y) => y.p); return { ini: x.offsets.from / 1000, fim: Math.min(total, x.offsets.to / 1000), texto: x.text, p: q.length ? q.reduce((a, b) => a + b, 0) / q.length : 0 }; });
-        this.ultima = { idioma, certeza, voz, trechos };
-        aoProgresso?.(1);
-        return montarLetra(limparEscuta(trechos, { voz, duracao: total, dica }), { idioma, duracao: total });
+        return await f({ wav, pasta, total, sinal: s });
       } catch (e) {
         if (s.aborted) throw erro('cancelado');
         if (e.codigo) throw e;
@@ -117,6 +104,43 @@ export class Escuta {
     });
     this._vez = p.catch(() => {});
     return p;
+  }
+  async _ouvir(wav, sai, idioma, extra, { sinal, aoProgresso, de }) {
+    await this._rodar('whisper-cli', ['-m', this.arquivoModelo, '-f', wav, '-l', idioma, '-t', String(this.maquina.linhas), '-mc', '0', '-sns', '-ojf', '-of', sai, '-np', '-pp', ...extra], {
+      sinal, aoErro: (d) => { for (const m of String(d).matchAll(/progress\s*=\s*(\d+)%/g)) aoProgresso?.(de + (1 - de) * Math.min(100, Number(m[1])) / 100); }
+    });
+    return JSON.parse(await fsp.readFile(`${sai}.json`, 'utf8')).transcription ?? [];
+  }
+
+  /** O tempo de cada palavra ouvida, no idioma da letra da pessoa. A conta com a letra é de sincronizar.js. */
+  palavras(op) {
+    return this._comSom(op, async ({ wav, pasta, total, sinal }) => {
+      if (total < 1) return { transcricao: [], voz: [], duracao: total };
+      const voz = await this._voz(wav, sinal);
+      op.aoProgresso?.(0.04);
+      // O alinhamento fino só existe sem a atenção rápida, e cada modelo tem o seu.
+      const transcricao = await this._ouvir(wav, path.join(pasta, 'palavras'), op.idioma ?? 'auto', ['-nfa', '-dtw', this.modelo.alinhar], { sinal, aoProgresso: op.aoProgresso, de: 0.04 });
+      op.aoProgresso?.(1);
+      return { transcricao, voz, duracao: total };
+    });
+  }
+
+  // Devolve a letra com tempo, ou {instrumental: true}.
+  escrever({ arquivo, duracao, titulo = '', artista = '', sinal, aoProgresso }) {
+    return this._comSom({ arquivo, sinal, aoProgresso }, async ({ wav, pasta, total, sinal: s }) => {
+        if (total < 1) return montarLetra([], { duracao });
+        const voz = await this._voz(wav, s);
+        aoProgresso?.(0.04);
+        const { idioma, certeza } = await this._idioma(wav, pasta, total, s);
+        aoProgresso?.(0.08);
+        // Ninguém detectado e nenhum idioma reconhecido: não há o que escrever.
+        if (certeza < 0.45 && voz.reduce((n, [a, b]) => n + b - a, 0) < total * 0.03) return montarLetra([], { duracao: total });
+        const dica = [titulo, artista].filter(Boolean).join(', ').replace(/\s+/g, ' ').slice(0, 120), sai = path.join(pasta, 'letra');
+        const trechos = (await this._ouvir(wav, sai, idioma, dica ? ['--prompt', dica] : [], { sinal: s, aoProgresso, de: 0.08 })).map((x) => { const q = (x.tokens ?? []).filter((y) => !/^\[_|^<\|/.test(y.text)).map((y) => y.p); return { ini: x.offsets.from / 1000, fim: Math.min(total, x.offsets.to / 1000), texto: x.text, p: q.length ? q.reduce((a, b) => a + b, 0) / q.length : 0 }; });
+        this.ultima = { idioma, certeza, voz, trechos };
+        aoProgresso?.(1);
+        return montarLetra(limparEscuta(trechos, { voz, duracao: total, dica }), { idioma, duracao: total });
+    });
   }
 
   async _voz(wav, sinal) {

@@ -406,7 +406,8 @@ export class Biblioteca extends EventEmitter {
   comparador({ naDuvida = false } = {}) {
     const porId = new Map(), porNome = new Map(), i = indiceArtistas(this.dados), k = (t, q) => (chave(t) && q ? `${q}|${chaveTitulo(t)}` : null);
     for (const m of Object.values(this.dados.musicas)) {
-      if (m.videoId && !porId.has(m.videoId)) porId.set(m.videoId, m);
+      // noLugarDe: veio do SoundCloud porque o YouTube não deixou. O link do YouTube continua sendo o desta música.
+      for (const v of [m.videoId, m.noLugarDe]) if (v && !porId.has(v)) porId.set(v, m);
       const n = k(m.titulo, i.quem.get(m.id)?.principal?.k);
       if (n) porNome.set(n, [...(porNome.get(n) ?? []), m]);
     }
@@ -433,7 +434,7 @@ export class Biblioteca extends EventEmitter {
       const st = await this.fs.stat(this.abs(caminho));
       const m = {
         id: novoId(), caminho, titulo: meta.titulo || nome, artista: meta.artista || '', ...(meta.artistas?.length ? { artistas: [...meta.artistas] } : {}), ...(meta.producao?.length ? { producao: [...meta.producao] } : {}), ...(meta.meu ? { meu: true } : meta.confira ? { confira: true } : {}), album: meta.album || '', genero: meta.genero || '',
-        duracao: meta.duracao || 0, faixa: meta.faixa || 0, ano: meta.ano || '', capa: meta.capa !== false, videoId: meta.videoId || null,
+        duracao: meta.duracao || 0, faixa: meta.faixa || 0, ano: meta.ano || '', capa: meta.capa !== false, videoId: meta.videoId || null, ...(meta.noLugarDe ? { noLugarDe: meta.noLugarDe } : {}), ...(meta.publicou ? { publicou: meta.publicou } : {}),
         adicionada: Date.now(), tamanho: st.size, mtime: Math.round(st.mtimeMs), ...(meta.exemplo ? { exemplo: true } : {})
       };
       this.dados.musicas[m.id] = m;

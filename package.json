@@ -1,7 +1,7 @@
 {
   "name": "medusa-player",
   "productName": "Medusa Player",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "description": "Player de música local para Linux",
   "author": "Mendes_Cejota",
   "license": "GPL-3.0-only",
@@ -55,7 +55,8 @@
         "filter": [
           "LICENSE",
           "CREDITOS.md",
-          "ARTE.md"
+          "ARTE.md",
+          "APACHE-2.0.txt"
         ]
       }
     ],

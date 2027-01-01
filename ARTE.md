@@ -13,6 +13,8 @@ A licença [GPL-3.0](LICENSE) vale para o **código** do Medusa Player. A arte t
 - a foto e o texto da tela Sobre (`src/interface/arte/sobre/`, `src/interface/textos/frase-sobre.txt`);
 - as flores, os papéis de parede e as capas de exemplo.
 
+As logos de sistemas em `src/interface/arte/distros/` são dos seus projetos, com [licenças próprias](CREDITOS.md#logos-de-sistemas). O pinguim dessa pasta é do app.
+
 ## O que você pode fazer
 
 - Usar, copiar e compartilhar o Medusa Player sem mudanças, com a arte dentro.

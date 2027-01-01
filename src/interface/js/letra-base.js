@@ -96,6 +96,21 @@ export function linhaAtual(tempos, pos, ajuste = AJUSTE) {
   for (let k = 0; k < (tempos?.length ?? 0); k++) if (tempos[k] !== null) { if (quandoToca(tempos[k], ajuste) <= pos + 0.05) i = k; else break; }
   return i;
 }
+// "[Refrão]", "(Verso 2)", "Refrão:": marcações, e não canto.
+const PARTE_DA_LETRA = /^\s*(?:\[[^\]]*\]|[({]?\s*(?:refr[aã]o|pr[eé]-?refr[aã]o|verso|ponte|intro|outro|coro|chorus|pre-?chorus|verse|bridge|hook|estribillo|estrofa|puente|solo|instrumental)\s*(?:\d+|x\d+|final)?\s*[)}]?\s*:?)\s*$/i;
+export const naoCantada = (s) => !/[\p{L}\p{N}]/u.test(s) || PARTE_DA_LETRA.test(s);
+
+// O que a pessoa marcou vale. As outras cedem: os tempos sempre crescem, e nenhum passa do fim.
+export function emOrdem(tempos, minhas, duracao) {
+  const r = tempos.map((t) => (t === null || t < 0 || t >= duracao ? null : Math.round(t * 100) / 100)), das = new Set(minhas);
+  for (const i of [...das].sort((a, b) => a - b)) {
+    if (r[i] === null) continue;
+    for (let k = i - 1; k >= 0; k--) if (r[k] !== null && !das.has(k) && r[k] >= r[i]) r[k] = null;
+    for (let k = i + 1; k < r.length; k++) if (r[k] !== null && !das.has(k) && r[k] <= r[i]) r[k] = null;
+  }
+  let u = -1;
+  return r.map((t) => { if (t === null || t <= u) return null; u = t; return t; });
+}
 // Depois de editar o texto: para cada frase nova, a posição que ela tinha antes, ou -1 se é nova.
 export function mapaDeLinhas(velhas, novas) {
   if (velhas.length === novas.length) return novas.map((_, i) => i);

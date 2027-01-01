@@ -1,15 +1,18 @@
 // Tocando agora: a capa, os comandos e a letra acompanhando a música.
 import { E, h, t, icone, tempo, avisar, tamanho, textoErro, musica } from './nucleo.js';
 import * as P from './tocador.js';
-import { barra, barraMusica, botao, pilula, ficha, coracao, pedir, recado, dialogo, confirmar } from './pecas.js';
+import { barra, barraMusica, botao, pilula, ficha, coracao, pedir, recado, dialogo, confirmar, aviso, menuDe } from './pecas.js';
+import { comecarMarcas, telaMarcar, teclaDeMarcar, posicaoDeMarcar } from './marcar-letra.js';
 import { capaViva, escolhaDe, conferirCapas, calmo } from './capa-viva.js';
-import { lerLetra, linhasCruas, encaixar, realinhar, idiomaDe, linhaAtual, quandoToca, versao, escalaPara, paraOnde, IDIOMAS_LETRA } from './letra-base.js';
+import { lerLetra, linhasCruas, encaixar, realinhar, idiomaDe, linhaAtual, quandoToca, versao, escalaPara, paraOnde, naoCantada, IDIOMAS_LETRA } from './letra-base.js';
 import { nomesComLink, nomesTodos } from './quem.js';
 import { M, alvoDe, resumo, primeiras, paraSalvar } from './letras.js';
 
 const T = () => window.medusa.tradutor;
 const O = () => window.medusa.escuta;
-const vazio = (id) => ({ id, trabalho: null, ultimo: null, copiou: false, fase: 'lendo', letra: null, opcoes: [], falhou: false, rascunho: '', traduzir: true, editando: null, naoDeu: false, semAviso: false, traduzindo: null, erroTraducao: null, falta: null });
+const vazio = (id) => ({ id, trabalho: null, ultimo: null, copiou: false, fase: 'lendo', letra: null, opcoes: [], falhou: false, rascunho: '', traduzir: true, editando: null, naoDeu: false, semAviso: false, traduzindo: null, erroTraducao: null, falta: null, sinc: null, volta: false, marca: null });
+// O que já foi marcado na mão não se perde se a música mudar no meio.
+const marcas = new Map();
 let S = vazio(null), painel = null, linhas = [], corpo = null, ativa = -2, mexeu = 0, baixando = null, modelo = null;
 
 const musicaDaVez = () => P.atual();
@@ -25,6 +28,7 @@ async function carregar(id) {
   const r = await M().ler(id);
   if (!valeAqui(id)) return;
   S.letra = r.ok ?? null;
+  if (S.letra) { const e = (await M().sincEstado(id)).ok; if (!valeAqui(id)) return; S.sinc = e?.parte ?? null; S.volta = Boolean(e?.desfazer); if (marcas.has(id)) { S.marca = marcas.get(id); S.fase = 'marcando'; return refazer(); } }
   // Sem letra: a procura começa sozinha, ou mostra onde a última parou.
   if (!S.letra) { const x = await M().abrir(id); if (!valeAqui(id)) return; porEstado(x.ok); }
   S.fase = S.fase === 'lendo' ? 'pronta' : S.fase;
@@ -64,7 +68,7 @@ export function progressoEscuta(p) { modelo = p.parte; pintarParte(); }
 function pintarParte() {
   const e = document.getElementById('parte-letra');
   if (!e) return refazer();
-  const n = Math.floor((modelo ?? S.trabalho?.parte ?? 0) * 100);
+  const n = Math.floor((modelo ?? S.trabalho?.parte ?? S.sinc ?? 0) * 100);
   e.querySelector('i').style.width = `${n}%`;
   e.setAttribute('aria-valuenow', n);
   document.getElementById('texto-parte').textContent = textoDaParte();
@@ -72,9 +76,10 @@ function pintarParte() {
 function textoDaParte() {
   if (modelo !== null) return t('procura.baixandoModelo', { n: Math.floor(modelo * 100) });
   const j = S.trabalho;
+  if (!j && S.sinc !== null) return S.sinc ? t('sincLetra.andamento', { n: Math.floor(S.sinc * 100) }) : t('sincLetra.comeco');
   if (!j) return '';
   if (j.fase === 'ouvir') return j.naVez ? t('procura.escrevendo', { n: Math.floor(j.parte * 100) }) : t('procura.naFila');
-  return t('procura.olhando');
+  return t(j.fase === 'depois' ? 'procura.depois' : 'procura.olhando');
 }
 // Guarda a resposta do processo principal, se ainda for a mesma música.
 function receber(id, l) { if (!l || !valeAqui(id)) return; S.letra = l; S.fase = 'pronta'; refazer(); }
@@ -143,11 +148,58 @@ async function salvarRascunho() {
   const l = lerLetra(S.rascunho);
   if (!l.linhas.some(Boolean)) return recado(t('letra.vazia'));
   const quer = S.traduzir, idioma = idiomaDe(l.linhas);
+  const id = S.id;
   if (!(await salvar({ ...l, idioma, origem: S.origem ?? 'colada' }))) return;
   if (l.erros) recado(t('letra.errosTempo', { n: l.erros }));
   await mudarConfig({ letraModo: quer ? 'dupla' : 'original' });
   avisar('desenhar');
+  if (!l.tempos && (await dialogo(t('sincLetra.quer'), h('p', {}, t('sincLetra.querTexto')), [{ texto: t('procura.agoraNao') }, { texto: t('sincLetra.botao'), principal: true, valor: () => true }]))) sincronizarLetra(id);
 }
+
+/* ---------- sincronizar a letra ---------- */
+// Só os tempos mudam. O texto continua o da pessoa.
+export async function sincronizarLetra(id) {
+  if (modelo !== null) return recado(t('erros.modelo-ocupado'));
+  if (!(await garantirEscuta())) return;
+  const r = await pedir(M().sincronizar(id));
+  if (r && valeAqui(id)) { S.sinc = r.parte; refazer(); }
+}
+async function desfazerSinc(id) {
+  const l = await pedir(M().sincDesfazer(id));
+  if (!l) return;
+  if (valeAqui(id)) { S.volta = false; if (['editando', 'marcando'].includes(S.fase)) S.letra = l; else receber(id, l); }
+  recado(t('sincLetra.desfeito'));
+}
+export function progressoSincLetra(p) {
+  const aqui = valeAqui(p.id);
+  if (!p.fim) { if (aqui) { const era = S.sinc; S.sinc = p.parte; if (era === null || document.getElementById('parte-letra')) pintarParte(); } return; }
+  if (aqui) { S.sinc = null; if (p.letra) { S.letra = p.letra; S.volta = true; } if (!['editando', 'marcando'].includes(S.fase)) refazer(); }
+  const titulo = musica(p.id)?.titulo ?? '';
+  if (p.fim === 'pronta') return aviso('salva', t(p.marcadas ? 'sincLetra.parte' : 'sincLetra.toda', { achadas: p.achadas, total: p.total }), titulo, t('albuns.desfazer'), () => desfazerSinc(p.id));
+  if (p.fim === 'poucas') return aviso('nada', t('sincLetra.poucas'), `${titulo}. ${t('sincLetra.poucasTexto', { achadas: p.achadas, total: p.total })}`, aqui && E.tela === 'tocando' ? t('sincLetra.naMao') : t('comum.ok'), () => { if (aqui && valeAqui(p.id) && E.tela === 'tocando') marcar(false); }, { fica: true });
+  recado(p.fim === 'parada' ? t('sincLetra.parei') : textoErro(p));
+}
+function marcar(so) {
+  const l = S.letra, quais = l.linhas.map((_, i) => i).filter((i) => !naoCantada(l.linhas[i]) && (!so || l.conferir?.includes(i)));
+  if (!quais.length) return;
+  S.marca = comecarMarcas({ tempos: l.tempos ? l.tempos.map((x) => (x === null ? null : quandoToca(x, l.ajuste))) : l.linhas.map(() => null), quais, so });
+  marcas.set(S.id, S.marca); S.fase = 'marcando';
+  refazer();
+}
+function sairDeMarcar() { marcas.delete(S.id); S.marca = null; S.fase = 'pronta'; refazer(); }
+async function salvarMarcas(v) {
+  const id = S.id, n = await pedir(M().marcar(id, { linhas: S.letra.linhas, ...v }));
+  if (!n) return;
+  marcas.delete(id);
+  if (valeAqui(id)) { S.marca = null; S.volta = true; receber(id, n); }
+  recado(t('sincLetra.salvei'));
+}
+function maisDaLetra(ancora) {
+  const id = S.id, l = S.letra, anda = S.sinc !== null;
+  menuDe(ancora, t('sincLetra.mais'), [[t(l.tempos ? 'sincLetra.denovo' : 'sincLetra.botao'), () => sincronizarLetra(id), anda || modelo !== null], [t('sincLetra.naMao'), () => marcar(false), anda], l.conferir?.length && [t('sincLetra.soMarcadas', { n: l.conferir.length }), () => marcar(true), anda], S.volta && [t('sincLetra.desfazer'), () => desfazerSinc(id), anda]]);
+}
+// Antes dos atalhos do app: em marcar, Espaço marca a linha em vez de pausar.
+addEventListener('keydown', (e) => { if (S.fase === 'marcando' && S.marca && E.tela === 'tocando' && painel?.isConnected && !document.querySelector('dialog[open], .menu-flutuante') && teclaDeMarcar(e, S.marca, refazer)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 let vezAjuste = 0;
 function ajustar(a) {
   const id = S.id;
@@ -288,17 +340,18 @@ const trocarModo = async (v) => { await mudarConfig({ letraModo: v }); avisar('d
 
 function conteudoDoPainel() {
   if (S.fase === 'lendo') return [];
-  if ((S.trabalho && S.fase !== 'editando') || modelo !== null) return procurando();
+  if ((S.trabalho && S.fase !== 'editando') || (modelo !== null && !S.letra)) return procurando();
+  if (S.fase === 'marcando' && S.marca) return telaMarcar({ m: S.marca, letra: S.letra, redesenhar: refazer, sair: sairDeMarcar, salvar: salvarMarcas });
   if (S.fase === 'opcoes') return opcoes();
   if (S.fase === 'editando') return editor();
   if (!S.letra) return semLetra();
   return comLetra();
 }
 const NOMES = { lrclib: 'banco', youtube: 'legenda', descricao: 'descricao', ouvir: 'ouvir' };
-const ESTADOS = { espera: 'espera', agora: 'agora', 'nao-achei': 'naoAchei', 'nao-tem': 'naoTem', 'sem-internet': 'semInternet', falhou: 'falhou', desligada: 'desligada', duvida: 'duvida', achei: 'achei', parada: 'parada', instrumental: 'naoTem' };
+const ESTADOS = { espera: 'espera', agora: 'agora', 'nao-achei': 'naoAchei', 'nao-tem': 'naoTem', 'sem-internet': 'semInternet', falhou: 'falhou', desligada: 'desligada', duvida: 'duvida', achei: 'achei', parada: 'parada', instrumental: 'naoTem', depois: 'depois' };
 function procurando() {
   const j = S.trabalho, vindo = modelo !== null, l = j?.fontes ?? Object.keys(NOMES).map((id) => ({ id, estado: S.ultimo?.fontes?.[id] ?? 'espera' })), n = Math.floor((modelo ?? j?.parte ?? 0) * 100), comBarra = vindo || j?.fase === 'ouvir';
-  const linhasF = l.map((f) => { const k = NOMES[f.id], est = f.id === 'ouvir' && vindo ? 'baixando' : ESTADOS[f.estado] ?? 'espera', agora = est === 'agora' || est === 'baixando' || est === 'espera'; return h('div', { class: 'fonte-letra', 'data-estado': est }, relogio(agora ? 'M12 7v5l3.5 2' : est === 'achei' ? 'M7.5 12.5l3 3 6-6.500' : 'M8 12h8'), h('div', {}, h('b', {}, t(`procura.${k}`)), h('p', {}, t(`procura.${k}Texto`))), h('span', {}, t(`procura.e.${est}`))); });
+  const linhasF = l.map((f) => { const k = NOMES[f.id], est = f.id === 'ouvir' && vindo ? 'baixando' : ESTADOS[f.estado] ?? 'espera', agora = est === 'agora' || est === 'baixando' || est === 'espera' || est === 'depois'; return h('div', { class: 'fonte-letra', 'data-estado': est }, relogio(agora ? 'M12 7v5l3.5 2' : est === 'achei' ? 'M7.5 12.5l3 3 6-6.500' : 'M8 12h8'), h('div', {}, h('b', {}, t(`procura.${k}`)), h('p', {}, t(`procura.${k}Texto`))), h('span', {}, t(`procura.e.${est}`))); });
   return [h('div', { class: 'procurando-letra' }, h('div', { class: 'topo-procura' }, h('div', {}, h('h2', {}, t('procura.titulo')), h('p', {}, t('procura.texto'))), botaoMin()), h('div', { class: 'fontes-letra', role: 'status' }, linhasF), h('div', { class: 'estica' }),
     h('div', { id: 'parte-letra', class: `parte-letra${comBarra ? '' : ' indo'}`, role: 'progressbar', 'aria-label': t('procura.titulo'), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': comBarra ? n : null }, h('i', { estilo: { width: comBarra ? `${n}%` : '100%' } })),
     h('div', { class: 'pe-procura' }, h('span', { id: 'texto-parte' }, textoDaParte()), claro(t('procura.parar'), () => (vindo ? O().cancelar() : pedir(M().parar(S.id))), { 'data-foco': 'letra:parar' })))];
@@ -365,7 +418,7 @@ function comLetra() {
   const cab = h('div', { class: 'cab-letra' }, h('button', { type: 'button', title: t('letra.trocarIdioma'), 'aria-label': `${l.idioma ? t('letra.original', { lingua: t(`letra.nome.${l.idioma}`) }) : t('letra.originalSem')}. ${t('letra.trocarIdioma')}`, 'data-foco': 'letra:idioma', onclick: trocarIdioma }, l.idioma ? t('letra.original', { lingua: t(`letra.nome.${l.idioma}`) }) : t('letra.originalSem'), icone('lapis', 14)), dupla && l.idioma ? h('span', {}, t('letra.traducao', { lingua: t(`letra.nome.${para}`) })) : null);
   linhas = l.linhas.map((x, i) => {
     const clica = v.segue && l.tempos[i] !== null && x;
-    return h(clica ? 'button' : 'div', { type: clica ? 'button' : null, class: `verso${x ? '' : ' pausa'}`, 'data-linha': clica ? '' : null, onclick: clica ? () => irParaLinha(i) : null }, h('span', { lang: l.idioma }, x), tr ? h('span', { lang: para }, tr.linhas[i]) : null);
+    return h(clica ? 'button' : 'div', { type: clica ? 'button' : null, class: `verso${x ? '' : ' pausa'}`, 'data-linha': clica ? '' : null, onclick: clica ? () => irParaLinha(i) : null }, h('span', { lang: l.idioma }, x, l.conferir?.includes(i) ? h('small', { class: 'confira-linha' }, t('sincLetra.confira')) : null), tr ? h('span', { lang: para }, tr.linhas[i]) : null);
   });
   ativa = -2;
   corpo = h('div', { class: 'versos', 'data-segue': v.segue ? '1' : null, onwheel: rolou, onpointerdown: (e) => { if (e.target === corpo) rolou(); }, onkeydown: rolou, ontouchmove: rolou, tabindex: v.segue ? null : '0' }, linhas);
@@ -375,9 +428,11 @@ function comLetra() {
   // Para a direita, a letra anda mais rápido: a escala dos tempos diminui.
   const fino = esticada ? h('div', { class: 'fino' }, h('span', {}, t('letra.velocidade')), barra(t('letra.velocidade'), { min: 90, max: 110, valor: Math.max(90, Math.min(110, base / k * 100)), passo: 0.1, classe: 'branca', texto: () => valor.textContent, aoMover: (x) => { valor.textContent = mostraK(base / (x / 100)); ajustar({ escala: base / (x / 100) }); } }), valor, claro(t('letra.voltarTexto'), () => { ajustar({ acompanhar: false }); S.semAviso = false; refazer(); }, { 'data-foco': 'letra:normal' })) : null;
   const escrita = l.origem === 'escrita' && !l.minha;
-  const texto = escrita ? t('procura.podeErro') : !l.tempos ? t('letra.semTempoAviso') : !v.segue ? t('letra.role') : esticada && Math.abs(k - 1) > 0.001 ? t('letra.ajustada') : t('letra.acompanha');
+  const anda = S.sinc !== null || modelo !== null, n = Math.floor((modelo ?? S.sinc ?? 0) * 100), marcadas = l.conferir?.length ?? 0;
+  const texto = anda ? textoDaParte() : marcadas && v.segue ? t('sincLetra.faltaConferir', { n: marcadas }) : escrita ? t('procura.podeErro') : !l.tempos ? t('letra.semTempoAviso') : !v.segue ? t('letra.role') : esticada && Math.abs(k - 1) > 0.001 ? t('letra.ajustada') : t('letra.acompanha');
   return [topo, caixa, cab, h('div', { class: `area-versos${dupla ? ' dupla' : ''}${dupla && !tr ? ' sem-traducao' : ''}` }, corpo, dupla && !tr ? ladoDaTraducao() : null), fino,
-    h('div', { class: 'pe-letra' }, h('span', {}, texto, tr?.automatica ? h('small', {}, t('letra.automatica')) : null), barraBotoes(v.segue ? [claro(t('letra.atrasar'), () => deslocar(0.5), { 'aria-label': t('letra.atrasarRot'), 'data-foco': 'letra:atrasar' }), claro(t('letra.adiantar'), () => deslocar(-0.5), { 'aria-label': t('letra.adiantarRot'), 'data-foco': 'letra:adiantar' })] : null, claro(t('letra.editar'), abrirEditor, { 'data-foco': 'letra:editar' })))];
+    anda ? h('div', { id: 'parte-letra', class: 'parte-letra', role: 'progressbar', 'aria-label': t('sincLetra.botao'), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': n }, h('i', { estilo: { width: `${n}%` } })) : null,
+    h('div', { class: 'pe-letra' }, h('span', {}, h('span', { id: anda ? 'texto-parte' : null, role: anda ? 'status' : null }, texto), tr?.automatica ? h('small', {}, t('letra.automatica')) : null), barraBotoes(v.segue ? [claro(t('letra.atrasar'), () => deslocar(0.5), { 'aria-label': t('letra.atrasarRot'), 'data-foco': 'letra:atrasar' }), claro(t('letra.adiantar'), () => deslocar(-0.5), { 'aria-label': t('letra.adiantarRot'), 'data-foco': 'letra:adiantar' })] : null, anda ? claro(t('comum.cancelar'), () => (modelo !== null ? O().cancelar() : pedir(M().sincParar(S.id))), { 'data-foco': 'letra:sinc-parar' }) : l.tempos ? null : branco(t('sincLetra.botao'), () => sincronizarLetra(S.id), { 'data-foco': 'letra:sinc' }), claro(t('letra.editar'), abrirEditor, { 'data-foco': 'letra:editar' }), claro(icone('pontos', 20), (e) => maisDaLetra(e.currentTarget), { 'data-foco': 'letra:mais', 'aria-label': t('sincLetra.mais'), title: t('sincLetra.mais'), 'aria-haspopup': 'menu' })))];
 }
 function refazer() {
   if (!painel?.isConnected && E.tela !== 'tocando') return;
@@ -412,7 +467,7 @@ export function tocando() {
       h('div', { class: 'tempos' }, agora, pos, fim), com,
       h('div', { class: 'volume-linha' }, botao('redondo', t('player.menos'), icone('somBaixo', 20, { traco: 2 }), () => P.volume(P.T.volume - 0.1), { 'data-foco': 'p:menos' }), vol, botao('redondo', t('player.mais'), icone('som', 22, { traco: 2 }), () => P.volume(P.T.volume + 0.1), { 'data-foco': 'p:mais' }))),
     painel, m.deFora ? h('div', { class: 'nota-fora' }, h('span', {}, t('abrirCom.naoSalva')), pilula(t('abrirCom.importar'), () => avisar('importar-de-fora', [m]), { foco: 'importar' })) : so ? h('button', { type: 'button', class: 'barrinha-letra', 'aria-label': t('procura.maximizar'), 'data-foco': 'letra:abrir', onclick: () => abrirLetra(true) }, h('span', {}, t('letra.campo')), icone('expandir', 22, { traco: 2.2 })) : null);
-  e.posicao = () => { pos.atualizar(); seguir(); };
+  e.posicao = () => { pos.atualizar(); if (S.fase === 'marcando') posicaoDeMarcar(); else seguir(); };
   e.volume = () => vol.pintar(P.T.mudo ? 0 : Math.round(P.T.volume * 100));
   // Tocar, pausar ou mexer na fila não redesenha a letra nem reinicia o vídeo.
   const chave = `${m.id}|${m.mtime}|${m.titulo}|${m.artista}`;

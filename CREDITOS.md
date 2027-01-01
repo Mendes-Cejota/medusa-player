@@ -48,6 +48,25 @@ O Medusa Player usa o FFmpeg pela licença **LGPL 3.0**, como programa separado 
 
 Foi compilado sem mudanças a partir da versão 1.9.6. O passo a passo está em [`ferramentas/compilar-whisper.sh`](ferramentas/compilar-whisper.sh).
 
+## Logos de sistemas
+
+Identificam o sistema operacional no pé do menu. São marcas dos seus projetos, que não têm ligação com o Medusa Player. O desenho e as cores são os originais: só foram tirados dados do editor de imagem.
+
+| Sistema | De onde veio | Licença |
+|---|---|---|
+| Bazzite | [ublue-os/bazzite](https://github.com/ublue-os/bazzite) | Apache 2.0 |
+| Calculate Linux | [calculate-icon-theme](https://www.calculate-linux.org/packages/x11-themes/calculate-icon-theme) 19, `start-here-blue.svg` | Apache 2.0 |
+| Debian | [debian.org/logos](https://www.debian.org/logos/), © 1999 Software in the Public Interest, Inc. | LGPL 3.0 ou CC BY-SA 3.0 |
+| elementary OS | [elementary/icons](https://github.com/elementary/icons) | GPL 3.0 |
+| EndeavourOS | [endeavouros-team/Branding](https://github.com/endeavouros-team/Branding) | GPL 3.0 |
+| Gentoo | [gentoo.org](https://www.gentoo.org/inside-gentoo/foundation/name-logo-guidelines.html), © Gentoo Foundation, Inc. | CC BY-SA 4.0 |
+| Linux Mint | [linuxmint/mint-x-icons](https://github.com/linuxmint/mint-x-icons), © Clement Lefebvre | GPL 3.0 ou mais nova |
+| NixOS | [NixOS/nixos-artwork](https://github.com/NixOS/nixos-artwork), de Tim Cuthbertson | CC BY 4.0 |
+| Pop!_OS | [pop-os/icon-theme](https://github.com/pop-os/icon-theme), © System76 | CC BY-SA 4.0 |
+| Void Linux | [void-linux/void-packages](https://github.com/void-linux/void-packages/tree/master/srcpkgs/void-artwork) | Domínio público |
+
+Textos: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) (acompanha o app em `APACHE-2.0.txt`), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) e [GPL 3.0](LICENSE).
+
 ## Textos das licenças
 
 Dentro do aplicativo, as licenças ficam em `resources/licencas/`, ao lado de cada programa em `resources/binarios/` e em `LICENSES.chromium.html`. YouTube, SoundCloud e as outras marcas citadas pertencem aos seus donos.

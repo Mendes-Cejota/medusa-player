@@ -23,7 +23,36 @@
 <img src="docs/telas/artistas.gif" alt="Artists carousel moving from one artist to another" width="100%">
 </div>
 
-## 🔄 What's new in 1.1.6
+## 🔄 What's new in 1.1.7
+
+🎤 **Your lyrics now follow the song, and downloads are steadier** when YouTube limits your internet.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar-letra.png" alt="Lyrics without timing, with the Sync lyrics button" width="100%"><br><b>🎤 Sync lyrics</b></td>
+<td width="33%" valign="top"><img src="docs/telas/marcar-na-mao.png" alt="Setting the timing by hand, with the current line highlighted" width="100%"><br><b>👆 Set timing by hand</b></td>
+<td width="33%" valign="top"><img src="docs/telas/soundcloud.png" alt="SoundCloud options, each one with a sample and a button to use it" width="100%"><br><b>☁️ SoundCloud as a second option</b></td>
+</tr>
+</table>
+
+- 🎤 **Sync lyrics.** Paste the lyrics, and the app listens to the song on your computer and finds the time of each line. The text does not change.
+- 👆 **Set timing by hand.** Press Space when each line starts. You can move each one earlier or later and listen again.
+- ☁️ **SoundCloud as a second option.** When YouTube limits your internet, look for the same song on SoundCloud. When in doubt, you listen and choose.
+- 🐧 **System icon.** Automatic, from the list or your own image. It is in Settings.
+- 📉 **Fewer requests to YouTube:** from up to 6 down to 2 per song.
+- ⏳ **Your song is saved** and downloads by itself when YouTube allows it, showing when the next try will be.
+- 🔄 **The download module updates itself.** You can turn this off in Settings.
+- 💬 **Clearer messages** for each problem: YouTube limit, removed video, no internet and old module.
+- 🐛 The desktop environment's icon showed up instead of the system's.
+
+**ℹ️ Good to know**
+
+- YouTube can still limit downloads. The app makes fewer requests and waits for the right time.
+- In a chorus that repeats a lot, the lyrics may be off for a few seconds. Use **Set timing by hand**.
+- On SoundCloud, many songs only have a preview. In that case, the app does not download them.
+- **Sync lyrics** downloads a model just once: 190 MB or 574 MB, depending on the computer. The app shows the size and asks first.
+
+### 🔄 From 1.1.6
 
 <table>
 <tr>
@@ -126,6 +155,7 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 - **Lyrics:** they follow the song, with the original and a translation in Portuguese, English or Spanish. You can edit, paste, upload TXT or LRC, minimize them and adjust them for slowed versions.
 - **Moving covers:** gentle motion, your own GIF or video, or a piece of the music video.
 - **Playlists by link:** from YouTube, YouTube Music and SoundCloud. The app suggests genres, skips what you already have and continues where it stopped.
+- **If YouTube limits your internet:** the song is saved and downloads by itself later. If you like, the app looks for the same song on SoundCloud.
 - **Spotify and Apple Music playlists:** paste the link and the app only reads the names on the public page, then looks for each song on YouTube. No audio comes from Spotify or Apple. From Spotify, it reads the first 100.
 - **Medusa dances:** four dances to the beat, in the background and in Now playing. Choose how many dance and where a single one stays.
 - **Formats:** plays and imports MP3, M4A, FLAC, OGG, Opus and WAV. Downloads as MP3 or M4A.
@@ -247,6 +277,8 @@ Medusa Player is written in **JavaScript** (modern ES modules), with **HTML** an
 4. **Listen and write:** finds the parts with voice, transcribes them with Whisper and times each line. The screen warns that there may be mistakes. The model is downloaded once, only if you want it (190 MB or 574 MB).
 
 Lyrics you write or fix are never replaced.
+
+**Sync lyrics** uses the same Whisper for lyrics that have no timing: it compares the words it heard with yours, always in order, and stores only the time of each line. Where it is not sure, the line is marked **Check**. If almost nothing matches, the app changes nothing.
 
 ### How Medusa Mixer works
 

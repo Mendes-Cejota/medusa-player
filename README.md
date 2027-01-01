@@ -23,7 +23,36 @@ O **Medusa Player** toca as músicas que estão no seu computador. Não pede con
 <img src="docs/telas/artistas.gif" alt="Carrossel da tela Artistas passando de um artista para outro" width="100%">
 </div>
 
-## 🔄 Novidades da 1.1.6
+## 🔄 Novidades da 1.1.7
+
+🎤 **A sua letra agora acompanha a música, e os downloads ficaram mais firmes** quando o YouTube limita a internet.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar-letra.png" alt="Letra sem tempo, com o botão Sincronizar letra" width="100%"><br><b>🎤 Sincronizar letra</b></td>
+<td width="33%" valign="top"><img src="docs/telas/marcar-na-mao.png" alt="Marcar na mão, com a linha da vez em destaque" width="100%"><br><b>👆 Marcar na mão</b></td>
+<td width="33%" valign="top"><img src="docs/telas/soundcloud.png" alt="Opções do SoundCloud, com Ouvir um trecho e Usar esta" width="100%"><br><b>☁️ SoundCloud como segunda opção</b></td>
+</tr>
+</table>
+
+- 🎤 **Sincronizar letra.** Cole a letra, e o app ouve a música no seu computador e encontra o tempo de cada linha. O texto não muda.
+- 👆 **Marcar na mão.** Aperte Espaço quando cada linha começar. Dá para adiantar, atrasar e ouvir de novo cada uma.
+- ☁️ **SoundCloud como segunda opção.** Quando o YouTube limitar a internet, procure a mesma música no SoundCloud. Na dúvida, você ouve e escolhe.
+- 🐧 **Ícone do sistema.** Automático, da lista ou uma imagem sua. Fica em Ajustes.
+- 📉 **Menos pedidos ao YouTube:** de até 6 para até 2 por música.
+- ⏳ **A música fica guardada** e baixa sozinha quando o YouTube liberar, com a hora da próxima tentativa.
+- 🔄 **O módulo de download se atualiza sozinho.** Dá para desligar em Ajustes.
+- 💬 **Avisos mais claros** para cada problema: limite do YouTube, vídeo removido, sem internet e módulo antigo.
+- 🐛 O ícone do ambiente gráfico aparecia no lugar do ícone do sistema.
+
+**ℹ️ Bom saber**
+
+- O YouTube ainda pode limitar downloads. O app faz menos pedidos e espera a hora certa.
+- Em refrão muito repetido, a letra pode sair do tempo por alguns segundos. Use **Marcar na mão**.
+- No SoundCloud, muitas músicas só têm prévia. Nesse caso, o app não baixa.
+- **Sincronizar letra** baixa um modelo uma vez só: 190 MB ou 574 MB, conforme o computador. O app mostra o tamanho e pergunta antes.
+
+### 🔄 Da 1.1.6
 
 <table>
 <tr>
@@ -126,6 +155,7 @@ Funciona com HD externo e pendrive. Se você desconectar, as músicas voltam qua
 - **Letra:** acompanha a música, com original e tradução em português, inglês e espanhol. Dá para editar, colar, enviar TXT ou LRC, minimizar e ajustar para versões slowed.
 - **Capas em movimento:** movimento suave, um GIF ou vídeo seu, ou um trecho do clipe.
 - **Playlists por link:** do YouTube, do YouTube Music e do SoundCloud. O app sugere os gêneros, não baixa o que você já tem e continua de onde parou.
+- **Se o YouTube limitar a internet:** a música fica guardada e baixa sozinha depois. Se quiser, o app procura a mesma música no SoundCloud.
 - **Playlists do Spotify e do Apple Music:** cole o link e o app lê só os nomes, na página pública, e procura cada música no YouTube. Nenhum áudio vem do Spotify nem da Apple. Do Spotify, lê as 100 primeiras.
 - **Danças da Medusa:** quatro danças no ritmo da música, no fundo e em Tocando agora. Escolha quantas dançam e onde fica a Única.
 - **Formatos:** toca e importa MP3, M4A, FLAC, OGG, Opus e WAV. Baixa em MP3 ou M4A.
@@ -247,6 +277,8 @@ O Medusa Player é escrito em **JavaScript** (módulos ES modernos), com **HTML*
 4. **Ouvir e escrever:** separa as partes com voz, transcreve com o Whisper e marca o tempo de cada frase. A tela avisa que pode ter erros. O modelo é baixado uma vez, só se você quiser (190 MB ou 574 MB).
 
 A letra que você escreve ou corrige nunca é trocada.
+
+**Sincronizar letra** usa o mesmo Whisper para uma letra que não tem tempo: compara as palavras ouvidas com as suas, sempre na ordem, e guarda só o tempo de cada linha. Onde não há certeza, a linha fica marcada com **Confira**. Se quase nada combina, o app não aplica.
 
 ### Como o Medusa Mixer funciona
 

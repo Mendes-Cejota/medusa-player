@@ -228,11 +228,12 @@ export async function abrirRepetidas() {
 }
 
 /* ---------- quem canta uma música ---------- */
+const deOnde = (m) => (String(m.videoId ?? '').startsWith('sc:') ? t(m.noLugarDe ? 'nuvem.noLugar' : 'nuvem.doSoundcloud', { nome: m.publicou || m.videoId.slice(3).split('/')[0] }) : /^[\w-]{11}$/.test(m.videoId ?? '') ? 'YouTube' : '');
 /** Os detalhes de uma música, com quem canta, quem participa e quem produziu. */
 export async function detalhesDaMusica(id) {
   const m = musica(id), q = artistas().quem.get(id), linha = (r, v) => (v ? [h('dt', {}, r), h('dd', {}, v)] : null);
   const nomes = (l) => l.map((a) => a.nome).join(', ');
-  const r = await dialogo(m.titulo, h('div', { class: 'coluna' }, m.confira ? h('p', { class: 'aviso-sinc' }, x('confiraTexto')) : null, h('dl', { class: 'detalhes' }, linha(x('canta'), q?.principal?.nome ?? t('artistas.sem')), linha(x('convidados'), nomes(q?.convidados ?? [])), linha(x('producao'), nomes(q?.producao ?? [])), linha(x('album'), m.album), linha(x('genero'), m.genero), linha(x('duracao'), tempo(m.duracao)), linha(x('arquivo'), m.caminho))),
+  const r = await dialogo(m.titulo, h('div', { class: 'coluna' }, m.confira ? h('p', { class: 'aviso-sinc' }, x('confiraTexto')) : null, h('dl', { class: 'detalhes' }, linha(x('canta'), q?.principal?.nome ?? t('artistas.sem')), linha(x('convidados'), nomes(q?.convidados ?? [])), linha(x('producao'), nomes(q?.producao ?? [])), linha(x('album'), m.album), linha(x('genero'), m.genero), linha(x('duracao'), tempo(m.duracao)), linha(t('nuvem.veioDe'), deOnde(m)), linha(x('arquivo'), m.caminho))),
     [{ texto: x('trocarQuem'), valor: () => 'quem' }, { texto: t('comum.fechar'), principal: true, valor: () => null }]);
   if (r === 'quem') await escolherQuemCanta(id);
 }

@@ -23,7 +23,36 @@
 <img src="docs/telas/artistas.gif" alt="Carrusel de la pantalla Artistas pasando de un artista a otro" width="100%">
 </div>
 
-## 🔄 Novedades de la 1.1.6
+## 🔄 Novedades de la 1.1.7
+
+🎤 **Tu letra ahora sigue la canción, y las descargas son más firmes** cuando YouTube limita tu internet.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/telas/sincronizar-letra.png" alt="Letra sin tiempo, con el botón Sincronizar letra" width="100%"><br><b>🎤 Sincronizar letra</b></td>
+<td width="33%" valign="top"><img src="docs/telas/marcar-na-mao.png" alt="Marcar a mano, con la línea actual destacada" width="100%"><br><b>👆 Marcar a mano</b></td>
+<td width="33%" valign="top"><img src="docs/telas/soundcloud.png" alt="Opciones de SoundCloud, para oír un trozo y usar una" width="100%"><br><b>☁️ SoundCloud como segunda opción</b></td>
+</tr>
+</table>
+
+- 🎤 **Sincronizar letra.** Pega la letra, y la app escucha la canción en tu computadora y encuentra el tiempo de cada línea. El texto no cambia.
+- 👆 **Marcar a mano.** Pulsa Espacio cuando empiece cada línea. Puedes adelantar, atrasar y volver a escuchar cada una.
+- ☁️ **SoundCloud como segunda opción.** Cuando YouTube limite tu internet, busca la misma canción en SoundCloud. En la duda, escuchas y eliges.
+- 🐧 **Icono del sistema.** Automático, de la lista o una imagen tuya. Está en Ajustes.
+- 📉 **Menos pedidos a YouTube:** de hasta 6 a hasta 2 por canción.
+- ⏳ **La canción queda guardada** y se descarga sola cuando YouTube lo permita, con la hora del próximo intento.
+- 🔄 **El módulo de descarga se actualiza solo.** Se puede apagar en Ajustes.
+- 💬 **Avisos más claros** para cada problema: límite de YouTube, video eliminado, sin internet y módulo antiguo.
+- 🐛 El icono del entorno gráfico aparecía en lugar del icono del sistema.
+
+**ℹ️ Conviene saber**
+
+- YouTube todavía puede limitar las descargas. La app hace menos pedidos y espera el momento correcto.
+- En un estribillo muy repetido, la letra puede salirse del tiempo unos segundos. Usa **Marcar a mano**.
+- En SoundCloud, muchas canciones solo tienen un avance. En ese caso, la app no las descarga.
+- **Sincronizar letra** descarga un modelo una sola vez: 190 MB o 574 MB, según la computadora. La app muestra el tamaño y pregunta antes.
+
+### 🔄 De la 1.1.6
 
 <table>
 <tr>
@@ -126,6 +155,7 @@ Funciona con discos externos y memorias USB. Si lo desconectas, la música vuelv
 - **Letra:** sigue la canción, con el original y la traducción en portugués, inglés y español. Puedes editarla, pegarla, subir TXT o LRC, minimizarla y ajustarla para versiones slowed.
 - **Portadas en movimiento:** movimiento suave, un GIF o video tuyo, o un trozo del videoclip.
 - **Playlists por enlace:** de YouTube, YouTube Music y SoundCloud. La app sugiere los géneros, no descarga lo que ya tienes y continúa donde se quedó.
+- **Si YouTube limita tu internet:** la canción queda guardada y se descarga sola después. Si quieres, la app busca la misma canción en SoundCloud.
 - **Playlists de Spotify y Apple Music:** pega el enlace y la app solo lee los nombres en la página pública y busca cada canción en YouTube. Ningún audio viene de Spotify ni de Apple. De Spotify, lee las 100 primeras.
 - **Bailes de Medusa:** cuatro bailes al ritmo de la música, en el fondo y en Sonando ahora. Elige cuántas bailan y dónde se queda una sola.
 - **Formatos:** reproduce e importa MP3, M4A, FLAC, OGG, Opus y WAV. Descarga en MP3 o M4A.
@@ -247,6 +277,8 @@ Medusa Player está escrito en **JavaScript** (módulos ES modernos), con **HTML
 4. **Escuchar y escribir:** separa las partes con voz, transcribe con Whisper y marca el tiempo de cada frase. La pantalla avisa que puede tener errores. El modelo se descarga una vez, solo si quieres (190 MB o 574 MB).
 
 La letra que escribes o corriges nunca se cambia.
+
+**Sincronizar letra** usa el mismo Whisper para una letra que no tiene tiempo: compara las palabras escuchadas con las tuyas, siempre en orden, y guarda solo el tiempo de cada línea. Donde no hay certeza, la línea queda marcada con **Revisa**. Si casi nada coincide, la app no aplica nada.
 
 ### Cómo funciona Medusa Mixer
 

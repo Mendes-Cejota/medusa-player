@@ -4,6 +4,7 @@
 import { chaveArtista, limparArtista } from '../interface/js/artistas.js';
 import { tituloLimpo } from './achar.js';
 import { chave } from '../principal/nomes.js';
+import { LIMITOU } from './controle.js';
 
 const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
 const CASAS = /(^|\.)(ytimg\.com|googleusercontent\.com|ggpht\.com|sndcdn\.com|wikimedia\.org)$/;
@@ -39,7 +40,7 @@ export class Fotos {
 
   /* ---------- canais ---------- */
   async _doYouTube(url, sinal) {
-    const { saida } = await this.youtube._ytdlp(['-J', '--flat-playlist', '--playlist-items', '0', '--', url], { tempo: 60000, sinal });
+    const { saida } = await this.youtube._ytdlp(['-J', '--flat-playlist', '--playlist-items', '0', '--', url], { tempo: 60000, sinal, prioridade: 'fundo', etapa: 'foto' });
     const j = JSON.parse(saida), l = (j.thumbnails ?? []).filter((x) => /^https:/.test(x.url ?? '') && !/banner/i.test(x.id ?? ''));
     const f = l.filter((x) => x.width && x.width === x.height).sort((a, b) => b.width - a.width)[0] ?? l.find((x) => x.id === 'avatar_uncropped');
     if (!f) return null;
@@ -54,7 +55,7 @@ export class Fotos {
     return url && !/default_avatar/.test(url) ? { nome: meta('title') ?? '', url, de: 'SoundCloud' } : null;
   }
   // Um canal que não abre não derruba a busca: tenta o próximo lugar. Sem internet, para.
-  async _tenta(f) { try { return await f(); } catch (e) { if (['cancelado', 'sem-internet', 'mb-ocupado'].includes(e.codigo)) throw e; return null; } }
+  async _tenta(f) { try { return await f(); } catch (e) { if (['cancelado', 'sem-internet', 'mb-ocupado', 'youtube-depois', ...LIMITOU].includes(e.codigo)) throw e; return null; } }
 
   async _doLink(nome, musicas, sinal) {
     const vistos = new Set();
@@ -68,7 +69,7 @@ export class Fotos {
         continue;
       }
       let canal = m.canal;
-      if (!canal?.id) canal = await this._tenta(async () => { const j = JSON.parse((await this.youtube._ytdlp(['-J', '--skip-download', '--', `https://www.youtube.com/watch?v=${m.videoId}`], { tempo: 60000, sinal })).saida); return { id: j.channel_id, nome: j.channel ?? j.uploader }; });
+      if (!canal?.id) canal = await this._tenta(() => this.youtube.canalDe(m.videoId, { sinal }));
       if (!canal || !/^UC[\w-]{22}$/.test(canal.id ?? '') || vistos.has(canal.id) || !canalServe(canal.nome, nome)) continue;
       vistos.add(canal.id);
       const c = await this._tenta(() => this._doYouTube(`https://www.youtube.com/channel/${canal.id}`, sinal));

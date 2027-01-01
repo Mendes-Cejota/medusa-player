@@ -1,4 +1,5 @@
 // A procura das fotos dos artistas: um por vez, em segundo plano, sem segurar os downloads.
+import { LIMITOU } from '../download/controle.js';
 import { indiceArtistas, seguir, chaveArtista, limparArtista } from '../interface/js/artistas.js';
 
 const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
@@ -55,7 +56,12 @@ export class FotosArtistas {
           x.estado = x.opcoes.length ? 'duvida' : 'nao';
         } else x.estado = 'nao';
       } catch (e) {
-        if (c.signal.aborted || e.codigo === 'cancelado') { if (x.estado === 'procurando') x.estado = 'pulou'; } else if (['sem-internet', 'mb-ocupado', 'disco-fora'].includes(e.codigo)) {
+        if (c.signal.aborted || e.codigo === 'cancelado') { if (x.estado === 'procurando') x.estado = 'pulou'; } else if (e.codigo === 'youtube-depois' || LIMITOU.has(e.codigo)) {
+          // Há downloads, ou o YouTube está limitando: continua sozinho quando liberar (voltar).
+          for (const y of this.itens.values()) if (['fila', 'procurando'].includes(y.estado)) Object.assign(y, { estado: 'depois', motivo: 'youtube', sozinho: true });
+          this._mudou();
+          break;
+        } else if (['sem-internet', 'mb-ocupado', 'disco-fora'].includes(e.codigo)) {
           // Só o MusicBrainz está cheio: os outros ainda podem ter a foto no canal do link.
           if (e.codigo === 'mb-ocupado') { Object.assign(x, { estado: 'depois', motivo: e.codigo }); this._mudou(x); continue; }
           // Sem rede ou sem o disco, os outros também ficam para depois: insistir não ajuda.
@@ -85,6 +91,14 @@ export class FotosArtistas {
     this._t = setTimeout(() => { for (const x of l) if (x.estado === 'depois' && this.itens.get(x.k) === x) Object.assign(x, { estado: 'fila', motivo: null, sozinho: false }); this._mudou(); this._andar(); }, [5, 15, 30][this.vezes++] * this.minuto);
     this._t.unref?.();
   }
+  /** Os downloads acabaram e não há bloqueio: procura as que esperavam pelo YouTube. */
+  voltar() {
+    const l = [...this.itens.values()].filter((x) => x.estado === 'depois' && x.motivo === 'youtube');
+    if (!l.length) return;
+    for (const x of l) Object.assign(x, { estado: 'fila', motivo: null, sozinho: false });
+    this._mudou();
+    this._andar();
+  }
   _item(k) { const x = this.itens.get(k); if (!x) throw erro('nao-existe'); return x; }
   /** A pessoa disse qual das fotos é a certa. */
   async usar(k, n) {
@@ -106,5 +120,6 @@ export class FotosArtistas {
     this._mudou();
   }
   outraBiblioteca() { clearTimeout(this._t); this.vezes = 0; this.c?.abort(); this.itens.clear(); this._mudou(); }
-  parar() { clearTimeout(this._t); for (const x of this.itens.values()) if (x.estado === 'fila') x.estado = 'pulou'; this.c?.abort(); }
+  // Fechando o app: as que esperavam pelo YouTube voltam na próxima vez.
+  parar() { clearTimeout(this._t); const l = [...this.itens.values()].filter((x) => x.estado === 'depois' && x.motivo === 'youtube'); if (l.length) this.lembrar(l.map((x) => ({ nome: x.nome, musicas: x.musicas }))); for (const x of this.itens.values()) if (x.estado === 'fila') x.estado = 'pulou'; this.c?.abort(); }
 }

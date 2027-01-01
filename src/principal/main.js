@@ -11,12 +11,15 @@ import { Capas } from './capas.js';
 import { Janelas } from './janelas.js';
 import { atender } from './protocolo.js';
 import { distro, fone, saidaDeSom } from './sistema.js';
+import { arteDe, iconeValido } from '../interface/js/distros.js';
 import { MixerDados } from './mixer-dados.js';
 import { temHyprland, verBarra } from './hyprland.js';
 import { LADOS } from './lugar.js';
 import { criarDemo } from './demo.js';
 import { YouTube } from '../download/youtube.js';
 import { Fila } from '../download/fila.js';
+import { Controle, LIMITOU } from '../download/controle.js';
+import { Respostas } from '../download/respostas.js';
 import { Registro } from '../download/registro.js';
 import { falhasDeGravar } from './sincronizar.js';
 import { chaveArtista } from '../interface/js/artistas.js';
@@ -27,6 +30,7 @@ import { lerLink } from '../download/link.js';
 import { Lrclib } from '../letras/lrclib.js';
 import { Letras } from '../letras/letras.js';
 import { Escuta } from '../letras/escuta.js';
+import { Sincronizador } from '../letras/sincronizador.js';
 import { Procura } from '../letras/procura.js';
 import { Tradutor } from '../tradutor/tradutor.js';
 import { CapasVivas, ACEITA, MAXIMO, examinar, quadro, prepararCopia, tira } from './capas-vivas.js';
@@ -72,7 +76,9 @@ const config = new Config(DADOS);
 const mixer = new MixerDados(DADOS);
 const audio = new Audio(path.join(BIN, 'ffmpeg'));
 const discos = new Discos();
-const youtube = new YouTube({ embutido: path.join(BIN, 'yt-dlp/yt-dlp'), pastaModulo: path.join(DADOS, 'modulo'), temporaria: path.join(DADOS, 'tmp'), audio, node: process.execPath, registro: new Registro(path.join(DADOS, 'registros')) });
+// Tudo o que fala com o YouTube passa por aqui. Letra e foto esperam os downloads.
+const controle = new Controle({ pasta: DADOS, minuto: (!app.isPackaged && Number(process.env.MEDUSA_MINUTO)) || 60000, ocupado: () => Boolean(baixando?.sinal) || fila.temYouTube() }), respostas = new Respostas(path.join(DADOS, 'respostas'));
+const youtube = new YouTube({ controle, respostas, embutido: path.join(BIN, 'yt-dlp/yt-dlp'), pastaModulo: path.join(DADOS, 'modulo'), temporaria: path.join(DADOS, 'tmp'), audio, node: process.execPath, registro: new Registro(path.join(DADOS, 'registros')) });
 const lrclib = new Lrclib({ versao: app.getVersion() });
 const tradutor = new Tradutor({ pasta: path.join(DADOS, 'tradutor') });
 const escuta = new Escuta({ programas: path.join(BIN, 'whisper'), pasta: path.join(DADOS, 'escuta'), temporaria: path.join(DADOS, 'tmp'), audio });
@@ -85,11 +91,12 @@ const capas = new Capas(path.join(DADOS, 'capas'), (b) => {
 
 let bib = null, registro = null, disponivel = false, infoDistro = { nome: 'Linux', icone: null }, infoFone = null, janelas = null, bandeja = null, tocandoAgora = null, baixando = null;
 const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
+const sincronizador = new Sincronizador({ bib: () => bib, disponivel: () => disponivel, escuta, avisar: (p) => mandar('progresso', { tipo: 'sincLetra', ...p }) });
 const procura = new Procura({ bib: () => bib, disponivel: () => disponivel, lrclib, youtube, escuta, config: () => config.d, avisar: (p) => mandar('progresso', p) });
-const miniaturas = new Miniaturas(), musicbrainz = new MusicBrainz({ versao: app.getVersion(), pasta: DADOS });
+const miniaturas = new Miniaturas({ parado: () => controle.bloqueado() }), musicbrainz = new MusicBrainz({ versao: app.getVersion(), pasta: DADOS });
 const fila = new Fila({
-  pasta: DADOS, youtube, mb: musicbrainz, bib: () => bib, idBib: () => registro?.id ?? '', disponivel: () => disponivel, formato: () => config.d.formato, idioma: () => idioma(), avisar: (p) => mandar('progresso', { tipo: 'fila', ...p }),
-  letras: (ids) => { if (config.d.letraBusca) for (const id of ids) procura.comecar(id, { jeito: 'lote' }); }
+  pasta: DADOS, youtube, mb: musicbrainz, bib: () => bib, idBib: () => registro?.id ?? '', disponivel: () => disponivel, formato: () => config.d.formato, seBloquear: () => config.d.seBloquear, idioma: () => idioma(), avisar: (p) => { mandar('progresso', { tipo: 'fila', ...p }); controle.talvezLivre(); },
+  letras: (ids, jeito) => { if (config.d.letraBusca) for (const id of ids) procura.comecar(id, { jeito }).catch(() => {}); }, controle, procurarFotos: (l) => fotosArtistas.procurar(l)
 });
 // Um trecho para ouvir antes de escolher: arquivos pequenos em uma pasta temporária, que sai junto com a lista.
 const trechos = { pasta: null, prontos: new Map(), sinal: null };
@@ -106,6 +113,7 @@ const reduzirFoto = (b) => {
 };
 const fotosArtistas = new FotosArtistas({ fotos: new Fotos({ youtube, mb: musicbrainz }), bib: () => bib, reduzir: reduzirFoto, avisar: (p) => mandar('progresso', { tipo: 'fotos', ...p }), lembrar: (l) => { config.mudar({ fotosDepois: [...(config.d.fotosDepois ?? []), ...l].slice(-500) }); } });
 procura.segurar = () => fila.ocupada();
+controle.ao('livre', () => { procura.voltar(); fotosArtistas.voltar(); });
 
 const avisarBandeja = () => bandeja?.estado({ aberta: janelas.aberta, lado: janelas.lado, semBolinha: config.d.semBolinha });
 // Uma vez só: quem começa responde tudo; quem vem de uma versão antiga, com mais de um monitor, só o monitor.
@@ -247,7 +255,7 @@ const daCasa = (e) => e.senderFrame?.url.startsWith('medusa://app/');
 // Enquanto um destes anda, a atualização espera.
 const DEMORADOS = new Set(['baixar:comecar', 'baixar:atualizar', 'bib:importar', 'bib:organizar', 'bib:exemplo', 'fora:importar', 'clipe:baixar', 'clipe:usar', 'capaviva:preparar', 'escuta:baixar', 'tradutor:baixar', 'letra:traduzir', 'lista:trecho', 'lista:trocar']);
 let demorados = 0;
-const ocupado = () => demorados > 0 || Boolean(gravando) || fila.ocupada() || procura.trabalhando();
+const ocupado = () => demorados > 0 || Boolean(gravando) || fila.ocupada() || procura.trabalhando() || sincronizador.trabalhando();
 function atenderPedido(canal, f) {
   const demora = DEMORADOS.has(canal) ? 1 : 0;
   ipcMain.handle(canal, async (e, ...a) => {
@@ -256,13 +264,13 @@ function atenderPedido(canal, f) {
     try { return { ok: await f(...a) }; } catch (x) {
       if (!x.codigo) console.error(canal, x);
       const codigo = x.codigo ?? (['EACCES', 'EPERM', 'EROFS'].includes(x.code) ? 'sem-permissao' : x.code === 'ENOSPC' ? 'disco-cheio' : 'erro');
-      return { erro: codigo, detalhe: x.detalhe ?? (codigo === 'erro' ? x.message : undefined), id: x.id };
+      return { erro: codigo, ...(LIMITOU.has(codigo) ? { ate: controle.situacao()?.ate } : {}), detalhe: x.detalhe ?? (codigo === 'erro' ? x.message : undefined), id: x.id };
     } finally { demorados -= demora; }
   });
 }
 const exigirBib = () => { if (!bib) throw erro('sem-biblioteca'); return bib; };
-const MUDAVEIS = { idioma: (v) => IDIOMAS.includes(v), tema: (v) => typeof v === 'string' && v.length < 40, claro: (v) => typeof v === 'boolean', cor: (v) => Number.isInteger(v) && v >= -1 && v < 8, fundo: (v) => ['Flores', 'Serra', 'Floresta', 'Cidade', 'Dunas', 'Minha'].includes(v), embacado: (v) => v >= 0 && v <= 40, escurecer: (v) => v >= 0 && v <= 100, formato: (v) => v === 'mp3' || v === 'm4a', atualizarSozinho: (v) => typeof v === 'boolean', volume: (v) => v >= 0 && v <= 1, menu: (v) => v && typeof v === 'object', ouvinte: (v) => ['miku', 'garoto', 'ninguem'].includes(v), cabelo: (v) => v === 'tema' || v === 'original' || CABELOS.includes(v), animacao: (v) => /^(parado|flores|gif[1-6])$/.test(v) || eDanca(v) || (v === 'meu' && Boolean(config.d.gif)), quantos: (v) => ['unica', 'poucas', 'medio', 'muitas'].includes(v), unica: (v) => unicaValida(v), dicaUnica: (v) => v === true, aoPausar: (v) => v === 'tudo' || v === 'fundo', medusaTocando: (v) => typeof v === 'boolean', aoAbrir: (v) => [null, 'tocar', 'importar'].includes(v), introducao: (v) => v === 'vista', bandeja: (v) => typeof v === 'boolean', semBolinha: (v) => typeof v === 'boolean', fundoBolinha: (v) => ['tema', 'transparente', 'opaca'].includes(v), letraBusca: (v) => typeof v === 'boolean', separar: (v) => Boolean(v) && Object.keys(v).length === 2 && ['album', 'artista'].every((k) => typeof v[k] === 'boolean'), fotoArtista: (v) => ['perguntar', 'sim', 'eu', 'pular'].includes(v), letraAberta: (v) => typeof v === 'boolean', ouvirLetra: (v) => typeof v === 'boolean', letraModo: (v) => ['dupla', 'original'].includes(v), letraPara: (v) => v === null || IDIOMAS_LETRA.includes(v), botoes: (v) => v === 'app' || v === 'sistema', bolinha: (v) => v && LADOS.includes(v.lado) && typeof v.lembrar === 'boolean' };
-const publico = () => { const c = config.d; return { idioma: idioma(), tema: c.tema, claro: c.claro, cor: c.cor, fundo: c.fundo, embacado: c.embacado, escurecer: c.escurecer, formato: c.formato, atualizarSozinho: c.atualizarSozinho !== false, volume: c.volume, menu: c.menu, temImagem: Boolean(c.imagem), papelV: c.papelV ?? 0, botoes: c.botoes, ouvinte: c.ouvinte, cabelo: c.cabelo, animacao: c.animacao, quantos: c.quantos, unica: c.unica, dicaUnica: c.dicaUnica, aoPausar: c.aoPausar, medusaTocando: c.medusaTocando !== false, ultimaDanca: c.ultimaDanca, aoAbrir: c.aoAbrir, introducao: c.introducao, bandeja: c.bandeja, semBolinha: c.semBolinha, fundoBolinha: c.fundoBolinha, letraBusca: c.letraBusca, separar: { album: c.separar?.album !== false, artista: c.separar?.artista !== false }, fotoArtista: c.fotoArtista ?? 'perguntar', fotosDepois: c.fotosDepois?.length ?? 0, letraAberta: c.letraAberta, ouvirLetra: c.ouvirLetra, letraModo: c.letraModo, letraPara: c.letraPara, gif: c.gif && { v: c.gif.v, tirar: c.gif.tirar }, bolinha: { lado: c.bolinha.lado, lembrar: c.bolinha.lembrar } }; };
+const MUDAVEIS = { idioma: (v) => IDIOMAS.includes(v), tema: (v) => typeof v === 'string' && v.length < 40, claro: (v) => typeof v === 'boolean', cor: (v) => Number.isInteger(v) && v >= -1 && v < 8, fundo: (v) => ['Flores', 'Serra', 'Floresta', 'Cidade', 'Dunas', 'Minha'].includes(v), embacado: (v) => v >= 0 && v <= 40, escurecer: (v) => v >= 0 && v <= 100, formato: (v) => v === 'mp3' || v === 'm4a', atualizarSozinho: (v) => typeof v === 'boolean', moduloSozinho: (v) => typeof v === 'boolean', seBloquear: (v) => ['perguntar', 'sozinho', 'esperar'].includes(v), iconeSistema: (v) => iconeValido(v) && (v !== 'minha' || Boolean(config.d.iconeMeu)), volume: (v) => v >= 0 && v <= 1, menu: (v) => v && typeof v === 'object', ouvinte: (v) => ['miku', 'garoto', 'ninguem'].includes(v), cabelo: (v) => v === 'tema' || v === 'original' || CABELOS.includes(v), animacao: (v) => /^(parado|flores|gif[1-6])$/.test(v) || eDanca(v) || (v === 'meu' && Boolean(config.d.gif)), quantos: (v) => ['unica', 'poucas', 'medio', 'muitas'].includes(v), unica: (v) => unicaValida(v), dicaUnica: (v) => v === true, aoPausar: (v) => v === 'tudo' || v === 'fundo', medusaTocando: (v) => typeof v === 'boolean', aoAbrir: (v) => [null, 'tocar', 'importar'].includes(v), introducao: (v) => v === 'vista', bandeja: (v) => typeof v === 'boolean', semBolinha: (v) => typeof v === 'boolean', fundoBolinha: (v) => ['tema', 'transparente', 'opaca'].includes(v), letraBusca: (v) => typeof v === 'boolean', separar: (v) => Boolean(v) && Object.keys(v).length === 2 && ['album', 'artista'].every((k) => typeof v[k] === 'boolean'), fotoArtista: (v) => ['perguntar', 'sim', 'eu', 'pular'].includes(v), letraAberta: (v) => typeof v === 'boolean', ouvirLetra: (v) => typeof v === 'boolean', letraModo: (v) => ['dupla', 'original'].includes(v), letraPara: (v) => v === null || IDIOMAS_LETRA.includes(v), botoes: (v) => v === 'app' || v === 'sistema', bolinha: (v) => v && LADOS.includes(v.lado) && typeof v.lembrar === 'boolean' };
+const publico = () => { const c = config.d; return { idioma: idioma(), tema: c.tema, claro: c.claro, cor: c.cor, fundo: c.fundo, embacado: c.embacado, escurecer: c.escurecer, formato: c.formato, atualizarSozinho: c.atualizarSozinho !== false, moduloSozinho: c.moduloSozinho !== false, seBloquear: c.seBloquear, iconeSistema: iconeValido(c.iconeSistema) && (c.iconeSistema !== 'minha' || c.iconeMeu) ? c.iconeSistema : 'auto', iconeV: c.iconeV, temIconeMeu: Boolean(c.iconeMeu), volume: c.volume, menu: c.menu, temImagem: Boolean(c.imagem), papelV: c.papelV ?? 0, botoes: c.botoes, ouvinte: c.ouvinte, cabelo: c.cabelo, animacao: c.animacao, quantos: c.quantos, unica: c.unica, dicaUnica: c.dicaUnica, aoPausar: c.aoPausar, medusaTocando: c.medusaTocando !== false, ultimaDanca: c.ultimaDanca, aoAbrir: c.aoAbrir, introducao: c.introducao, bandeja: c.bandeja, semBolinha: c.semBolinha, fundoBolinha: c.fundoBolinha, letraBusca: c.letraBusca, separar: { album: c.separar?.album !== false, artista: c.separar?.artista !== false }, fotoArtista: c.fotoArtista ?? 'perguntar', fotosDepois: c.fotosDepois?.length ?? 0, letraAberta: c.letraAberta, ouvirLetra: c.ouvirLetra, letraModo: c.letraModo, letraPara: c.letraPara, gif: c.gif && { v: c.gif.v, tirar: c.gif.tirar }, bolinha: { lado: c.bolinha.lado, lembrar: c.bolinha.lembrar } }; };
 const mandarAparencia = () => { for (const w of [janelas.web, janelas.seta?.webContents]) if (w && !w.isDestroyed()) w.send('aparencia', publico()); };
 
 const abrirNoNavegador = (u) => { if (!process.env.MEDUSA_ENSAIO) spawn('xdg-open', [u], { stdio: 'ignore', detached: true, env: ambienteLimpo() }).on('error', () => {}).unref(); };
@@ -383,7 +391,7 @@ function registrarPedidos() {
     await abrirSolto(process.env.APPIMAGE, ['--instalador']);
     setTimeout(sair, 400);
   });
-  atenderPedido('inicio', async () => ({ config: publico(), biblioteca: estadoBib(), sessao: registro ? config.d.sessoes[registro.id] ?? null : null, distro: { nome: infoDistro.nome, icone: Boolean(infoDistro.icone) }, fone: infoFone, tocando: tocandoAgora, estagio: janelas.estagio, mixer: mixer.d, hyprland: temHyprland, barraDoSistema: await verBarra(), versao: app.getVersion(), personagens: personagens(), instalado: INSTALADO, perguntar: oQuePerguntar(), importar: Boolean(config.d.importarDepois && registro?.id === config.d.importarDepois), ensaio: Boolean(process.env.MEDUSA_ENSAIO) && !app.isPackaged }));
+  atenderPedido('inicio', async () => ({ config: publico(), biblioteca: estadoBib(), sessao: registro ? config.d.sessoes[registro.id] ?? null : null, distro: { nome: infoDistro.nome }, fone: infoFone, tocando: tocandoAgora, estagio: janelas.estagio, mixer: mixer.d, hyprland: temHyprland, barraDoSistema: await verBarra(), versao: app.getVersion(), personagens: personagens(), instalado: INSTALADO, perguntar: oQuePerguntar(), importar: Boolean(config.d.importarDepois && registro?.id === config.d.importarDepois), ensaio: Boolean(process.env.MEDUSA_ENSAIO) && !app.isPackaged }));
   atenderPedido('config', async (m) => {
     for (const [k, v] of Object.entries(m)) { if (!MUDAVEIS[k]?.(v)) throw erro('pedido-invalido'); if (k === 'animacao') lembrarDanca(v); config.d[k] = k === 'bolinha' ? { ...config.d.bolinha, lado: v.lado, lembrar: v.lembrar } : v; }
     config.guardar();
@@ -394,6 +402,7 @@ function registrarPedidos() {
     if ('semBolinha' in m) janelas.mudouBolinha();
     if ('bandeja' in m) bandeja?.mostrar(m.bandeja);
     if (m.idioma) bandeja?.menu();
+    if ('seBloquear' in m) fila.mudouSeBloquear();
     if ('atualizarSozinho' in m) await atualizador.mudouSozinho();
     return publico();
   });
@@ -552,16 +561,26 @@ function registrarPedidos() {
     olhando?.abort();
     exigirBib();
     await descartar();
-    const c = olhando = new AbortController(), info = await youtube.info(textoCurto(link, 2000), { sinal: c.signal });
-    if (c.signal.aborted) throw erro('cancelado');
-    const pasta = await youtube.pastaNova();
-    const capa = await youtube.capa(info, pasta);
-    // Cancelou enquanto a capa vinha: nada fica para trás.
-    if (c.signal.aborted) { await fsp.rm(pasta, { recursive: true, force: true }).catch(() => {}); throw erro('cancelado'); }
+    const c = olhando = new AbortController(), pasta = await youtube.pastaNova(), site = path.join(pasta, 'site.json');
+    let info, capa;
+    try {
+      info = await youtube.info(textoCurto(link, 2000), { sinal: c.signal, guardar: site });
+      if (c.signal.aborted) throw erro('cancelado');
+      capa = await youtube.capa(info, pasta);
+      if (c.signal.aborted) throw erro('cancelado');
+    } catch (e) {
+      // Cancelou ou falhou: nada fica para trás.
+      await fsp.rm(pasta, { recursive: true, force: true }).catch(() => {});
+      // O YouTube está limitando: o link fica guardado e baixa sozinho quando liberar.
+      const l = lerLink(link);
+      if (LIMITOU.has(e.codigo) && l.site === 'youtube' && !c.signal.aborted) return { naFila: await fila.juntarUma({ url: l.url, videoId: l.id }) };
+      throw e;
+    }
     // Quem canta, com o que já há na biblioteca. Na dúvida, a tela pede para conferir.
     const quem = bib.quemCanta(info);
     Object.assign(info, { titulo: quem.titulo, artista: quem.artista, ...(info.sugestao && (!quem.confira || chaveArtista(quem.artista) === chaveArtista(info.sugestao.artista)) && quem.titulo === info.sugestao.titulo ? { sugestao: null } : {}) });
-    baixando = { info, pasta, capa, quem };
+    // No SoundCloud os endereços vencem rápido: ele continua perguntando de novo na hora de baixar.
+    baixando = { info, pasta, capa, quem, site: info.site === 'youtube' ? site : null };
     const dados = capa ? `data:image/jpeg;base64,${(nativeImage.createFromPath(capa).resize({ width: 600 })).toJPEG(88).toString('base64')}` : null;
     return { ...info, capas: undefined, pistas: undefined, previa: dados, confira: quem.confira === true, producao: quem.producao ?? [], repetida: bib.procurarRepetida({ ...info, artistas: quem.artistas })?.id ?? null };
   });
@@ -583,12 +602,29 @@ function registrarPedidos() {
     baixando.sinal = c;
     try {
       const formato = config.d.formato;
-      const r = await youtube.baixar({ info: baixando.info, meta: { ...m, artistaAlbum: m.artistas[0] ?? m.artista, ano: baixando.info.ano }, formato, capa: baixando.capa, pasta: baixando.pasta, sinal: c.signal, aoProgresso: (p) => mandar('progresso', { tipo: 'baixar', ...p }) });
+      const r = await youtube.baixar({ info: baixando.info, meta: { ...m, artistaAlbum: m.artistas[0] ?? m.artista, ano: baixando.info.ano }, formato, capa: baixando.capa, pasta: baixando.pasta, respostaDoSite: baixando.site, sinal: c.signal, aoProgresso: (p) => mandar('progresso', { tipo: 'baixar', ...p }) });
       const nova = await b.adicionarArquivo(r.arquivo, { ...m, ano: baixando.info.ano, duracao: r.duracao, videoId: baixando.info.videoId, playlists, deNovo, capa: Boolean(baixando.capa) });
+      if (baixando.info.site === 'youtube') controle.baixou();
       await descartar();
       return nova;
-    } catch (e) { if (baixando) baixando.sinal = null; throw e; }
+    } catch (e) {
+      const d = baixando;
+      if (d && LIMITOU.has(e.codigo) && d.info.site === 'youtube' && !c.signal.aborted) {
+        const { videoId, duracao, capas, url } = d.info, r = reservaDe(meta.reserva);
+        const naFila = await fila.juntarUma({ url: url ?? `https://www.youtube.com/watch?v=${videoId}`, videoId, titulo: m.titulo, artista: m.artista, duracao, capa: capas?.at(-1) ?? '', pedido: { meta: m, playlists, deNovo, ...r, capa: d.capa ? await fsp.readFile(d.capa).catch(() => null) : null } });
+        await descartar();
+        return { naFila };
+      }
+      if (baixando) baixando.sinal = null;
+      throw e;
+    } finally { controle.talvezLivre(); }
   });
+  // O que a tela faria depois de a música chegar. Se ela for para a fila, vai junto.
+  const reservaDe = (r) => {
+    const n = r?.letra, linhas = n ? (n.instrumental === true ? [] : linhasDe(n.linhas)) : null, jpg = r?.foto;
+    if (jpg && (!(jpg instanceof Uint8Array) || jpg.length > 3e6 || jpg[0] !== 0xff || jpg[1] !== 0xd8)) throw erro('foto-invalida');
+    return { letra: n ? { linhas, tempos: temposDe(n.tempos, linhas.length), instrumental: n.instrumental === true, duracao: Number(n.duracao) || 0, origem: n.origem, fonte: n.fonte, idioma: n.idioma ? lingua(n.idioma) : null } : null, procurarLetra: !n && r?.procurarLetra === true, foto: jpg ?? null, procurarFoto: r?.procurarFoto === true };
+  };
   /* playlists */
   const daFila = (id) => { const l = fila.achar(textoCurto(id, 40)); if (l.bib !== registro?.id) throw erro('pedido-invalido'); return l.id; };
   atenderPedido('lista:entrada', async (link) => { exigirBib(); return playlists.entrada(textoCurto(link, 2000)); });
@@ -609,10 +645,27 @@ function registrarPedidos() {
   atenderPedido('lista:comecar', async (id, r) => { exigirBib(); return playlists.comecar(id, r); });
   atenderPedido('fila:ver', async () => fila.ver());
   atenderPedido('fila:genero', async (id, quais, genero) => { if (!Array.isArray(quais)) throw erro('pedido-invalido'); return fila.trocarGenero(daFila(id), quais, textoCurto(genero, 200).trim()); });
+  atenderPedido('fila:tentar', async () => { controle.tentarAgora(); });
   atenderPedido('fila:pausar', async () => fila.pausar());
   atenderPedido('fila:continuar', async () => fila.continuar());
   atenderPedido('fila:cancelar', async (id, apagar) => fila.cancelar(daFila(id), { apagar: apagar === true }));
   atenderPedido('fila:denovo', async (id) => fila.denovo(daFila(id)));
+  atenderPedido('fila:nuvem', async (id, quem) => { const q = quem ? { titulo: textoCurto(quem.titulo, 200).trim(), artista: textoCurto(quem.artista, 200).trim() } : null; if (q && !(q.titulo && q.artista)) throw erro('nome-vazio'); return fila.procurarNuvem(daFila(id), q); });
+  atenderPedido('fila:opcoes', async (id, i) => { const r = fila.opcoesDaNuvem(daFila(id), i); miniaturas.lembrar(r.opcoes); return r; });
+  atenderPedido('fila:usar', async (id, i, videoId) => fila.usarDaNuvem(daFila(id), i, textoCurto(videoId, 600)));
+  atenderPedido('fila:trecho', async (id, i, videoId) => {
+    const o = fila.opcoesDaNuvem(daFila(id), i).opcoes.find((x) => x.videoId === videoId);
+    if (!o) throw erro('pedido-invalido');
+    const k = `nuvem-${o.id}`;
+    if (trechos.prontos.has(k)) return k;
+    trechos.sinal?.abort();
+    const c = trechos.sinal = new AbortController(), pasta = trechos.pasta ??= await youtube.pastaNova(), f = await youtube.trechoDaNuvem(o.url, k, { pasta, sinal: c.signal });
+    if (trechos.pasta !== pasta) throw erro('cancelado');
+    trechos.prontos.set(k, f);
+    return k;
+  });
+  // Fechou as opções: os trechos saem. Com uma lista de nomes aberta, eles saem junto com ela.
+  atenderPedido('fila:calar', async () => { if (!playlists.atual) await soltarTrechos(); });
   atenderPedido('fila:dispensar', async (id) => fila.dispensar(daFila(id)));
   atenderPedido('baixar:cancelar', async () => { olhando?.abort(); baixando?.sinal?.abort(); });
   atenderPedido('baixar:descartar', descartar);
@@ -668,6 +721,16 @@ function registrarPedidos() {
   });
   atenderPedido('letra:idioma', async (id, i) => letras().porIdioma(textoCurto(id), lingua(i)));
   atenderPedido('letra:ajustar', async (id, a) => letras().ajustar(textoCurto(id), a));
+  atenderPedido('letra:sincronizar', async (id) => { letras(); return sincronizador.comecar(textoCurto(id)); });
+  atenderPedido('letra:sincEstado', async (id) => sincronizador.estado(textoCurto(id)));
+  atenderPedido('letra:sincParar', async (id) => sincronizador.parar(textoCurto(id)));
+  atenderPedido('letra:sincDesfazer', async (id) => { letras(); return sincronizador.desfazer(textoCurto(id)); });
+  atenderPedido('letra:marcar', async (id, n) => {
+    letras();
+    const linhas = linhasDe(n?.linhas), tempos = temposDe(n.tempos, linhas.length);
+    if (!Array.isArray(n.conferir) || !tempos) throw erro('pedido-invalido');
+    return sincronizador.marcar(textoCurto(id), linhas, { tempos, conferir: n.conferir });
+  });
   atenderPedido('letra:apagar', async (id) => { await letras().apagar(textoCurto(id)); await procura.anotar(id, 'apagada'); });
   atenderPedido('letra:arquivo', async () => {
     const r = await escolherNoDisco({ title: textos().letra.escolherArquivo, properties: ['openFile'], filters: [{ name: 'TXT, LRC', extensions: ['txt', 'lrc'] }] });
@@ -789,6 +852,16 @@ function registrarPedidos() {
     mandarAparencia();
     return publico();
   });
+  atenderPedido('sistema:icone', async () => {
+    const r = await escolherNoDisco({ title: textos().iconeSistema.minha, properties: ['openFile'], filters: [{ name: 'Imagens', extensions: ['svg', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'] }] });
+    if (r.canceled) return null;
+    const ext = path.extname(r.filePaths[0]).toLowerCase();
+    if (!['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif'].includes(ext) || (await fsp.stat(r.filePaths[0])).size > 20e6) throw erro('formato');
+    const destino = `icone-do-sistema${ext}`;
+    await fsp.copyFile(r.filePaths[0], path.join(DADOS, destino));
+    config.mudar({ iconeMeu: destino, iconeSistema: 'minha', iconeV: Date.now() });
+    return publico();
+  });
 }
 
 // TXT pode vir em UTF-8, UTF-16 ou na codificação antiga do Windows.
@@ -825,6 +898,7 @@ async function sair() {
   tradutor.cancelar();
   tradutor.parar();
   playlists.parar();
+  controle.parar();
   await soltarTrechos();
   await achador.parar();
   procura.encerrar();
@@ -868,6 +942,7 @@ app.whenReady().then(async () => {
   if (INSTALADO && !CONFERIR) try { const m = (await import('electron-updater')).default; motor = m.autoUpdater; motor.novoCancelamento = () => new m.CancellationToken(); } catch (e) { console.error('atualizar', e.message); }
   atualizador = new Atualizador({ motor, l: lugares(), dados: DADOS, config, idioma, versao: app.getVersion(), instalado: INSTALADO, vigiado, ocupado, avisar: (p) => mandar('atualizacao', p), testar: (arq, quieto) => testarInstalado({ ...lugares(), appimage: arq }, undefined, { semTela: quieto === true }) });
   await fsp.rm(path.join(DADOS, 'tmp'), { recursive: true, force: true }).catch(() => {});
+  respostas.limpar().catch(() => {});
   session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   // A interface nunca acessa a internet: só o módulo de download, fora dela.
@@ -883,13 +958,14 @@ app.whenReady().then(async () => {
     capaviva: (n) => (disponivel && bib ? bib.vivas.arquivo(n) : null),
     gif: () => { const g = gifNovo ?? config.d.gif; return g ? path.join(DADOS, path.basename(g.arquivo)) : null; },
     animacao: (n) => (/^gif[1-6](_parado)?\.webp$/.test(n) ? path.join(DADOS, PASTA_GIFS, n) : null),
-    distro: () => infoDistro.icone
+    // medusa://distro/auto, /minha ou o nome de uma das logos do app.
+    distro: (q) => { const v = q.split('/')[0]; return v === 'minha' && config.d.iconeMeu ? path.join(DADOS, path.basename(config.d.iconeMeu)) : iconeValido(v) && v !== 'auto' && v !== 'minha' ? path.join(INTERFACE, arteDe(v)) : infoDistro.icone; }
   }));
   if (process.argv.includes('--no-sandbox')) {
     const t = textos().sandbox;
     dialog.showMessageBoxSync({ type: 'warning', title: 'Medusa Player', message: t.titulo, detail: t.texto });
   }
-  infoDistro = await distro();
+  infoDistro = await distro({ logos: path.join(INTERFACE, 'arte/distros') });
   janelas = new Janelas({ preload: path.join(AQUI, 'preload.cjs'), icone: path.join(INTERFACE, 'arte/icone/icone-512.png'), config, textos, aoFechar: pedirSair, aoMudar: avisarBandeja, aoMonitores: () => mandar('monitores', janelas.listarMonitores()), temQuem: () => personagens().ouvintes.includes(config.d.ouvinte) });
   registrarPedidos();
   await discos.verificar().catch(() => {});
@@ -918,5 +994,7 @@ app.whenReady().then(async () => {
   verFone();
   // Espera o app assentar. Depois olha de hora em hora se já passou um dia.
   if (INSTALADO || (app.isPackaged && modo() === 'solto')) { setTimeout(() => atualizador.rotina({ abrindo: true }), 20000); setInterval(() => atualizador.rotina(), 36e5); }
+  // O módulo de download, uma vez por dia. De hora em hora só olha se já passou um dia.
+  if (!process.env.MEDUSA_ENSAIO) { const ver = () => youtube.rotina({ config, ocupado: () => Boolean(baixando) || fila.ocupada() }).then((r) => { if (r === 'atualizado') mandar('progresso', { tipo: 'modulo', sozinho: true }); }, (e) => console.error('modulo', e.message)); setTimeout(ver, 45000); setInterval(ver, 36e5); }
   if (process.env.MEDUSA_ENSAIO && !app.isPackaged) (await import(path.resolve(process.env.MEDUSA_ENSAIO))).default({ app, janelas, config, sair, mandar, discos });
 });

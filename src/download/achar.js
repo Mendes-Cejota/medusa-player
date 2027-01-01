@@ -76,7 +76,7 @@ const chaveDe = (x) => `${chave(x.artistas.join(' '))}|${chave(x.titulo)}|${Math
 export class Achador {
   /** @param {{youtube: object, pasta: string, intervalo?: number, juntas?: number, unidade?: number}} op */
   constructor(op) {
-    Object.assign(this, { intervalo: 1500, juntas: 2, unidade: SEG, agora: () => Date.now() }, op);
+    Object.assign(this, { intervalo: 2500, juntas: 1, unidade: SEG, agora: () => Date.now() }, op);
     this.arquivo = path.join(this.pasta, 'busca-youtube.json');
     let d = null;
     try { d = JSON.parse(fs.readFileSync(this.arquivo, 'utf8')); } catch { /* nada guardado ainda */ }
@@ -107,7 +107,7 @@ export class Achador {
    */
   procurar(itens, { sinal, aoAchar, aoMudar = () => {} }) {
     const fila = [...itens], est = { feitas: 0, total: itens.length, pausada: false, espera: null };
-    let ativos = 0, ultimo = 0, relogio = null, volta = null, vezes = 0, acabar;
+    let ativos = 0, ultimo = 0, intervalo = this.intervalo, relogio = null, volta = null, vezes = 0, acabar;
     const fim = new Promise((r) => { acabar = r; });
     const pronta = (x, v) => { est.feitas++; aoAchar(x, v.sua ? { certeza: 'sua', melhor: v.sua, opcoes: v.r.some((c) => c.videoId === v.sua.videoId) ? escolher(x, v.r).opcoes : [v.sua, ...escolher(x, v.r).opcoes].slice(0, OPCOES) } : escolher(x, v.r)); };
     // Dois relógios: um para o intervalo entre buscas, outro para a espera que o site pediu.
@@ -118,9 +118,10 @@ export class Achador {
       for (let i = 0; i < fila.length;) { const v = this._tem(fila[i]); if (v) pronta(fila.splice(i, 1)[0], v); else i++; }
       if (!fila.length && !ativos) return acabar();
       while (!est.pausada && !est.espera && fila.length && ativos < this.juntas) {
-        const falta = ultimo + this.intervalo - Date.now();
+        const falta = ultimo + intervalo - Date.now();
         if (falta > 0) { relogio = setTimeout(andar, falta); return; }
         ultimo = Date.now();
+        intervalo = this.intervalo * (1 + Math.random());
         const x = fila.shift();
         ativos++;
         this._buscar(x, sinal).then((r) => { vezes = 0; pronta(x, { r }); }, (e) => {
@@ -129,7 +130,8 @@ export class Achador {
           x.tentou = (x.tentou ?? 0) + (pediu ? 0 : 1);
           if (!pediu && e.codigo !== 'sem-internet' && x.tentou > 1) { console.error('busca', e.codigo, e.detalhe ?? ''); return pronta(x, { r: [] }); }
           fila.unshift(x);
-          if (!est.espera) { const s = ESPERAS[Math.min(vezes++, ESPERAS.length - 1)]; est.espera = pediu ? 'site' : e.codigo === 'sem-internet' ? 'internet' : 'site'; volta = setTimeout(() => { est.espera = null; aoMudar(); andar(); }, s * this.unidade); aoMudar(); }
+          if (!est.espera) { const s = ESPERAS[Math.min(vezes++, ESPERAS.length - 1)]; est.espera = pediu ? 'site' : e.codigo === 'sem-internet' ? 'internet' : 'site'; // No bloqueio, quem marca a hora é o controle do app inteiro.
+            volta = setTimeout(() => { est.espera = null; aoMudar(); andar(); }, Math.max(s * this.unidade, pediu ? (this.youtube.controle?.falta() ?? 0) + 50 : 0)); aoMudar(); }
         }).finally(() => { ativos--; if (!est.espera || sinal?.aborted) andar(); });
       }
     };

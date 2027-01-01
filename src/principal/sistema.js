@@ -2,6 +2,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { rodar } from './processos.js';
+import { acharIcone } from './icone-sistema.js';
 
 export function lerOsRelease(texto) {
   const d = {};
@@ -12,26 +13,13 @@ export function lerOsRelease(texto) {
   return d;
 }
 
-export async function distro() {
+/** @param {{raiz?: string, logos: string}} op */
+export async function distro({ raiz = '/', logos }) {
   let d = {};
-  for (const p of ['/etc/os-release', '/usr/lib/os-release']) {
-    try { d = lerOsRelease(await fsp.readFile(p, 'utf8')); break; } catch { /* tenta o outro */ }
+  for (const p of ['etc/os-release', 'usr/lib/os-release']) {
+    try { d = lerOsRelease(await fsp.readFile(path.join(raiz, p), 'utf8')); break; } catch { /* tenta o outro */ }
   }
-  const nome = d.NAME || 'Linux';
-  const nomes = [d.LOGO, `distributor-logo-${d.ID}`, d.ID && `${d.ID}-logo`, 'distributor-logo'].filter((n) => n && /^[\w.-]+$/.test(n));
-  const pastas = ['/usr/share/icons/hicolor/scalable/apps', '/usr/share/icons/hicolor/scalable/places', '/usr/share/pixmaps', '/usr/share/icons/hicolor/256x256/apps', '/usr/share/icons/hicolor/128x128/apps', '/usr/share/icons/hicolor/64x64/apps', '/usr/share/icons/hicolor/48x48/apps'];
-  try {
-    for (const t of await fsp.readdir('/usr/share/icons')) pastas.push(...['scalable', '64x64', '64', '48x48', '48'].flatMap((s) => [`/usr/share/icons/${t}/${s}/places`, `/usr/share/icons/${t}/places/${s}`, `/usr/share/icons/${t}/${s}/apps`, `/usr/share/icons/${t}/apps/${s}`]));
-  } catch { /* sem temas */ }
-  for (const n of nomes) {
-    for (const p of pastas) {
-      for (const e of ['.svg', '.png']) {
-        const f = path.join(p, n + e);
-        if (await fsp.access(f).then(() => true, () => false)) return { nome, icone: f };
-      }
-    }
-  }
-  return { nome, icone: null };
+  return { nome: d.NAME || 'Linux', icone: await acharIcone(d, { raiz, logos }) };
 }
 
 export function lerFone(info) {

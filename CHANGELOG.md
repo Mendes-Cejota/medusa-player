@@ -1,5 +1,25 @@
 # O que mudou
 
+## 1.1.7
+
+- **Menos pedidos ao YouTube.** Uma música fazia até 6 consultas e agora faz até 2. Em playlist, eram até 4 por música e agora são até 2. A letra, a foto e a repetição do mesmo link aproveitam o que já veio.
+- **Uma música por vez**, com uma pausa que varia de 5 a 10 segundos, ou de 10 a 20 em playlist com mais de 50 músicas. O app mostra o tempo estimado antes e durante.
+- **Letra e foto depois dos downloads**, e nunca enquanto o YouTube limita a internet.
+- **Quando o YouTube limita a internet**, a música fica guardada com o gênero, o álbum, o artista, a playlist e a letra já escolhidos, e baixa sozinha quando liberar. A tela mostra o horário da próxima tentativa, com Tentar agora, Cancelar e Por que isso acontece. O SoundCloud continua.
+- **A espera cresce** de 5 minutos até 2 horas, continua valendo ao fechar o app e volta ao começo quando uma música baixa.
+- **Cada problema com a própria mensagem:** limite do YouTube, vídeo removido, sem internet e módulo antigo.
+- **Módulo de download atualizado sozinho.** Uma vez por dia o app confere se há versão oficial nova, com a soma conferida. Se a nova não abrir, a anterior volta. Dá para desligar em Ajustes.
+- **Procurar no SoundCloud** quando o YouTube limita a internet, em uma música ou na playlist. O app só baixa sozinho quando é o perfil do próprio artista, com o mesmo nome, a mesma versão e a mesma duração. Na dúvida, mostra até quatro opções para ouvir e escolher. Prévia de 30 segundos é descartada. Os Detalhes da música dizem de onde ela veio.
+- **Se o YouTube bloquear**, em Ajustes: Perguntar, Procurar no SoundCloud sozinho ou Só esperar.
+- **Sincronizar letra.** Para a letra que não tem tempo: o app ouve a música neste computador e descobre quando cada linha começa. O texto nunca muda. As linhas em que não há certeza ficam marcadas com Confira, e uma letra de outra música é recusada. Dá para Cancelar e Desfazer, e a música continua tocando.
+- **Marcar na mão.** Espaço quando a linha começa, seta para cima para voltar. Serve para a letra toda ou só para as linhas marcadas, com ajuste fino e Ouvir em cada linha.
+- **Ícone do sistema.** Em Ajustes, escolha Automático, uma logo da lista ou uma imagem sua.
+- Corrigido: o pé do menu podia mostrar o ícone do ambiente gráfico no lugar do ícone do sistema operacional.
+- Corrigido: quando o YouTube limitava a internet, a música parava com erro e era preciso começar de novo.
+- Corrigido: a procura de letras e de fotos continuava pedindo ao YouTube durante o limite.
+
+Criado por Mendes_Cejota. Desenhos e animações: Mendes_Cejota.
+
 ## 1.1.6
 
 - **Quem canta é o artista.** Cantor, convidado e produção são coisas separadas. Só quem é o principal de alguma música tem cartão. Os cartões errados somem ao abrir, sem mexer nos arquivos.

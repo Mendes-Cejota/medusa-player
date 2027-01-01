@@ -332,7 +332,9 @@
   "minimizarTexto": "Where the music bubble stays.",
   "medusaTexto": "Keyboard shortcuts, version and who made it.",
   "registro": "See saved errors",
-  "semRegistro": "No download errors saved."
+  "semRegistro": "No download errors saved.",
+  "moduloSozinho": "Update the module by itself",
+  "moduloSozinhoTexto": "Once a day, checks for a new official version. If the new one doesn't open, the previous one comes back."
  },
  "comum": {
   "cancelar": "Cancel",
@@ -352,7 +354,7 @@
   "video-indisponivel": "This video isn't available. It may be private, removed or blocked in your region.",
   "video-idade": "This video requires confirming age in an account, so it can't be downloaded here.",
   "video-ao-vivo": "Live streams can't be downloaded.",
-  "youtube-bloqueou": "YouTube asked to confirm you're not a robot. Wait a while and try again.",
+  "youtube-bloqueou": "YouTube is limiting your internet right now. Wait a few hours and try again.",
   "modulo-desatualizado": "There is a newer version of the download module, and this one did not work. Update it in Settings and try again.",
   "falha-download": "I couldn't download this song. {detalhe}",
   "sem-audio": "This video has no audio.",
@@ -392,7 +394,7 @@
   "letra-servico": "LRCLIB is having trouble right now. Try later.",
   "letra-desligada": "Lyrics search is turned off in Settings.",
   "letra-sua": "You wrote or corrected these lyrics, so I did not replace them.",
-  "letra-mudou": "The lyrics changed during the translation. Translate again.",
+  "letra-mudou": "The lyrics changed while I was working on them. Try again.",
   "letra-vazia": "The lyrics are empty.",
   "letra-arquivo": "Choose a TXT or LRC file.",
   "letra-grande": "This file is too big to be lyrics.",
@@ -583,6 +585,14 @@
    [
     "The lyrics do not follow my slowed or remix version.",
     "Click Try to follow and adjust with Later, Earlier and the speed. It does not work on remixes with rearranged parts."
+   ],
+   [
+    "My lyrics do not follow the song. What now?",
+    "In Now playing, click Sync lyrics. The app listens to the song on your computer and finds the time of each line, without changing the text. Lines marked Check are the ones it was not sure about. You can also use Set timing by hand, in the button with three dots."
+   ],
+   [
+    "YouTube blocked me. Can I download from somewhere else?",
+    "Click Search SoundCloud. The app only downloads by itself from the artist's own profile, with the same name and the same length. When in doubt, you listen and choose. In Settings, If YouTube blocks, you can make it automatic or just wait."
    ],
    [
     "How does the translation work?",
@@ -1115,7 +1125,8 @@
    "desligada": "Turned off",
    "duvida": "Not sure",
    "achei": "Found",
-   "parada": "Stopped"
+   "parada": "Stopped",
+   "depois": "After the downloads"
   },
   "olhando": "Searching online",
   "escrevendo": "Writing the lyrics, {n}%",
@@ -1137,7 +1148,7 @@
   "instrumental": "Instrumental song",
   "instrumentalTexto": "I didn’t hear anyone singing. If I’m wrong, fix it below.",
   "modeloTitulo": "Can I download the listener?",
-  "modeloTexto": "It listens to the song and writes the lyrics. It’s {tam}, downloaded only once. Everything happens on this computer: your music never goes online.",
+  "modeloTexto": "It listens to the song, to write the lyrics or find the time of each line. It’s {tam}, downloaded only once. Everything happens on this computer: your music never goes online.",
   "modeloParte": "I already have {tam} from last time. I’ll pick up where I left off.",
   "lento": "This computer’s processor is old or basic. It works, but it may take much longer than the length of the song.",
   "agoraNao": "Not now",
@@ -1170,7 +1181,8 @@
   "escutaApagarTexto": "Lyrics already written stay. To write another, you’ll need to download it again.",
   "escutaApagado": "Listener deleted.",
   "escutaBaixar": "Download",
-  "tituloAjuste": "Song lyrics"
+  "tituloAjuste": "Song lyrics",
+  "depois": "I'll continue after the downloads, when YouTube is free"
  },
  "pressa": {
   "botao": "I'm in a hurry",
@@ -1426,7 +1438,11 @@
   },
   "suaVez": "Waiting, starts after the other one",
   "lendoNomes_um": "Reading the names, {n} left. You can already download.",
-  "lendoNomes_outros": "Reading the names, {n} left. You can already download."
+  "lendoNomes_outros": "Reading the names, {n} left. You can already download.",
+  "demora": "It should take about {quanto}.",
+  "faltaTempo": "About {quanto} left. You can use the app.",
+  "horas": "{h} h {m} min",
+  "horasCheias": "{h} h"
  },
  "unica": {
   "onde": "Where should she dance?",
@@ -1546,7 +1562,8 @@
   "textoAjuste": "Only the artist's name and one song name are sent. Photos stay on your computer.",
   "perguntar": "Ask",
   "sozinho": "The photo service is busy now. I will try again by myself in a few minutes.",
-  "agora": "Try now"
+  "agora": "Try now",
+  "youtube": "YouTube is busy with the downloads or limiting your internet. I'll look by myself later."
  },
  "destino": {
   "album": {
@@ -1685,5 +1702,105 @@
   },
   "deNovo": "Try again",
   "falhasOk": "Done. Every file is up to date."
+ },
+ "limite": {
+  "guardei": "YouTube is limiting your internet right now. I saved this song and will download it by myself when it's allowed again.",
+  "lista": "YouTube is limiting your internet right now. The songs are saved, and I'll continue by myself when it's allowed again.",
+  "sohYoutube": "YouTube is limiting your internet right now. SoundCloud songs continue, and the YouTube ones are saved.",
+  "erro": "YouTube is limiting your internet right now. I won't send any requests until {hora}. After that, try again.",
+  "soLink": "I couldn't read the name yet. It will go to the General folder, and you can organize it later.",
+  "proxima": "Next try at {hora}.",
+  "tentar": "Try now",
+  "tentarEm": "The Try now button unlocks at {hora}.",
+  "testando": "Trying to download this song.",
+  "liberou_um": "It's allowed again. Your song is ready.",
+  "liberou_outros": "It's allowed again. Your {n} songs are ready.",
+  "porque": "Why does this happen?",
+  "p1": "YouTube got too many requests from your internet and stopped answering for a while. It's not a problem with the song or the app.",
+  "p2": "It usually goes away in a few hours. Until then, the app sends nothing to YouTube, because insisting makes it take longer.",
+  "p3": "It helps to turn off your VPN, if you use one, or to use another connection, such as your phone."
+ },
+ "iconeSistema": {
+  "titulo": "System icon",
+  "texto": "Shown at the bottom of the menu, next to the name {nome}.",
+  "auto": "Automatic",
+  "minha": "Use my own image",
+  "aMinha": "My image",
+  "pinguim": "Penguin"
+ },
+ "nuvem": {
+  "procurar": "Search SoundCloud",
+  "procurarSim": "Search",
+  "denovo": "Search SoundCloud again",
+  "verOpcoes": "See SoundCloud options",
+  "escolher": "Choose",
+  "baixando": "Found it on SoundCloud. Downloading from there.",
+  "duvidas_um": "For {n} song, I found similar ones on SoundCloud: tap Choose.",
+  "duvidas_outros": "For {n} songs, I found similar ones on SoundCloud: tap Choose.",
+  "estado": {
+   "procurar": "I will search SoundCloud.",
+   "procurando": "Searching SoundCloud.",
+   "duvida": "I found similar songs on SoundCloud, but I am not sure. Listen and choose, or wait for YouTube.",
+   "nao": "I did not find this song on SoundCloud. I am still waiting for YouTube.",
+   "previa": "SoundCloud only has 30 seconds of this song. I am still waiting for YouTube."
+  },
+  "linha": {
+   "procurar": "Will search",
+   "procurando": "Searching",
+   "nao": "Not found. Waiting for YouTube",
+   "previa": "Preview only. Waiting for YouTube",
+   "baixa": "From SoundCloud"
+  },
+  "escolhaTexto": "None of these is certain. Listen before using one.",
+  "nenhuma": "None, wait for YouTube",
+  "jaFoi": "This song is already downloading or has left the queue.",
+  "qual": "Which song is it?",
+  "qualTexto": "YouTube did not get to say the name. Type it, and I will show what I find on SoundCloud.",
+  "nome": "Song name",
+  "artista": "Artist",
+  "faltaNome": "Type the song name and the artist.",
+  "ajuste": "If YouTube blocks",
+  "ajusteTexto": "The app can search for the same song on SoundCloud. It only downloads by itself from the artist's own profile, with the same name and the same length.",
+  "perguntar": "Ask",
+  "sozinho": "Search SoundCloud automatically",
+  "esperar": "Just wait",
+  "veioDe": "Came from",
+  "doSoundcloud": "SoundCloud, posted by {nome}",
+  "noLugar": "SoundCloud, posted by {nome}, because YouTube was blocked",
+  "pronta_um": "Found on SoundCloud. Your song is ready.",
+  "pronta_outros": "Your {n} songs are ready, with help from SoundCloud."
+ },
+ "sincLetra": {
+  "botao": "Sync lyrics",
+  "denovo": "Sync again",
+  "naMao": "Set timing by hand",
+  "mais": "More lyrics options",
+  "quer": "Sync it with the song?",
+  "querTexto": "I listen to the song on this computer and find out when each line starts. The text of the lyrics does not change.",
+  "comeco": "Getting ready to sync the lyrics.",
+  "andamento": "Syncing the lyrics: {n}%. You can keep listening.",
+  "parte": "I synced {achadas} of {total} lines. Check the marked ones.",
+  "toda": "I synced all {total} lines.",
+  "poucas": "I could not follow this song well.",
+  "poucasTexto": "The lyrics may be from another version. I found only {achadas} of {total} lines, and changed nothing.",
+  "parei": "I stopped syncing. The lyrics stayed as they were.",
+  "desfazer": "Undo the sync",
+  "desfeito": "The lyrics are back to how they were.",
+  "confira": "Check",
+  "faltaConferir_um": "{n} marked line left to check.",
+  "faltaConferir_outros": "{n} marked lines left to check.",
+  "soMarcadas_um": "Set by hand only the {n} marked line",
+  "soMarcadas_outros": "Set by hand only the {n} marked lines",
+  "comoMarcar": "Press Space when the highlighted line starts. Up arrow goes back one line.",
+  "fimMarcas": "No more lines. Listen, adjust if needed and save.",
+  "contaMarcas": "{n} of {total} lines",
+  "linhaAntes": "Back one line",
+  "comecouAgora": "It started now",
+  "salvar": "Save",
+  "salvei": "Timing saved.",
+  "poucasMarcas": "Mark at least two lines.",
+  "antes": "Move this line earlier",
+  "depois": "Move this line later",
+  "ouvir": "Listen"
  }
 }

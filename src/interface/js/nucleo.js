@@ -9,7 +9,10 @@ export function t(chave, v = {}) {
   if (typeof s !== 'string') return Array.isArray(s) ? s : chave;
   return s.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
 }
-export const textoErro = (r) => t(`erros.${r.erro}`, { detalhe: r.detalhe ?? '' }).trim();
+export const hora = (ms) => new Date(ms).toLocaleTimeString(E.config.idioma, { hour: '2-digit', minute: '2-digit' });
+/** O YouTube limitou a internet da pessoa. Não é um erro da música nem do app. */
+export const limitou = (r) => ['youtube-bloqueou', 'site-espere'].includes(r?.erro) && Boolean(r.ate);
+export const textoErro = (r) => (limitou(r) ? t('limite.erro', { hora: hora(r.ate) }) : t(`erros.${r.erro}`, { detalhe: r.detalhe ?? '' }).trim());
 
 // Cria elementos sem HTML em texto: nada do que vem dos arquivos vira código.
 export function h(marca, props = {}, ...filhos) {
@@ -76,7 +79,7 @@ export function embaralhar(l) {
 }
 
 /* Estado único da interface */
-export const E = { deFora: {}, config: {}, bib: null, distro: { nome: '', icone: false }, fone: null, tela: 'inicio', dados: {}, versao: '' };
+export const E = { deFora: {}, config: {}, bib: null, distro: { nome: '' }, fone: null, tela: 'inicio', dados: {}, versao: '' };
 export const dados = () => E.bib?.dados ?? { musicas: {}, albuns: {}, playlists: {}, favoritos: [], historico: [] };
 // E.deFora: músicas abertas por "Abrir com", que não estão na biblioteca.
 export const musica = (id) => dados().musicas[id] ?? E.deFora[id];
