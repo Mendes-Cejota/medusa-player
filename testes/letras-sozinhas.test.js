@@ -164,7 +164,7 @@ async function cena(op = {}) {
     youtube: { textos: async () => { passos.push('youtube'); return op.youtube ? op.youtube() : { descricao: '', legenda: null, duracao: 60 }; } },
     escuta: { temPrograma: async () => true, pronta: async () => op.modelo !== false, escrever: async (o) => { passos.push('ouvir'); return op.ouvir ? op.ouvir(o) : letra('escrita'); } }
   });
-  return { b, p, ids, passos, avisos, config, letra, raiz, fim: () => fsp.rm(raiz, { recursive: true, force: true }) };
+  return { b, p, ids, passos, avisos, config, letra, raiz, fim: async () => { await p._vez; await b._vez; await fsp.rm(raiz, { recursive: true, force: true }); } };
 }
 const falha = (codigo) => async () => { throw Object.assign(new Error(codigo), { codigo }); };
 test('ordem dos caminhos: para no primeiro que der certo', async () => {
