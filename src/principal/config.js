@@ -9,7 +9,7 @@ const PADRAO = {
   monitor: null, // null: ainda não perguntado; 'principal'; ou a identificação do monitor (ver monitores.js)
  
   ouvinte: 'miku', cabelo: 'tema', animacao: 'parado', quantos: 'medio', unica: null, dicaUnica: false, aoPausar: 'tudo', medusaTocando: true, ultimaDanca: null, bandeja: true, semBolinha: false, fundoBolinha: 'tema', gif: null,
-  letraBusca: true, letraModo: 'dupla', letraPara: null, letraAberta: true, ouvirLetra: null,
+  letraBusca: true, letraModo: 'dupla', letraPara: null, letraAberta: true, ouvirLetra: null, modeloEscuta: null,
   introducao: null, // 'nova' (primeira vez), 'anterior' (veio de outra versão) ou 'vista'
   atualizarSozinho: true,
   moduloSozinho: true, // o módulo de download, uma vez por dia

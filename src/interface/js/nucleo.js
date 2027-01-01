@@ -86,6 +86,8 @@ export const musica = (id) => dados().musicas[id] ?? E.deFora[id];
 export const pode = (m) => Boolean(m && (m.deFora || (E.bib?.disponivel && !m.ausente)));
 export const total = () => Object.keys(dados().musicas).length;
 export const ordemNome = (campo) => (a, b) => String(a[campo]).localeCompare(String(b[campo]), E.config.idioma, { sensitivity: 'base', numeric: true });
+/** A capa de uma música. Trocou a capa, troca o endereço. */
+export const urlCapa = (m) => `medusa://capa/${m.id}?v=${m.capaFoto ?? m.mtime}`;
 export const artistaDe = (a) => (a.artista === '*' ? t('albuns.varios') : a.artista);
 
 const ouvintes = {};

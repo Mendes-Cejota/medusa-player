@@ -1,5 +1,25 @@
 # O que mudou
 
+## 1.1.8
+
+- **Tudo o que você criou aparece.** Ao baixar, importar e organizar, as fichas mostram primeiro o que você criou ou usou por último e depois o mais usado. O que acabou de criar já aparece na próxima música.
+- **Ver todos.** Abre a lista inteira ao lado, com busca, capa ou foto, quantidade de músicas e ordem por Recentes, Mais usados ou A a Z. Dá para criar ali mesmo. Vale para gênero, álbum, artista e playlist, também em cada linha de uma playlist.
+- **Nomes iguais não se repetem.** "rap rock" e "Rap Rock" são o mesmo.
+- **Vários artistas na mesma música**, de 1 a 10. Os que o app encontra com segurança no título e no site já vêm marcados. Digite "MC A, MC B, MC C" para criar os três de uma vez, e arraste ou use as setas do teclado para mudar a ordem. O primeiro é o principal.
+- **Cada artista marcado tem a própria página**, com um arquivo só no disco. No álbum, na playlist e na fila a música aparece uma vez. Ao atualizar, nenhum convidado das músicas antigas vira página sozinho.
+- **Em playlist e álbum inteiro:** marque várias músicas e use Acrescentar artistas ou Trocar artistas.
+- **Modificar**, no menu de qualquer música e em Tocando agora: nome, artistas, gênero, álbum, playlists, capa, número da faixa e ano. O arquivo muda de nome e de pasta sem converter o áudio, e a letra, os favoritos e as vezes ouvidas continuam. Tem Desfazer.
+- **Várias músicas de uma vez:** escolha Selecionar no menu, ou clique com Ctrl ou Shift, e use Modificar ou Artistas.
+- **Tirar este artista da música** tira só o nome. Ao apagar do computador, o app avisa de quais páginas a música também sai.
+- **Sincronizar playlists.** Junte duas ou mais em uma só, sem repetir músicas e sem apagar nenhum arquivo. Tem Desfazer.
+- **Ouvir e escrever** marca com Confira as linhas de pouca certeza. Clique para corrigir ali mesmo.
+- **Mais precisa ou Mais rápida**, em Ajustes, para escolher o modelo de Ouvir e escrever nos computadores que aguentam os dois.
+- **A busca da letra** tenta com o artista principal e depois com os outros.
+- Mudou de lugar: Trocar quem canta, Adicionar a uma playlist e Adicionar a um álbum agora ficam dentro de Modificar.
+- Corrigido: o cartão "Música salva!" podia cobrir o botão Continuar da música seguinte.
+
+Criado por Mendes_Cejota. Desenhos e animações: Mendes_Cejota.
+
 ## 1.1.7
 
 - **Menos pedidos ao YouTube.** Uma música fazia até 6 consultas e agora faz até 2. Em playlist, eram até 4 por música e agora são até 2. A letra, a foto e a repetição do mesmo link aproveitam o que já veio.

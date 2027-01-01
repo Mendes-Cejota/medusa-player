@@ -53,16 +53,16 @@ export class Letras {
     return this._mudar(id, (velha) => {
       if (temMinha(velha) && !trocar) throw erro('letra-sua');
       const minha = !SOZINHAS.includes(nova.origem), linhas = nova.linhas;
-      return { linhas, tempos: nova.tempos, instrumental: nova.instrumental, duracao: nova.duracao, origem: nova.origem, fonte: nova.fonte, idioma: nova.idioma ?? idiomaDe(linhas), minha, traducoes: nova.traducoes ?? {}, ajuste: AJUSTE };
+      return { linhas, tempos: nova.tempos, conferir: nova.conferir, instrumental: nova.instrumental, duracao: nova.duracao, origem: nova.origem, fonte: nova.fonte, idioma: nova.idioma ?? idiomaDe(linhas), minha, traducoes: nova.traducoes ?? {}, ajuste: AJUSTE };
     });
   }
   // Correção feita na tela: original, tempos e, se houver, a tradução de um idioma.
-  corrigir(id, { linhas, tempos, para, traducao }) {
+  corrigir(id, { linhas, tempos, para, traducao, certa = null }) {
     return this._mudar(id, (v) => {
       if (!v) throw erro('nao-existe');
       const mudou = JSON.stringify(linhas) !== JSON.stringify(v.linhas), mapa = mapaDeLinhas(v.linhas, linhas), r = { ...v, linhas, tempos, minha: v.minha || mudou, instrumental: false, traducoes: {} };
       // O que falta conferir acompanha a frase. Com outro tempo, ela já foi conferida.
-      if (v.conferir) r.conferir = mapa.map((i, j) => (v.conferir.includes(i) && tempos?.[j] === v.tempos?.[i] ? j : -1)).filter((j) => j >= 0);
+      if (v.conferir) r.conferir = mapa.map((i, j) => (v.conferir.includes(i) && tempos?.[j] === v.tempos?.[i] ? j : -1)).filter((j) => j >= 0 && j !== certa);
       // As traduções acompanham as frases que ficaram.
       for (const [k, t] of Object.entries(v.traducoes)) r.traducoes[k] = { ...t, linhas: mapa.map((i) => (i < 0 ? '' : t.linhas[i])), corrigidas: mapa.map((i, j) => (t.corrigidas.includes(i) ? j : -1)).filter((j) => j >= 0) };
       if (para && traducao?.some(Boolean)) {

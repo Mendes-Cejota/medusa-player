@@ -23,9 +23,32 @@
 <img src="docs/telas/artistas.gif" alt="Artists carousel moving from one artist to another" width="100%">
 </div>
 
-## 🔄 What's new in 1.1.7
+## 🔄 What's new in 1.1.8
 
-🎤 **Your lyrics now follow the song, and downloads are steadier** when YouTube limits your internet.
+**See everything you created, choose every artist on a song, and change anything after downloading.**
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/telas/ver-todos.png" alt="See all panel beside the artist question" width="100%"><br><b>📚 See all</b></td>
+<td width="33%" valign="top"><img src="docs/telas/varios-artistas.png" alt="An artist page with songs by several artists" width="100%"><br><b>🎙️ Several artists</b></td>
+<td width="33%" valign="top"><img src="docs/telas/modificar.png" alt="Edit window, with name, artists, genre and album" width="100%"><br><b>✏️ Edit</b></td>
+</tr>
+</table>
+
+- 📚 **See all.** What you created last comes first, and the full list opens beside it, with search.
+- 🎙️ **Several artists on one song.** Choose 1 to 10. The song shows on each one's page, with a single file on disk.
+- ✏️ **Edit.** Name, artists, genre, album, cover and playlists, after downloading. The audio is not converted, and you can undo it.
+- ✅ **Many at once.** Select songs and change them all together.
+- 🔀 **Sync playlists.** Turn two or more into one, with no repeated songs and no deleted files.
+- 🔎 **Check.** In lyrics written by the app, click the marked lines to fix them.
+
+**ℹ️ Good to know**
+
+- Guests on your older songs do not get a page by themselves. To give them one, add them in **Edit**.
+- **Change who sings** and **Add to a playlist** are now inside **Edit**.
+- Lyrics written by the app can still have mistakes, mostly in funk and very fast songs.
+
+### 🔄 From 1.1.7
 
 <table>
 <tr>
@@ -44,55 +67,6 @@
 - 🔄 **The download module updates itself.** You can turn this off in Settings.
 - 💬 **Clearer messages** for each problem: YouTube limit, removed video, no internet and old module.
 - 🐛 The desktop environment's icon showed up instead of the system's.
-
-**ℹ️ Good to know**
-
-- YouTube can still limit downloads. The app makes fewer requests and waits for the right time.
-- In a chorus that repeats a lot, the lyrics may be off for a few seconds. Use **Set timing by hand**.
-- On SoundCloud, many songs only have a preview. In that case, the app does not download them.
-- **Sync lyrics** downloads a model just once: 190 MB or 574 MB, depending on the computer. The app shows the size and asks first.
-
-### 🔄 From 1.1.6
-
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/telas/sincronizar.png" alt="Sync: select the ones that are the same" width="100%"><br><b>Sync: select the ones that are the same</b></td>
-<td width="33%" valign="top"><img src="docs/telas/sincronizar-confirmar.png" alt="Choose the name that stays" width="100%"><br><b>Choose the name that stays</b></td>
-<td width="33%" valign="top"><img src="docs/telas/foto-link.png" alt="Paste an image link" width="100%"><br><b>Paste an image link</b></td>
-</tr>
-</table>
-
-- **Sync.** In Artists and Albums, click the ones that are the same and bring everything under one name. The files are updated too, and Undo brings everything back.
-- **Photo from a link.** In Change photo, use Paste image link. It can come from any site that shows the image without an account.
-- **The artist is who sings.** Producers and guests no longer get their own card. Guests show next to the name, and production is in the song's Details.
-- **Featured on.** On an artist's page, the songs where they are a guest are listed apart.
-- **Check this.** When it is not clear who sings, the app tells you and lets you choose.
-- **Repeated songs.** The app tells you before downloading again and shows the ones you already have side by side. Nothing is deleted by itself.
-- **Steadier downloads.** If the site refuses for a moment, the app tries once more. Errors are saved on your computer, in Settings.
-- Fix: with several artists, the names stay on a single line.
-
-### 🎤 From 1.1.5
-
-🎤 **Your artists now have their own screen**, with photos, albums and songs. And when you download a playlist, you can sort it by album, by artist or both.
-
-<table>
-<tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/artista-claro.png"><img src="docs/telas/artista-escuro.png" alt="An artist's page, with the album and its songs inside" width="100%"></picture><br>
-<b>🎤 Artists screen with a carousel</b><br>It moves up and down: use the arrows, the mouse wheel, the keyboard, or drag. Two buttons play everything by the artist or add it to the queue. Click the photo to open their page, with the albums and the songs inside.</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/foto-artista-claro.png"><img src="docs/telas/foto-artista-escuro.png" alt="Window for adjusting the artist photo" width="100%"></picture><br>
-<b>🖼️ Artist photo</b><br>The app looks for a photo, or you choose one: an image from your computer or an album cover. Adjust it before saving. Changed your mind? <b>Undo</b>.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/passo2-claro.png"><img src="docs/telas/passo2-escuro.png" alt="Albums and artists step, with both options on" width="100%"></picture><br>
-<b>💿 Sort by album, by artist or both</b><br>Works for a playlist or a whole album. Both options start on, and the app remembers your last choice. The genre still applies too.</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/escolher-claro.png"><img src="docs/telas/escolher-escuro.png" alt="List for choosing or creating an album" width="100%"></picture><br>
-<b>➕ Create or choose albums and artists</b><br>Use the small arrow next to each song, or select several and change them all at once.</td>
-</tr>
-</table>
-
-- 🔗 **Download works by link only.** The options to send a file and paste a list are gone.
-- 👀 **Easier to read.** Panels and text are clearer while the Medusas dance.
-- 👤 **An artist's name opens their page** from lists, albums and the bottom bar. There you can rename and merge duplicates.
 
 ## ✨ What it does
 
@@ -151,6 +125,7 @@ Works with external drives and USB sticks. Unplug one, and the music comes back 
 <summary><b>See the full list</b></summary>
 
 - **Artists:** photo, albums and songs for each one. You can rename and merge duplicates, with Undo.
+- **Several artists and Edit:** up to 10 per song, each with their own page. Change the name, artists, genre, album, cover and playlists whenever you want, in one song or many.
 - **Albums and artists when downloading:** sort by one, the other or both, and change several songs at once.
 - **Lyrics:** they follow the song, with the original and a translation in Portuguese, English or Spanish. You can edit, paste, upload TXT or LRC, minimize them and adjust them for slowed versions.
 - **Moving covers:** gentle motion, your own GIF or video, or a piece of the music video.
@@ -274,7 +249,7 @@ Medusa Player is written in **JavaScript** (modern ES modules), with **HTML** an
 1. **LRCLIB:** cleans the title ("Official Video", "Remaster", channel name), tries variations and checks artist and length. A similar but wrong answer is refused.
 2. **Video captions:** if the song came from a link, it uses captions made by people.
 3. **Video description:** uses the lyrics when they are written there.
-4. **Listen and write:** finds the parts with voice, transcribes them with Whisper and times each line. The screen warns that there may be mistakes. The model is downloaded once, only if you want it (190 MB or 574 MB).
+4. **Listen and write:** finds the parts with voice, transcribes them with Whisper and times each line. Uncertain lines are marked with **Check**. The model is downloaded once, only if you want it (190 MB or 574 MB).
 
 Lyrics you write or fix are never replaced.
 

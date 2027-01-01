@@ -188,11 +188,13 @@ export class Playlists {
     const canal = x.canal ? { canal: x.canal } : {};
     const sobre = { ...canal, ...(x.producao?.length ? { producao: x.producao } : {}), ...(x.confira ? { confira: true } : {}) };
     if (!s) return { ...sobre, ...(x.artistas?.length ? { artistas: x.artistas } : {}) };
-    const meu = q.artistas && Object.hasOwn(q.artistas, x.i) ? limparArtista(nome(q.artistas[x.i])) : '';
-    const deles = nomesDaMusica({ artista: x.artista, artistas: x.artistas, titulo: '' }), l = meu ? [meu, ...deles.slice(1).filter((n) => chaveArtista(n) !== chaveArtista(meu))] : deles;
+    // Uma lista: a pessoa marcou um por um, e todos ficam confirmados. Um nome só é o principal.
+    const escolhidos = q.artistas && Object.hasOwn(q.artistas, x.i) && Array.isArray(q.artistas[x.i]) ? q.artistas[x.i].slice(0, 10).map((n) => limparArtista(nome(n))).filter(Boolean) : null;
+    const meu = !escolhidos && q.artistas && Object.hasOwn(q.artistas, x.i) ? limparArtista(nome(q.artistas[x.i])) : '';
+    const deles = nomesDaMusica({ artista: x.artista, artistas: x.artistas, titulo: '' }), l = escolhidos?.length ? escolhidos : meu ? [meu, ...deles.slice(1).filter((n) => chaveArtista(n) !== chaveArtista(meu))] : deles;
     const ref = s.album && q.doAlbum && Object.hasOwn(q.doAlbum, x.i) ? q.doAlbum[x.i] : undefined;
-    if (meu) delete sobre.confira;
-    return { ...sobre, artistas: l, ...(meu ? { artista: l.join(', '), principal: meu, artistaMeu: true } : {}), ...(ref === '' ? { semAlbum: true } : typeof ref === 'string' && s.destinos[ref] ? { destino: ref } : {}) };
+    if (meu || escolhidos?.length) delete sobre.confira;
+    return { ...sobre, artistas: l, ...(escolhidos?.length ? { artista: l.join(', '), principal: l[0], artistaMeu: true, marcados: true } : meu ? { artista: l.join(', '), principal: meu, artistaMeu: true } : {}), ...(ref === '' ? { semAlbum: true } : typeof ref === 'string' && s.destinos[ref] ? { destino: ref } : {}) };
   }
 
   /** Confere tudo o que a tela mandou e põe na fila. */

@@ -73,9 +73,9 @@ function pagina(a) {
   const [fila] = acoesArtista(a.k);
   const partes = [...albuns.map(({ y, l }) => h('section', { class: 'album-artista' }, h('div', { class: 'topo-album vidro' },
     h('button', { type: 'button', 'data-foco': `a:${y.id}`, onclick: () => { L.album = y.id; L.albumDe = a.k; avisar('ir', 'albuns'); } }, capa(capaDe(y)), h('span', {}, h('b', {}, y.nome), h('small', {}, t('comum.musicas', { n: l.length })))),
-    h('span', { class: 'acoes-topo' }, acoesAlbum(y.id, 20))), listaMusicas(l, { chave: `ar${y.id}` }))),
-  ...(soltas.length ? [h('section', { class: 'album-artista soltas' }, h('h2', {}, x('soltas')), listaMusicas(soltas, { chave: 'ar' }))] : []),
-  ...(a.participa.length ? [h('section', { class: 'album-artista soltas participa' }, h('h2', {}, t('sinc.participacoes')), listaMusicas([...a.participa].sort((p, q) => ordemNome('titulo')(musica(p), musica(q))), { chave: 'arp' }))] : [])];
+    h('span', { class: 'acoes-topo' }, acoesAlbum(y.id, 20))), listaMusicas(l, { chave: `ar${y.id}`, artista: a }))),
+  ...(soltas.length ? [h('section', { class: 'album-artista soltas' }, h('h2', {}, x('soltas')), listaMusicas(soltas, { chave: 'ar', artista: a }))] : []),
+  ...(a.participa.length ? [h('section', { class: 'album-artista soltas participa' }, h('h2', {}, t('sinc.participacoes')), listaMusicas([...a.participa].sort((p, q) => ordemNome('titulo')(musica(p), musica(q))), { chave: 'arp', artista: a }))] : [])];
   const porNaFila = pilula(x('porNaFila'), () => fila.click(), { icone: 'porAlbum', foco: 'ar:fila' });
   return detalhe({ nome: a.nome, sub: null, ids, desenho: foto, voltar, ctx: { chave: 'ar' }, classe: 'pagina-artista', acoes: [porNaFila, pilula(t('playlists.renomear'), renomear, { foco: 'ar:renomear' }), artistas().por.size > 1 ? pilula(t('sinc.botao'), () => { L.artista = null; L.artistaCentro = a.k; comecar('artistas', [a.k]); }, { icone: 'sincronizar', foco: 'sinc', disabled: !E.bib.disponivel }) : null], antes: [caixaFotos({ curta: true })], partes });
 }

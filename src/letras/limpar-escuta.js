@@ -71,11 +71,13 @@ export function limparEscuta(trechos, { voz = [], duracao = 0, dica = '' } = {})
   return l;
 }
 // Sobrou letra, ou a música é instrumental?
+// Abaixo disto, mais da metade das linhas saiu errada (medido em 10 músicas com letra conhecida). A tela pede para conferir.
+export const POUCA_CERTEZA = 0.8;
 export function montarLetra(l, { idioma, duracao = 0 } = {}) {
   const palavras = l.flatMap((x) => chaveNome(x.texto).split(' ')).filter(Boolean), diferentes = new Set(palavras);
   if (l.length < 2 || palavras.length < 8 || diferentes.size < 4) return { linhas: [], tempos: null, instrumental: true, idioma: null, duracao, origem: 'escrita' };
-  const linhas = [], tempos = [];
+  const linhas = [], tempos = [], conferir = [];
   // Uma pausa grande vira uma linha em branco, como em uma letra comum.
-  l.forEach((x, i) => { if (i && x.t - l[i - 1].t > 16) { linhas.push(''); tempos.push(null); } linhas.push(x.texto); tempos.push(x.t); });
-  return { linhas, tempos, instrumental: false, idioma: idiomaDe(linhas) ?? (IDIOMAS_LETRA.includes(idioma) ? idioma : null), duracao, origem: 'escrita' };
+  l.forEach((x, i) => { if (i && x.t - l[i - 1].t > 16) { linhas.push(''); tempos.push(null); } if (x.p < POUCA_CERTEZA) conferir.push(linhas.length); linhas.push(x.texto); tempos.push(x.t); });
+  return { linhas, tempos, ...(conferir.length ? { conferir } : {}), instrumental: false, idioma: idiomaDe(linhas) ?? (IDIOMAS_LETRA.includes(idioma) ? idioma : null), duracao, origem: 'escrita' };
 }

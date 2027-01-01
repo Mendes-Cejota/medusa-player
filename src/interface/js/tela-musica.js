@@ -1,7 +1,7 @@
 // Tocando agora: a capa, os comandos e a letra acompanhando a música.
 import { E, h, t, icone, tempo, avisar, tamanho, textoErro, musica } from './nucleo.js';
 import * as P from './tocador.js';
-import { barra, barraMusica, botao, pilula, ficha, coracao, pedir, recado, dialogo, confirmar, aviso, menuDe } from './pecas.js';
+import { barra, barraMusica, botao, pilula, ficha, coracao, pedir, recado, dialogo, confirmar, aviso, menuDe, menuMusica } from './pecas.js';
 import { comecarMarcas, telaMarcar, teclaDeMarcar, posicaoDeMarcar } from './marcar-letra.js';
 import { capaViva, escolhaDe, conferirCapas, calmo } from './capa-viva.js';
 import { lerLetra, linhasCruas, encaixar, realinhar, idiomaDe, linhaAtual, quandoToca, versao, escalaPara, paraOnde, naoCantada, IDIOMAS_LETRA } from './letra-base.js';
@@ -288,6 +288,14 @@ async function salvarEdicao() {
   receber(id, n);
   recado(t('letra.salva'));
 }
+// A linha de pouca certeza: a pessoa corrige ali mesmo, ou diz que está certa.
+async function conferirLinha(i) {
+  const id = S.id, l = S.letra, antes = l.linhas[i], campo = h('input', { type: 'text', class: 'campo', 'aria-label': t('procura.linha'), value: antes, maxlength: 300, autofocus: true });
+  const v = await dialogo(t('procura.linha'), h('div', { class: 'coluna' }, h('p', {}, t('procura.linhaTexto')), campo), [{ texto: t('comum.cancelar') }, { texto: t('sincLetra.salvar'), principal: true, valor: () => campo.value.trim() || antes }]);
+  if (!v || !valeAqui(id) || S.letra?.linhas[i] !== antes) return;
+  const n = await pedir(M().corrigir(id, { linhas: S.letra.linhas.map((x, j) => (j === i ? v : x)), tempos: S.letra.tempos, certa: i }));
+  if (n && valeAqui(id)) receber(id, n);
+}
 async function ouvirDeNovo() {
   const id = S.id;
   if (!(await garantirEscuta()) || !valeAqui(id) || (await pedir(M().apagar(id))) === undefined) return;
@@ -416,9 +424,10 @@ function comLetra() {
   const caixa = l.tempos && v.modificada && !v.segue && !S.semAviso ? h('div', { class: 'aviso-letra', role: 'status' }, h('div', {}, h('b', {}, t(S.naoDeu ? 'letra.naoDeu' : 'letra.modificada')), h('br'), t(S.naoDeu ? 'letra.naoDeuTexto' : 'letra.modificadaTexto')),
     S.naoDeu ? h('button', { type: 'button', 'data-foco': 'letra:normal', onclick: () => { S.semAviso = true; refazer(); } }, t('letra.voltarTexto')) : h('button', { type: 'button', 'data-foco': 'letra:tentar', onclick: tentar }, t('letra.tentar'))) : null;
   const cab = h('div', { class: 'cab-letra' }, h('button', { type: 'button', title: t('letra.trocarIdioma'), 'aria-label': `${l.idioma ? t('letra.original', { lingua: t(`letra.nome.${l.idioma}`) }) : t('letra.originalSem')}. ${t('letra.trocarIdioma')}`, 'data-foco': 'letra:idioma', onclick: trocarIdioma }, l.idioma ? t('letra.original', { lingua: t(`letra.nome.${l.idioma}`) }) : t('letra.originalSem'), icone('lapis', 14)), dupla && l.idioma ? h('span', {}, t('letra.traducao', { lingua: t(`letra.nome.${para}`) })) : null);
+  const escrita = l.origem === 'escrita';
   linhas = l.linhas.map((x, i) => {
     const clica = v.segue && l.tempos[i] !== null && x;
-    return h(clica ? 'button' : 'div', { type: clica ? 'button' : null, class: `verso${x ? '' : ' pausa'}`, 'data-linha': clica ? '' : null, onclick: clica ? () => irParaLinha(i) : null }, h('span', { lang: l.idioma }, x, l.conferir?.includes(i) ? h('small', { class: 'confira-linha' }, t('sincLetra.confira')) : null), tr ? h('span', { lang: para }, tr.linhas[i]) : null);
+    return h(clica ? 'button' : 'div', { type: clica ? 'button' : null, class: `verso${x ? '' : ' pausa'}`, 'data-linha': clica ? '' : null, onclick: clica ? () => irParaLinha(i) : null }, h('span', { lang: l.idioma }, x, l.conferir?.includes(i) ? (escrita ? h('small', { class: 'confira-linha clica', role: 'button', tabindex: '0', title: t('procura.linha'), onclick: (e) => { e.stopPropagation(); conferirLinha(i); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); conferirLinha(i); } } }, t('sincLetra.confira')) : h('small', { class: 'confira-linha' }, t('sincLetra.confira'))) : null), tr ? h('span', { lang: para }, tr.linhas[i]) : null);
   });
   ativa = -2;
   corpo = h('div', { class: 'versos', 'data-segue': v.segue ? '1' : null, onwheel: rolou, onpointerdown: (e) => { if (e.target === corpo) rolou(); }, onkeydown: rolou, ontouchmove: rolou, tabindex: v.segue ? null : '0' }, linhas);
@@ -427,9 +436,8 @@ function comLetra() {
   const base = escalaPara(musicaDaVez(), l.duracao) ?? 1;
   // Para a direita, a letra anda mais rápido: a escala dos tempos diminui.
   const fino = esticada ? h('div', { class: 'fino' }, h('span', {}, t('letra.velocidade')), barra(t('letra.velocidade'), { min: 90, max: 110, valor: Math.max(90, Math.min(110, base / k * 100)), passo: 0.1, classe: 'branca', texto: () => valor.textContent, aoMover: (x) => { valor.textContent = mostraK(base / (x / 100)); ajustar({ escala: base / (x / 100) }); } }), valor, claro(t('letra.voltarTexto'), () => { ajustar({ acompanhar: false }); S.semAviso = false; refazer(); }, { 'data-foco': 'letra:normal' })) : null;
-  const escrita = l.origem === 'escrita' && !l.minha;
   const anda = S.sinc !== null || modelo !== null, n = Math.floor((modelo ?? S.sinc ?? 0) * 100), marcadas = l.conferir?.length ?? 0;
-  const texto = anda ? textoDaParte() : marcadas && v.segue ? t('sincLetra.faltaConferir', { n: marcadas }) : escrita ? t('procura.podeErro') : !l.tempos ? t('letra.semTempoAviso') : !v.segue ? t('letra.role') : esticada && Math.abs(k - 1) > 0.001 ? t('letra.ajustada') : t('letra.acompanha');
+  const texto = anda ? textoDaParte() : marcadas && v.segue ? t(escrita ? 'procura.faltaConferir' : 'sincLetra.faltaConferir', { n: marcadas }) : escrita && !l.minha ? t('procura.podeErro') : !l.tempos ? t('letra.semTempoAviso') : !v.segue ? t('letra.role') : esticada && Math.abs(k - 1) > 0.001 ? t('letra.ajustada') : t('letra.acompanha');
   return [topo, caixa, cab, h('div', { class: `area-versos${dupla ? ' dupla' : ''}${dupla && !tr ? ' sem-traducao' : ''}` }, corpo, dupla && !tr ? ladoDaTraducao() : null), fino,
     anda ? h('div', { id: 'parte-letra', class: 'parte-letra', role: 'progressbar', 'aria-label': t('sincLetra.botao'), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': n }, h('i', { estilo: { width: `${n}%` } })) : null,
     h('div', { class: 'pe-letra' }, h('span', {}, h('span', { id: anda ? 'texto-parte' : null, role: anda ? 'status' : null }, texto), tr?.automatica ? h('small', {}, t('letra.automatica')) : null), barraBotoes(v.segue ? [claro(t('letra.atrasar'), () => deslocar(0.5), { 'aria-label': t('letra.atrasarRot'), 'data-foco': 'letra:atrasar' }), claro(t('letra.adiantar'), () => deslocar(-0.5), { 'aria-label': t('letra.adiantarRot'), 'data-foco': 'letra:adiantar' })] : null, anda ? claro(t('comum.cancelar'), () => (modelo !== null ? O().cancelar() : pedir(M().sincParar(S.id))), { 'data-foco': 'letra:sinc-parar' }) : l.tempos ? null : branco(t('sincLetra.botao'), () => sincronizarLetra(S.id), { 'data-foco': 'letra:sinc' }), claro(t('letra.editar'), abrirEditor, { 'data-foco': 'letra:editar' }), claro(icone('pontos', 20), (e) => maisDaLetra(e.currentTarget), { 'data-foco': 'letra:mais', 'aria-label': t('sincLetra.mais'), title: t('sincLetra.mais'), 'aria-haspopup': 'menu' })))];
@@ -452,6 +460,7 @@ function comandos() {
   const rep = { nao: 'repetirNao', todas: 'repetirTodas', uma: 'repetirUma' }[P.T.repetir];
   return h('div', { class: 'comandos' }, botao('redondo', t('player.aleatorio'), icone('aleatorio', 21, { traco: 2 }), () => P.aleatorio(), { 'aria-pressed': String(P.T.aleatorio), 'data-foco': 'p:ale' }), botao('medio', t('player.anterior'), icone('anterior', 34), P.anterior, { 'data-foco': 'p:ant' }), botao('enorme', t(P.tocando() ? 'player.pausar' : 'player.tocar'), icone(P.tocando() ? 'pausar' : 'tocar', 34), P.alternar, { 'data-foco': 'p:play' }), botao('medio', t('player.proxima'), icone('proxima', 34), () => P.proxima(), { 'data-foco': 'p:pro' }), botao('redondo repetir', t(`player.${rep}`), [icone('repetir', 21, { traco: 2 }), P.T.repetir === 'uma' ? h('i', {}, '1') : null], P.repetir, { 'aria-pressed': String(P.T.repetir !== 'nao'), 'data-foco': 'p:rep' }));
 }
+const maisDaMusica = (m) => { const b = botao('redondo', t('musica.opcoes', { titulo: m.titulo }), icone('pontos', 24), () => menuMusica(musica(m.id) ?? m, b, { marcar: {} }), { 'data-foco': 'p:opcoes' }); return b; };
 export function tocando() {
   const m = P.atual();
   if (!m) { S = vazio(null); painel = null; return h('div', { class: 'pagina' }, h('header', { class: 'cabeca' }, h('h1', {}, t('menu.tocando'))), h('p', { class: 'vazio-texto' }, t('fila.vazia'))); }
@@ -463,7 +472,7 @@ export function tocando() {
   const e = h('div', { class: `tocando${so ? ' so-capa' : ''}` },
     h('section', { class: 'lado-musica', 'aria-label': t('menu.tocando') },
       h('div', { class: 'com-capa' }, capaViva(m, m.deFora ? undefined : escolhaDe(m.id), m.album || m.titulo), m.deFora ? null : h('button', { type: 'button', class: 'mudar-capa', 'aria-label': t('capaviva.abrir'), title: t('capaviva.abrir'), 'data-foco': 'p:capa', onclick: () => avisar('ir', 'capaviva') }, icone('brilho', 20))),
-      h('div', { class: 'nome-e-coracao' }, h('div', {}, h('h1', { title: m.titulo }, m.titulo), h('p', { class: 'sub', title: nomesTodos(m) }, nomesComLink(m, true))), coracao(m.id, 24)),
+      h('div', { class: 'nome-e-coracao' }, h('div', {}, h('h1', { title: m.titulo }, m.titulo), h('p', { class: 'sub', title: nomesTodos(m) }, nomesComLink(m, true))), coracao(m.id, 24), m.deFora ? null : maisDaMusica(m)),
       h('div', { class: 'tempos' }, agora, pos, fim), com,
       h('div', { class: 'volume-linha' }, botao('redondo', t('player.menos'), icone('somBaixo', 20, { traco: 2 }), () => P.volume(P.T.volume - 0.1), { 'data-foco': 'p:menos' }), vol, botao('redondo', t('player.mais'), icone('som', 22, { traco: 2 }), () => P.volume(P.T.volume + 0.1), { 'data-foco': 'p:mais' }))),
     painel, m.deFora ? h('div', { class: 'nota-fora' }, h('span', {}, t('abrirCom.naoSalva')), pilula(t('abrirCom.importar'), () => avisar('importar-de-fora', [m]), { foco: 'importar' })) : so ? h('button', { type: 'button', class: 'barrinha-letra', 'aria-label': t('procura.maximizar'), 'data-foco': 'letra:abrir', onclick: () => abrirLetra(true) }, h('span', {}, t('letra.campo')), icone('expandir', 22, { traco: 2.2 })) : null);

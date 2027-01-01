@@ -132,8 +132,6 @@
   "opcoes": "Opções de {titulo}",
   "tocarDepois": "Tocar em seguida",
   "porNaFila": "Adicionar à fila",
-  "porPlaylist": "Adicionar a uma playlist",
-  "porAlbum": "Adicionar a um álbum",
   "tirarPlaylist": "Tirar desta playlist",
   "tirarAlbum": "Tirar deste álbum",
   "mostrar": "Mostrar na pasta",
@@ -142,9 +140,11 @@
   "removerTexto": "O arquivo de {titulo} vai para a lixeira, e a música sai dos álbuns e das playlists.",
   "indisponivel": "Indisponível",
   "naFila": "{titulo} entrou na fila.",
-  "adicionada": "Música adicionada.",
   "removida": "A música foi para a lixeira.",
-  "naoToca": "Não consegui tocar {titulo}. O arquivo pode estar estragado ou em um formato sem suporte."
+  "naoToca": "Não consegui tocar {titulo}. O arquivo pode estar estragado ou em um formato sem suporte.",
+  "selecionar": "Selecionar",
+  "saiTambem": "Ela também sai da página de {nomes}.",
+  "adicionada": "Música adicionada."
  },
  "baixar": {
   "titulo": "Baixar música",
@@ -199,9 +199,6 @@
   "p4": "Quer a letra desta música?",
   "p4t": "Dá para mudar ou colocar depois.",
   "limpar": "Limpar e cancelar",
-  "p5": "De quem é esta música?",
-  "p5t": "No link está {artista}. Você pode trocar.",
-  "p5s": "O link não diz o artista. Escolha ou crie.",
   "novoArtista": "Criar artista"
  },
  "discos": {
@@ -342,7 +339,9 @@
   "musicas_um": "{n} música",
   "musicas_outros": "{n} músicas",
   "fechar": "Fechar",
-  "min": "{n} min"
+  "min": "{n} min",
+  "playlists_um": "{n} playlist",
+  "playlists_outros": "{n} playlists"
  },
  "sandbox": {
   "titulo": "O app está sem a proteção do sandbox",
@@ -435,7 +434,12 @@
   "foto-link": "Este link não serve. Copie o endereço da imagem no site e cole de novo.",
   "foto-site": "Este site não entregou a imagem. Abra a imagem, clique com o botão direito, copie o endereço dela e cole aqui.",
   "ja-escolhendo": "A janela de escolher arquivo já está aberta. Ela pode estar atrás desta.",
-  "youtube-recusou": "O site recusou este download agora. Tentei duas vezes. Espere alguns minutos e tente de novo."
+  "youtube-recusou": "O site recusou este download agora. Tentei duas vezes. Espere alguns minutos e tente de novo.",
+  "muitos-artistas": "No máximo 10 artistas em cada música.",
+  "arquivo-sumiu": "Não achei o arquivo de {detalhe}. Nada mudou.",
+  "arquivo-protegido": "O arquivo de {detalhe} está protegido contra mudanças. Nada mudou.",
+  "album-sem-capa": "Este álbum ainda não tem capa.",
+  "modificar-depois": "O disco saiu no meio. Eu termino esta mudança quando ele voltar."
  },
  "bolinha": {
   "pergunta": "Minimizar para onde?",
@@ -573,6 +577,18 @@
    [
     "Tirei o HD e as músicas sumiram.",
     "Elas voltam sozinhas quando você conectar o HD de novo."
+   ],
+   [
+    "Como mudo o nome, a capa ou o gênero de uma música?",
+    "Nos três pontinhos da música, clique em Modificar. Ela continua com a letra, o favorito e as vezes ouvidas, e o áudio não é mexido. Para várias de uma vez, use Selecionar ou segure Ctrl e clique."
+   ],
+   [
+    "A música tem vários MCs. Como coloco todos?",
+    "Nos três pontinhos, clique em Artistas e marque de 1 a 10. O arquivo é um só, e a música aparece na página de cada um."
+   ],
+   [
+    "Qual é a diferença entre Artistas e Sincronizar?",
+    "Artistas é para quem canta junto na mesma música. Sincronizar junta dois nomes da mesma pessoa, dois álbuns ou duas playlists. Os dois têm Desfazer."
    ],
    [
     "De onde vem a letra?",
@@ -1142,6 +1158,10 @@
   "nadaCopiado": "Não há nenhum texto copiado.",
   "enviar": "Enviar TXT",
   "outroNome": "Outro nome",
+  "linha": "Conferir esta linha",
+  "linhaTexto": "Corrija o que estiver errado. Se já estiver certo, é só salvar.",
+  "faltaConferir_um": "Letra escrita pelo Medusa. {n} linha com pouca certeza: clique em Confira.",
+  "faltaConferir_outros": "Letra escrita pelo Medusa. {n} linhas com pouca certeza: clique em Confira.",
   "podeErro": "Letra escrita pelo Medusa. Pode ter erros.",
   "pronta": "A letra de {titulo} ficou pronta.",
   "escrevi": "Escrevi a letra desta música.",
@@ -1175,6 +1195,9 @@
   "escuta": "Ouvir e escrever",
   "escutaTexto": "Escreve a letra ouvindo a música, neste computador. Os arquivos ocupam {tam}.",
   "escutaVazia": "Escreve a letra ouvindo a música, neste computador. Precisa baixar {tam}, uma vez só.",
+  "maisRapida": "Mais rápida ({tam})",
+  "maisPrecisa": "Mais precisa ({tam})",
+  "escutaQual": "Mais rápida ou mais precisa",
   "escutaSozinha": "Escrever sozinho",
   "escutaPedir": "Só quando eu pedir",
   "escutaApagar": "Apagar o ouvinte",
@@ -1603,7 +1626,6 @@
   "trocarAlbumDe": "Trocar o álbum de {titulo}. Agora: {album}",
   "trocarArtistaDe": "Trocar o artista de {titulo}. Agora: {artista}",
   "trocarAlbum": "Trocar álbum",
-  "trocarArtista": "Trocar artista",
   "marcar": "Marcar {titulo}",
   "escolhidas_um": "{n} marcada",
   "escolhidas_outros": "{n} marcadas",
@@ -1669,7 +1691,6 @@
   "genero": "Gênero",
   "duracao": "Duração",
   "arquivo": "Arquivo",
-  "trocarQuem": "Trocar quem canta",
   "quemCanta": "Quem canta esta música?",
   "escolhido": "Agora é de {nome}.",
   "conjunto_um": "Quase todas são de {nome}. Usar {nome} também na que veio com outro nome?",
@@ -1679,7 +1700,7 @@
   "ajuste": "Sincronizar artistas e álbuns",
   "ultima_um": "Última vez: {n} música em {nome}. Dá para desfazer até a próxima.",
   "ultima_outros": "Última vez: {n} músicas em {nome}. Dá para desfazer até a próxima.",
-  "semUltima": "O botão fica em Artistas e em Álbuns, ao lado da busca. A última vez aparece aqui, para desfazer.",
+  "semUltima": "O botão fica em Artistas, Álbuns e Playlists. A última vez em Artistas ou Álbuns aparece aqui, para desfazer.",
   "regras_um": "{n} escolha lembrada",
   "regras_outros": "{n} escolhas lembradas",
   "regrasTitulo": "Escolhas lembradas",
@@ -1701,7 +1722,14 @@
    "erro": "não gravou"
   },
   "deNovo": "Tentar de novo",
-  "falhasOk": "Pronto. Todos os arquivos estão atualizados."
+  "falhasOk": "Pronto. Todos os arquivos estão atualizados.",
+  "cliquePlaylists": "Clique nas playlists que vão virar uma só",
+  "tituloPlaylists": "Sincronizar playlists",
+  "repetidasUma_um": "{n} repetida que entra uma vez só",
+  "repetidasUma_outros": "{n} repetidas que entram uma vez só",
+  "capaPlaylist": "Capa da playlist",
+  "nadaApagado": "Nenhuma música e nenhum arquivo é apagado.",
+  "prontoPlaylists": "Pronto. {n} playlists viraram {nome}."
  },
  "limite": {
   "guardei": "O YouTube está limitando a sua internet agora. Guardei esta música e vou baixar sozinho quando liberar.",
@@ -1802,5 +1830,62 @@
   "antes": "Adiantar esta linha",
   "depois": "Atrasar esta linha",
   "ouvir": "Ouvir"
+ },
+ "escolhas": {
+  "verTodos": "Ver todos ({n})",
+  "recentes": "Recentes",
+  "usados": "Mais usados",
+  "az": "A a Z",
+  "ordem": "Ordem da lista",
+  "buscar": "Buscar",
+  "nada": "Nada com esse nome. Crie abaixo.",
+  "pronto": "Pronto",
+  "criarOs": "Criar os {n}",
+  "maximo": "No máximo 10 artistas",
+  "principal": "Principal",
+  "ninguem": "Ninguém escolhido ainda",
+  "escolhidos": "Artistas escolhidos, em ordem",
+  "lugar": "{n} de {total}",
+  "comMover": "Use as setas para mudar a ordem",
+  "tirar": "Tirar {nome}",
+  "digite": "Digite um ou vários nomes",
+  "quem": "Quem canta nesta música?",
+  "quemTexto": "Marque de 1 a 10. O primeiro é o principal, e a música aparece na página de todos.",
+  "acrescentar": "Acrescentar artistas",
+  "trocar": "Trocar artistas",
+  "fotoDe": "Foto de {nome}",
+  "tirarDaMusica": "Tirar este artista da música",
+  "e": "{antes} e {fim}",
+  "diferenca": "Artistas é para quem canta junto. Sincronizar é para dois nomes da mesma pessoa."
+ },
+ "modificar": {
+  "titulo": "Modificar",
+  "nome": "Nome da música",
+  "mais": "Mais opções",
+  "capa": "Trocar capa",
+  "capaAlbum": "Usar a do álbum",
+  "capaOriginal": "Voltar à original",
+  "faixa": "Número da faixa",
+  "ano": "Ano",
+  "comoEsta": "Cada uma continua como está",
+  "varias": "{n} músicas. O que você não mexer fica como está em cada uma.",
+  "darPagina": "Mostrar também em Artistas: {nomes}",
+  "pronta_um": "Música modificada",
+  "pronta_outros": "{n} músicas modificadas",
+  "igual": "Já existe uma música igual",
+  "igualTexto": "{titulo}, de {artista}, já está na biblioteca.",
+  "salvarMesmo": "Salvar mesmo assim",
+  "vazia": "Tirar a pasta vazia?",
+  "vaziaTexto": "O gênero {nome} ficou sem músicas.",
+  "tirarPasta": "Tirar a pasta",
+  "deixar": "Deixar",
+  "letra": "Procurar a letra de novo?",
+  "letraTexto": "{titulo} ainda não tem letra. Com o nome novo, pode ser que eu ache.",
+  "procurarLetra": "Procurar",
+  "agoraNao": "Agora não",
+  "sair": "Sair sem salvar?",
+  "sairTexto": "O que você mudou aqui vai se perder.",
+  "descartar": "Sair sem salvar",
+  "continuar": "Continuar aqui"
  }
 }

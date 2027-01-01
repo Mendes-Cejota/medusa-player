@@ -192,6 +192,8 @@ export class Fila {
     this._avisar(l, m);
     return m.length;
   }
+  // A playlist para onde as músicas iam foi juntada a outra: elas seguem para a que ficou.
+  trocarPlaylist(sairam, id) { const s = new Set(sairam); for (const l of this.d.lotes) if (l.playlist && s.has(l.playlist.id)) { l.playlist.id = id; l.playlist.criada = false; } this._guardar(); }
   pausar(motivo = 'pessoa') {
     this.d.pausada = motivo;
     this._semEspera();
@@ -338,11 +340,11 @@ export class Fila {
       let titulo = x.outra || x.artistaMeu && l.uma || x.daLista || (l.album && l.site === 'youtube') ? x.titulo : info.site === 'soundcloud' ? separarDono(info.titulo, info.artista) : info.titulo;
       // O que a pessoa escolheu, ou a lista de nomes, vale. No resto, decide pelo que o site disse agora.
       const doAlbum_ = l.album && l.site === 'youtube', p = (x.outra ? null : info.pistas) ?? { doSite: null, lados: null, canal: '' };
-      const q = x.artistaMeu || (x.daLista && x.artista) ? { titulo, ...b.artistasCertos({ artista: x.artista, artistas: x.artistas, producao: x.producao, titulo, meu: x.artistaMeu }) }
+      const q = x.artistaMeu || (x.daLista && x.artista) ? { titulo, ...b.artistasCertos({ artista: x.artista, artistas: x.artistas, producao: x.producao, titulo, meu: x.artistaMeu, marcados: x.marcados }) }
         : x.outra ? b.quemCanta({ titulo, artista: x.artista, duracao: x.duracao, pistas: { doSite: [x.artista].filter(Boolean), lados: null, canal: '' } })
         : b.quemCanta({ ...info, titulo, pistas: doAlbum_ ? { ...p, doSite: p.doSite ?? [info.artista || x.artista], lados: null } : info.pistas ?? { doSite: [info.artista || x.artista].filter(Boolean), lados: null, canal: '' } });
       titulo = q.titulo;
-      const { artista, artistas: todos } = q, sobre = { ...(q.producao ? { producao: q.producao } : {}), ...(q.meu ? { meu: true } : q.confira ? { confira: true } : {}) };
+      const { artista, artistas: todos } = q, sobre = { ...(q.producao ? { producao: q.producao } : {}), ...(q.meu ? { meu: true } : q.confira ? { confira: true } : {}), ...(q.marcados ? { marcados: true } : {}) };
       Object.assign(x, { titulo, artista, duracao: (x.outra && x.duracao) || info.duracao || x.duracao });
       if (tem({ videoId: info.videoId, titulo, artista, duracao: info.duracao })) return this._naPlaylist(l);
       const [genero, capa] = [await this._generoDe(l, x, info), await y.capa(info, pasta)];
@@ -387,7 +389,7 @@ export class Fila {
       const dono = m.artistas?.[0] ?? m.artista;
       if (p.letra) await b.letras?.salvar(nova.id, p.letra).catch((e) => console.error('letra', e.codigo ?? e));
       if (p.foto && dono) await b.porFoto(chaveArtista(dono), p.foto, { minha: true }).catch((e) => console.error('foto', e.codigo ?? e));
-      else if (p.procurarFoto && dono) this.procurarFotos([{ nome: dono, musicas: [{ titulo: m.titulo, album: m.album ?? '', videoId: info.videoId, canal: info.canal }] }]);
+      else if (p.procurarFoto && dono) this.procurarFotos((m.marcados ? m.artistas : [dono]).map((nome) => ({ nome, musicas: [{ titulo: m.titulo, album: m.album ?? '', videoId: info.videoId, canal: info.canal }] })));
     } catch (e) {
       if (e.codigo !== 'repetida') throw e;
       await this._jaTinha(x, e.id);

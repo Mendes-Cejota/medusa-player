@@ -8,6 +8,8 @@ export class Capas {
 
   async de(m, arquivo) {
     if (!m?.capa) return null;
+    // A pessoa trocou a capa: vale a que ela escolheu, mesmo antes de entrar no arquivo.
+    if (m.capaFoto && this.escolhida) { const p = this.escolhida(m.capaFoto); if (p && (await fsp.access(p).then(() => true, () => false))) return p; }
     const destino = path.join(this.pasta, `${m.id}-${m.mtime}.jpg`);
     if (await fsp.access(destino).then(() => true, () => false)) return destino;
     if (!arquivo) {

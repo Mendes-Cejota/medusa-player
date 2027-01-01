@@ -1,5 +1,6 @@
 // Biblioteca: o áudio existe uma vez só; álbuns e playlists apenas apontam para ele.
 import fsp from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
@@ -7,8 +8,9 @@ import { precisaNumerar } from '../interface/js/fila-tocador.js';
 import { parseFile } from 'music-metadata';
 import { chaveArtista, limparArtista, separarArtistas, seguir, indiceArtistas, convidados, chaveTitulo, duracaoIgual } from '../interface/js/artistas.js';
 import * as S from './sincronizar.js';
+import * as M from './modificar.js';
 import { quemCanta } from '../download/quem-canta.js';
-import { limparNome, chave, nomeLivre } from './nomes.js';
+import { limparNome, chave, nomeLivre, nomeDoArquivo } from './nomes.js';
 import { gravarSeguro, existe, moverSemSobrescrever } from './arquivos.js';
 
 export const EXTENSOES = new Set(['.mp3', '.m4a', '.flac', '.ogg', '.opus', '.wav']);
@@ -32,6 +34,8 @@ export function videoDasEtiquetas(r) {
 
 // Quem produziu, no jeito que o próprio app escreve.
 const produtoresDasEtiquetas = (r) => { const v = Object.values(r.native ?? {}).flat().find((x) => /(^|:)producer$/i.test(x.id))?.value; return typeof v === 'string' ? v.split(/\s*,\s*/).filter(Boolean) : []; };
+// Todos os cantores, um por um, quando o arquivo diz.
+const cantoresDasEtiquetas = (r) => { const v = Object.values(r.native ?? {}).flat().find((x) => /(^|:)artists$/i.test(x.id))?.value; return typeof v === 'string' && v.includes('; ') ? v.split(/\s*;\s*/).filter(Boolean).slice(0, 30) : []; };
 
 // Número da faixa e do disco. O music-metadata mudou o nome destes campos: aceita os dois jeitos.
 const numeros = (c) => ({ faixa: Number(c.trackNumber ?? c.track?.no) || 0, disco: Number(c.discNumber ?? c.disk?.no) || 0 });
@@ -80,6 +84,8 @@ export class Biblioteca extends EventEmitter {
     this._voltas = new Map();
   }
 
+  // Enquanto um arquivo muda de nome, a música que está tocando continua sendo achada.
+  ondeEsta(m) { const p = this._mudando?.get(m.id); return this.abs(p && !existsSync(this.abs(m.caminho)) ? p : m.caminho); }
   abs(rel) { return path.join(this.raiz, ...rel.split('/')); }
 
   // Uma alteração por vez.
@@ -127,6 +133,7 @@ export class Biblioteca extends EventEmitter {
         mexidas.push(...(await this._juntar(base, outro)));
       }
       if (lido && !this.pendente) this.dados = lido;
+      await M.terminarMudanca(this);
       this._nomes = oculta ? NOVO : VELHO;
       // Índice estragado nas duas cópias: guarda o original antes de recomeçar.
       for (const [x, nomes] of [[novo, NOVO], [velho, VELHO]]) {
@@ -311,6 +318,7 @@ export class Biblioteca extends EventEmitter {
   async _porNoAlbum(m, nome, d = {}) {
     const a = (d.id && this.dados.albuns[d.id]) || this._albumDe(nome, m, d.artista) || await this._nova('albuns', nome, { artista: d.artista ?? indiceArtistas(this.dados).creditar(m).principal });
     d.id = a.id;
+    this._usei('albuns', a.id);
     if (d.foto && !a.foto) a.foto = d.foto;
     if (!a.musicas.includes(m.id)) {
       // As de uma mesma lista ficam na ordem dela, mesmo que cheguem fora de ordem.
@@ -369,10 +377,12 @@ export class Biblioteca extends EventEmitter {
           m.caminho = `${pastaG}/${nome}`;
         }
         m.genero = genero;
+        this._usei('generos', chave(genero) || genero);
         if (album) { m.album = album; mexidas.add(await this._porNoAlbum(m, album, destino)); }
         for (const p of playlists) {
           const e = this.acharPlaylist(p) ?? await this._nova('playlists', p);
           if (!e.musicas.includes(id)) e.musicas.push(id);
+          this._usei('playlists', e.id);
           mexidas.add(e);
         }
         n++;
@@ -408,10 +418,12 @@ export class Biblioteca extends EventEmitter {
     for (const m of Object.values(this.dados.musicas)) {
       // noLugarDe: veio do SoundCloud porque o YouTube não deixou. O link do YouTube continua sendo o desta música.
       for (const v of [m.videoId, m.noLugarDe]) if (v && !porId.has(v)) porId.set(v, m);
-      const n = k(m.titulo, i.quem.get(m.id)?.principal?.k);
-      if (n) porNome.set(n, [...(porNome.get(n) ?? []), m]);
+      // era: o nome com que ela foi baixada, antes de a pessoa modificar.
+      const agora = k(m.titulo, i.quem.get(m.id)?.principal?.k), antes = m.era ? k(m.era.titulo, this.chaveDoArtista(m.era.artista)) : null;
+      for (const [n, x] of [[agora, m], [antes === agora ? null : antes, m.era]]) if (n) porNome.set(n, [...(porNome.get(n) ?? []), { m, titulo: x.titulo, artista: x.artista }]);
     }
-    return (x) => (x.videoId && porId.get(x.videoId)) || porNome.get(k(x.titulo, this.chaveDoArtista(i.creditar({ titulo: x.titulo, artista: x.artista, artistas: x.artistas }).principal)))?.find((m) => duracaoIgual(m.duracao, x.duracao, false) || (naDuvida && !(m.duracao > 0 && x.duracao > 0) && chave(m.titulo) === chave(x.titulo) && chave(m.artista) === chave(x.artista))) || null;
+    // menos: a própria música, quando ela é que está mudando de nome.
+    return (x) => (x.videoId && porId.get(x.videoId)) || porNome.get(k(x.titulo, this.chaveDoArtista(i.creditar({ titulo: x.titulo, artista: x.artista, artistas: x.artistas }).principal)))?.find(({ m, titulo, artista }) => m.id !== x.menos && (duracaoIgual(m.duracao, x.duracao, false) || (naDuvida && !(m.duracao > 0 && x.duracao > 0) && chave(titulo) === chave(x.titulo) && chave(artista) === chave(x.artista))))?.m || null;
   }
   acharIgual(x) { return this.comparador()(x); }
 
@@ -427,21 +439,25 @@ export class Biblioteca extends EventEmitter {
       if (meta.geral) meta = meta.lote ? { ...meta, genero: '' } : { ...meta, genero: '', album: '', playlists: [] };
       const pastaG = meta.geral ? await this._pastaGeral() : `Generos/${limparNome(meta.genero, 'Sem genero')}`;
       await this._pasta(pastaG);
-      const base = limparNome([meta.artista, meta.titulo].filter(Boolean).join(' - '), 'Sem nome', 200);
+      // No nome do arquivo vai só o principal: com dez cantores ele ficaria comprido demais.
+      const base = nomeDoArquivo(meta.artistas?.[0] ?? meta.artista, meta.titulo);
       const nome = await nomeLivre(base, ext, (n) => existe(this.abs(`${pastaG}/${n}`), this.fs));
       const caminho = `${pastaG}/${nome}`;
       await moverSemSobrescrever(origem, this.abs(caminho), this.fs, await this._temp(nome), copiar);
       const st = await this.fs.stat(this.abs(caminho));
       const m = {
-        id: novoId(), caminho, titulo: meta.titulo || nome, artista: meta.artista || '', ...(meta.artistas?.length ? { artistas: [...meta.artistas] } : {}), ...(meta.producao?.length ? { producao: [...meta.producao] } : {}), ...(meta.meu ? { meu: true } : meta.confira ? { confira: true } : {}), album: meta.album || '', genero: meta.genero || '',
+        id: novoId(), caminho, titulo: meta.titulo || nome, artista: meta.artista || '', ...(meta.artistas?.length ? { artistas: [...meta.artistas] } : {}), ...(meta.producao?.length ? { producao: [...meta.producao] } : {}), ...(meta.meu ? { meu: true } : meta.confira ? { confira: true } : {}), ...(meta.marcados ? { marcados: true } : {}), album: meta.album || '', genero: meta.genero || '',
         duracao: meta.duracao || 0, faixa: meta.faixa || 0, ano: meta.ano || '', capa: meta.capa !== false, videoId: meta.videoId || null, ...(meta.noLugarDe ? { noLugarDe: meta.noLugarDe } : {}), ...(meta.publicou ? { publicou: meta.publicou } : {}),
         adicionada: Date.now(), tamanho: st.size, mtime: Math.round(st.mtimeMs), ...(meta.exemplo ? { exemplo: true } : {})
       };
       this.dados.musicas[m.id] = m;
+      if (m.genero) this._usei('generos', chave(m.genero) || m.genero);
+      if (m.marcados) for (const n of m.artistas ?? []) this._usei('artistas', this.chaveDoArtista(n)); else this._usei('artistas', this.chaveDoArtista(m.artistas?.[0] ?? separarArtistas(m.artista)[0] ?? ''));
       if (meta.album) await this._sincronizar(await this._porNoAlbum(m, meta.album, meta.destino ?? { id: meta.albumId }));
       for (const n of meta.playlists ?? []) {
         const p = this.acharPlaylist(n) ?? await this._nova('playlists', n);
         p.musicas.push(m.id);
+        this._usei('playlists', p.id);
         await this._sincronizar(p);
       }
       await this._salvar();
@@ -459,9 +475,11 @@ export class Biblioteca extends EventEmitter {
   /* ---------- artistas ---------- */
   chaveDoArtista(nome) { return seguir(this.dados.artistas, chaveArtista(nome)); }
   /** Os nomes de uma música nova, sem sobras e do jeito que a biblioteca já escreve. meu: a pessoa escolheu quem é o principal. */
-  artistasCertos({ artista, artistas, titulo, producao, meu }, i = indiceArtistas(this.dados)) {
+  artistasCertos({ artista, artistas, titulo, producao, meu, marcados }, i = indiceArtistas(this.dados)) {
     if (meu && !artistas?.length) artistas = separarArtistas(artista);
     const certo = (n) => { const k = this.chaveDoArtista(n); return i.todos.get(k)?.nome ?? this.dados.artistas?.[k]?.nome ?? n; }, unicos = (l) => [...new Map(l.map(certo).map((n) => [chaveArtista(n), n])).values()];
+    // Marcados um por um: todos vão no texto, na ordem da pessoa, e quem ela marcou não é produção.
+    if (marcados) { const l = unicos((artistas ?? []).map((n) => limparArtista(n)).filter(Boolean)).slice(0, 10), fora = new Set(l.map(chaveArtista)), p = unicos(producao ?? []).filter((n) => !fora.has(chaveArtista(n))); return { artista: l.join(', '), artistas: l, ...(p.length ? { producao: p } : {}), meu: true, marcados: true }; }
     const r = i.creditar({ artista, artistas, titulo, producao, ...(meu && artistas?.length ? { meu: true } : {}) }), campo = new Set((artistas?.length ? artistas : separarArtistas(artista)).map((n) => chaveArtista(certo(n)))), noTitulo = new Set(convidados(titulo).map((n) => chaveArtista(certo(n))).filter((n) => !campo.has(n))), l = unicos([r.principal, ...r.convidados].filter(Boolean)), p = unicos(r.producao);
     // O texto da música leva só quem canta. O convidado que só está no título já aparece no título.
     return { artista: l.filter((n, x) => !x || !noTitulo.has(chaveArtista(n))).join(', '), artistas: l, ...(p.length ? { producao: p } : {}), ...(meu ? { meu: true } : {}) };
@@ -480,8 +498,8 @@ export class Biblioteca extends EventEmitter {
       const f = this._voltas.get(id);
       if (!f) throw erro('nao-existe');
       await this.exigirDisco();
+      await f();
       this._voltas.delete(id);
-      f();
       await this._salvar();
     });
   }
@@ -507,7 +525,7 @@ export class Biblioteca extends EventEmitter {
       const m = this.dados.musicas[id], q = quem.get(id), noTitulo = new Set(convidados(m.titulo).map(chaveArtista)), nomes = (l) => [...new Map(l.map((p) => (this.chaveDoArtista(p.k) === para ? [para, nome] : [p.k, p.nome]))).values()];
       antes.musicas[id] = { artista: m.artista, artistas: m.artistas, producao: m.producao };
       m.artistas = nomes([q.principal, ...q.convidados].filter(Boolean));
-      m.artista = m.artistas.filter((n, x) => !x || !noTitulo.has(chaveArtista(n))).join(', ');
+      m.artista = m.artistas.filter((n, x) => !x || m.marcados || !noTitulo.has(chaveArtista(n))).join(', ');
       if (q.producao.length) m.producao = nomes(q.producao);
     }
     for (const al of Object.values(this.dados.albuns)) if (al.musicas.some((id) => daMusica.get(id)?.includes(de))) { antes.albuns[al.id] = al.artista; this._artistaDoAlbum(al); }
@@ -518,6 +536,14 @@ export class Biblioteca extends EventEmitter {
       for (const [id, x] of Object.entries(antes.albuns)) if (this.dados.albuns[id]) this.dados.albuns[id].artista = x;
     }) };
   }
+
+  // O que a pessoa criou ou usou por último vem primeiro nas perguntas.
+  _usei(tipo, k) { if (k) ((this.dados.usados ??= {})[tipo] ??= {})[k] = Date.now(); }
+
+  /* ---------- modificar ---------- */
+  modificar(ids, x, op) { return this._emFila(() => M.modificar(this, ids, x, op)); }
+  tirarPastaVazia(rel) { return this._emFila(() => M.tirarPastaVazia(this, rel)); }
+  juntarPlaylists(r) { return this._emFila(() => M.juntarPlaylists(this, r)); }
 
   /* ---------- sincronizar ---------- */
   sincronizar(r) { return this._emFila(() => S.sincronizar(this, r)); }
@@ -567,7 +593,7 @@ export class Biblioteca extends EventEmitter {
   }
   // Fotos que ninguém usa há mais de um mês. As recentes ficam: Desfazer e a fila ainda podem precisar.
   async _limparFotos() {
-    const usadas = new Set([...Object.values(this.dados.artistas ?? {}), ...Object.values(this.dados.albuns)].map((x) => x.foto).filter(Boolean));
+    const usadas = new Set([...[...Object.values(this.dados.artistas ?? {}), ...Object.values(this.dados.albuns), ...Object.values(this.dados.playlists)].map((x) => x.foto), ...Object.values(this.dados.musicas).flatMap((m) => [m.capaFoto, m.capaAntes])].filter(Boolean));
     for (const n of await this.fs.readdir(this.abs(`${OCULTA}/fotos`)).catch(() => [])) {
       if (usadas.has(n) || !/^[\da-f]{12}\.jpg(\.tmp)?$/.test(n)) continue;
       const p = this.abs(`${OCULTA}/fotos/${n}`), st = await this.fs.stat(p).catch(() => null);
@@ -595,11 +621,11 @@ export class Biblioteca extends EventEmitter {
     const st = await this.fs.stat(abs);
     const ext = path.posix.extname(rel);
     const base = path.posix.basename(rel, ext).normalize('NFC');
-    let c = {}, f = {}, videoId = null, producao = [];
+    let c = {}, f = {}, videoId = null, producao = [], artistas = [];
     let legivel = true;
     try {
       const r = await parseFile(abs, { duration: true });
-      c = r.common; f = r.format; videoId = videoDasEtiquetas(r); producao = produtoresDasEtiquetas(r);
+      c = r.common; f = r.format; videoId = videoDasEtiquetas(r); producao = produtoresDasEtiquetas(r); artistas = cantoresDasEtiquetas(r);
     } catch { legivel = false; }
     const partes = base.replace(/^\d{1,3}[\s._-]+(?=\S)/, '').split(' - ');
     const naPasta = /^Generos\/([^/]+)\//.exec(rel)?.[1];
@@ -607,7 +633,7 @@ export class Biblioteca extends EventEmitter {
       caminho: rel, titulo: c.title?.trim() || (partes.length > 1 ? partes.slice(1).join(' - ') : partes[0]).trim() || base,
       artista: (c.artist || (partes.length > 1 ? partes[0] : '')).trim(), album: (c.album || '').trim(), artistaAlbum: (c.albumArtist || c.albumartist || '').trim(),
       genero: (naPasta || (c.genres ?? c.genre)?.[0] || '').trim(), duracao: f.duration || 0, ...numeros(c), ano: c.year ? String(c.year) : '',
-      capa: Boolean(c.picture?.length), videoId, legivel, ...(producao.length ? { producao } : {}),
+      capa: Boolean(c.picture?.length), videoId, legivel, ...(producao.length ? { producao } : {}), ...(artistas.length > 1 ? { artistas } : {}),
       tamanho: st.size, mtime: Math.round(st.mtimeMs)
     };
   }
@@ -650,7 +676,9 @@ export class Biblioteca extends EventEmitter {
         const velho = porCaminho.get(n.caminho)
           ?? ausentes.find((m) => m.ausente && m.tamanho === n.tamanho && chave(m.titulo) === chave(n.titulo) && chave(m.artista) === chave(n.artista));
         if (velho) {
-          if (velho.artista !== n.artista) for (const c of ['artistas', 'producao', 'meu', 'confira']) delete velho[c];
+          // O que a pessoa modificou vale mais do que está escrito no arquivo.
+          if (velho.modificada) { for (const c of ['caminho', 'duracao', 'tamanho', 'mtime']) velho[c] = n[c]; delete velho.ausente; continue; }
+          if (velho.artista !== n.artista) for (const c of ['artistas', 'producao', 'meu', 'marcados', 'confira']) delete velho[c];
           Object.assign(velho, n, { videoId: n.videoId ?? velho.videoId });
           delete velho.ausente;
           for (const e of [...Object.values(this.dados.albuns), ...Object.values(this.dados.playlists)]) if (e.musicas.includes(velho.id)) mexidos.add(e);
@@ -690,7 +718,7 @@ export class Biblioteca extends EventEmitter {
     if (await existe(abs, this.fs)) await this.lixeira(abs);
     // A letra e a capa em vídeo vão junto para a lixeira. Sem lixeira, ficam onde estão.
     const capas = (await this.fs.readdir(this.abs(`${OCULTA}/capas`)).catch(() => [])).filter((n) => n.startsWith(`${id}-`)).map((n) => `capas/${n}`);
-    for (const n of [`letras/${id}.json`, ...capas]) { const p = this.abs(`${OCULTA}/${n}`); if (await existe(p, this.fs)) await this.lixeira(p).catch(() => {}); }
+    for (const n of [`letras/${id}.json`, `originais/${id}.json`, ...capas]) { const p = this.abs(`${OCULTA}/${n}`); if (await existe(p, this.fs)) await this.lixeira(p).catch(() => {}); }
     const i = indiceArtistas(this.dados), ensinava = i.quem.get(id)?.producao.length > 0;
     delete this.dados.musicas[id];
     // Só esta música dizia que alguém é produtor: as outras guardam isso antes de ela sair.
@@ -719,6 +747,7 @@ export class Biblioteca extends EventEmitter {
       const ja = tipo === 'albuns' ? this.acharAlbum(nome) : this.acharPlaylist(nome);
       if (ja) return ja;
       const e = await this._nova(tipo, nome);
+      this._usei(tipo, e.id);
       await this._sincronizar(e);
       await this._salvar();
       return e;
@@ -731,6 +760,7 @@ export class Biblioteca extends EventEmitter {
       const e = this.dados[tipo]?.[idEntrada];
       if (!e) throw erro('nao-existe');
       for (const id of ids) if (this.dados.musicas[id] && !e.musicas.includes(id)) e.musicas.push(id);
+      this._usei(tipo, e.id);
       if (tipo === 'albuns') this._artistaDoAlbum(e);
       await this._sincronizar(e);
       await this._salvar();
@@ -785,7 +815,7 @@ export class Biblioteca extends EventEmitter {
       if (outra && outra !== e) throw erro('nome-ocupado');
       await this._desfazerPasta(e);
       delete this.dados.playlists[id];
-      const n = await this._nova('playlists', nome, { musicas: e.musicas, criada: e.criada });
+      const n = await this._nova('playlists', nome, { musicas: e.musicas, criada: e.criada, ...(e.foto ? { foto: e.foto } : {}), ...(e.capaDe ? { capaDe: e.capaDe } : {}) });
       delete this.dados.playlists[n.id];
       n.id = id;
       this.dados.playlists[id] = n;

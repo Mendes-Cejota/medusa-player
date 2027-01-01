@@ -1,5 +1,5 @@
 // A foto de um artista: a capa genérica, a janela de escolher e a de ajustar. O corte é feito aqui; o original nunca é mexido.
-import { h, t, icone, dados, textoErro } from './nucleo.js';
+import { h, t, icone, dados, textoErro, urlCapa } from './nucleo.js';
 import { capa, capaDe, pilula, pedir, recado, botao } from './pecas.js';
 import { numeroDe, letraDe } from './artistas.js';
 import { avisoDesfazer } from './acoes-album.js';
@@ -153,7 +153,7 @@ export function trocarFoto(a, { guardar, procurar } = {}) {
     let jpg = null;
     if (v === 'pc') jpg = await imagemDoComputador();
     else if (v === 'link') { const b = await imagemDeLink(); jpg = b && await cortar(b); }
-    else { const m = l.length === 1 ? capaDe(l[0]) : await qualAlbum(l); if (m) { const r = await fetch(`medusa://capa/${m.id}?v=${m.mtime}`).catch(() => null); jpg = r?.ok ? await cortar(await r.arrayBuffer()) : (recado(t('erros.foto-invalida')), null); } }
+    else { const m = l.length === 1 ? capaDe(l[0]) : await qualAlbum(l); if (m) { const r = await fetch(urlCapa(m)).catch(() => null); jpg = r?.ok ? await cortar(await r.arrayBuffer()) : (recado(t('erros.foto-invalida')), null); } }
     if (!jpg) return false;
     if (guardar) { guardar(jpg); return true; }
     return salvarFoto(a, jpg);

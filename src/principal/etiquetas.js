@@ -1,4 +1,4 @@
-// Troca artista, álbum e produção dentro de um arquivo de música, sem mexer no áudio nem na capa.
+// Troca as informações dentro de um arquivo de música, sem mexer no áudio. Só os campos pedidos mudam.
 // O arquivo novo é feito ao lado, conferido e só então toma o lugar do antigo. Dá para voltar ao que era.
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -7,7 +7,11 @@ import { pipeline } from 'node:stream/promises';
 import { parseFile } from 'music-metadata';
 
 const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
-const CAMPOS = ['artist', 'album_artist', 'album', 'producer'], QUADRO = { artist: 'TPE1', album_artist: 'TPE2', album: 'TALB' };
+/** O que Sincronizar troca. Modificar pede também title, genre, track, date e picture ({format, data} ou null). */
+export const QUEM = ['artist', 'album_artist', 'album', 'producer', 'artists'];
+const ANTIGOS = ['artist', 'album_artist', 'album', 'producer'];
+const QUADRO = { artist: 'TPE1', album_artist: 'TPE2', album: 'TALB', title: 'TIT2', genre: 'TCON', track: 'TRCK', picture: 'APIC' }, LIVRE = { producer: 'producer', artists: 'ARTISTS' };
+const VORBIS = { artist: 'ARTIST', album_artist: 'ALBUMARTIST', album: 'ALBUM', producer: 'PRODUCER', artists: 'ARTISTS', title: 'TITLE', genre: 'GENRE', track: 'TRACKNUMBER', date: 'DATE' };
 
 /* ---------- MP3: mexe só nos quadros que mudam ---------- */
 const synch = (b, i) => ((b[i] & 127) << 21) | ((b[i + 1] & 127) << 14) | ((b[i + 2] & 127) << 7) | (b[i + 3] & 127);
@@ -39,16 +43,31 @@ function lerTexto(q, versao) {
   if (cod === 1) return d[0] === 0xfe ? Buffer.from(d.subarray(2, 2 + ((d.length - 2) & ~1))).swap16().toString('utf16le') : d.subarray(d[0] === 0xff ? 2 : 0).toString('utf16le');
   return d.toString(versao === 4 && cod === 3 ? 'utf8' : 'latin1');
 }
-const eProdutor = (q, versao) => q.id === 'TXXX' && /^producer\0/i.test(lerTexto(q, versao).replace(/\0\ufeff?/, '\0'));
-const eDele = (q, campo, versao) => (campo === 'producer' ? eProdutor(q, versao) : q.id === QUADRO[campo]);
+const eLivre = (q, nome, versao) => q.id === 'TXXX' && lerTexto(q, versao).split('\0')[0].toLowerCase() === nome.toLowerCase();
+const eDele = (q, campo, versao) => (LIVRE[campo] ? eLivre(q, LIVRE[campo], versao) : campo === 'date' ? ['TYER', 'TDRC'].includes(q.id) : q.id === QUADRO[campo]);
 function quadroNovo(campo, texto, versao) {
-  const utf = (s) => (versao === 4 ? Buffer.from(s, 'utf8') : Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(s, 'utf16le')])), id = QUADRO[campo] ?? 'TXXX';
-  const corpo = Buffer.concat([Buffer.from([versao === 4 ? 3 : 1]), ...(id === 'TXXX' ? [utf('producer'), Buffer.alloc(versao === 4 ? 1 : 2)] : []), utf(texto)]);
+  if (campo === 'picture') return quadro('APIC', Buffer.concat([Buffer.from([0]), Buffer.from(texto.format, 'latin1'), Buffer.from([0, 3, 0]), texto.data]), versao);
+  const utf = (s) => (versao === 4 ? Buffer.from(s, 'utf8') : Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(s, 'utf16le')])), id = campo === 'date' ? (versao === 4 ? 'TDRC' : 'TYER') : QUADRO[campo] ?? 'TXXX';
+  const corpo = Buffer.concat([Buffer.from([versao === 4 ? 3 : 1]), ...(id === 'TXXX' ? [utf(LIVRE[campo]), Buffer.alloc(versao === 4 ? 1 : 2)] : []), utf(String(texto))]);
+  return quadro(id, corpo, versao);
+}
+function quadro(id, corpo, versao) {
   const tam = Buffer.alloc(4);
   if (versao === 4) deSynch(corpo.length).copy(tam); else tam.writeUInt32BE(corpo.length);
   return { id, cru: Buffer.concat([Buffer.from(id, 'latin1'), tam, Buffer.alloc(2), corpo]) };
 }
-const curto = (s) => { const b = Buffer.alloc(30); Buffer.from(String(s ?? '').normalize('NFC').replace(/[^\u0000-\u00ff]/g, '?'), 'latin1').copy(b, 0, 0, 30); return b; };
+const curto = (s, n = 30) => { const b = Buffer.alloc(n); Buffer.from(String(s ?? '').normalize('NFC').replace(/[^\u0000-\u00ff]/g, '?'), 'latin1').copy(b, 0, 0, n); return b; };
+// O pedacinho antigo, no fim do arquivo, com os mesmos dados encurtados.
+function mudarV1(v1, c) {
+  const b = Buffer.from(v1);
+  if ('title' in c) curto(c.title).copy(b, 3);
+  if ('artist' in c) curto(c.artist).copy(b, 33);
+  if ('album' in c) curto(c.album).copy(b, 63);
+  if ('date' in c) curto(c.date, 4).copy(b, 93);
+  if ('track' in c) { b[125] = 0; b[126] = Math.min(255, Number.parseInt(c.track, 10) || 0); }
+  if ('genre' in c) b[127] = 255;
+  return b;
+}
 async function escreverId3(origem, tmp, x, quadros, sobra, v1, sem) {
   const corpo = Buffer.concat([...quadros.map((q) => q.cru), Buffer.alloc(sobra)]), cab = Buffer.concat([Buffer.from('ID3'), Buffer.from([x.versao, 0, 0]), deSynch(corpo.length)]);
   const { size } = await fsp.stat(origem), fim = size - (x.v1 ? 128 : 0);
@@ -61,26 +80,29 @@ async function escreverId3(origem, tmp, x, quadros, sobra, v1, sem) {
 
 /* ---------- os outros formatos: ffmpeg, sem converter ---------- */
 const escapar = (s) => String(s).replace(/[=;#\\\n]/g, '\\$&');
-const VORBIS = new Set(['.ogg', '.opus', '.flac']);
 async function lerOutro(arquivo) {
   const r = await parseFile(arquivo, { duration: false }), c = r.common, nativas = Object.values(r.native ?? {}).flat(), p = nativas.find((x) => /(^|:)producer$/i.test(x.id));
-  return { campos: { artist: c.artist ?? '', album_artist: c.albumArtist ?? c.albumartist ?? '', album: c.album ?? '', producer: typeof p?.value === 'string' ? p.value : c.producer?.join?.(', ') ?? '' }, capa: c.picture?.[0] ?? null, nativas };
+  const livre = (n) => { const v = nativas.find((x) => new RegExp(`(^|:)${n}$`, 'i').test(x.id))?.value; return typeof v === 'string' ? v : ''; }, faixa = c.track?.no ?? c.trackNumber;
+  return { campos: { title: c.title ?? '', genre: (c.genres ?? c.genre)?.[0] ?? '', track: faixa ? `${faixa}${c.track?.of ? `/${c.track.of}` : ''}` : '', date: String(c.date ?? c.year ?? ''), artists: livre('artists'), artist: c.artist ?? '', album_artist: c.albumArtist ?? c.albumartist ?? '', album: c.album ?? '', producer: typeof p?.value === 'string' ? p.value : c.producer?.join?.(', ') ?? '' }, capa: c.picture?.[0] ?? null, nativas };
 }
 const blocoCapa = (p) => { const n = (x) => { const b = Buffer.alloc(4); b.writeUInt32BE(x); return b; }, t = Buffer.from(p.format), d = Buffer.from(p.data); return Buffer.concat([n(3), n(t.length), t, n(0), n(0), n(0), n(0), n(0), n(d.length), d]).toString('base64'); };
 async function escreverOutro({ origem, tmp, campos, audio }) {
-  const ext = path.extname(origem).toLowerCase(), a = ['-v', 'error', '-i', origem], lista = `${tmp}.txt`, ogg = ext === '.ogg' || ext === '.opus';
+  const ext = path.extname(origem).toLowerCase(), a = ['-v', 'error', '-i', origem], lista = `${tmp}.txt`, ogg = ext === '.ogg' || ext === '.opus', trocaCapa = 'picture' in campos && ext !== '.wav';
   try {
     if (ogg) {
       // No OGG a capa é uma etiqueta: vai junto, por um arquivo, porque é grande.
       const { capa, nativas } = await lerOutro(origem), todas = new Map();
-      for (const { id, value } of nativas) if (typeof value === 'string' || typeof value === 'number') { const k = id.toUpperCase(); if (!/^(METADATA_BLOCK_PICTURE|ARTIST|ALBUMARTIST|ALBUM_ARTIST|ALBUM|PRODUCER|ENCODER)$/.test(k)) todas.set(k, todas.has(k) ? `${todas.get(k)};${value}` : value); }
-      for (const [k, v] of Object.entries({ ARTIST: campos.artist, ALBUMARTIST: campos.album_artist, ALBUM: campos.album, PRODUCER: campos.producer })) if (v) todas.set(k, v);
-      if (capa) todas.set('METADATA_BLOCK_PICTURE', blocoCapa(capa));
+      const saem = new Set(['METADATA_BLOCK_PICTURE', 'ENCODER', ...Object.keys(campos).map((c) => VORBIS[c]), ...('album_artist' in campos ? ['ALBUM_ARTIST'] : []), ...('date' in campos ? ['YEAR'] : [])]);
+      for (const { id, value } of nativas) if (typeof value === 'string' || typeof value === 'number') { const k = id.toUpperCase(); if (!saem.has(k)) todas.set(k, todas.has(k) ? `${todas.get(k)};${value}` : value); }
+      for (const [c, v] of Object.entries(campos)) if (v && VORBIS[c]) todas.set(VORBIS[c], v);
+      const foto = trocaCapa ? campos.picture : capa;
+      if (foto) todas.set('METADATA_BLOCK_PICTURE', blocoCapa(foto));
       await fsp.writeFile(lista, `;FFMETADATA1\n${[...todas].map(([k, v]) => `${escapar(k)}=${escapar(v)}`).join('\n')}\n`);
       a.push('-f', 'ffmetadata', '-i', lista, '-map', '0:a:0', '-c', 'copy', '-map_metadata', '-1', '-map_metadata:s:a:0', '1:g');
     } else {
-      a.push('-map', '0:a:0', '-map', '0:v?', '-c', 'copy', '-map_metadata', '0');
-      for (const k of CAMPOS) a.push('-metadata', `${k}=${campos[k] ?? ''}`);
+      if (trocaCapa && campos.picture) { await fsp.writeFile(lista, campos.picture.data); a.push('-i', lista); }
+      a.push('-map', '0:a:0', ...(trocaCapa ? (campos.picture ? ['-map', '1:v:0', '-disposition:v:0', 'attached_pic'] : []) : ['-map', '0:v?']), '-c', 'copy', '-map_metadata', '0');
+      for (const [k, v] of Object.entries(campos)) if (k !== 'picture') a.push('-metadata', `${k}=${v ?? ''}`);
       if (ext === '.m4a') a.push('-movflags', '+faststart', '-f', 'ipod');
       if (ext === '.mp3') a.push('-id3v2_version', '3', '-write_id3v1', '1');
     }
@@ -90,12 +112,12 @@ async function escreverOutro({ origem, tmp, campos, audio }) {
   const soma = async (p) => (await audio.ffmpeg(['-v', 'error', '-i', p, '-map', '0:a:0', '-c', 'copy', '-f', 'streamhash', '-hash', 'md5', '-'], { tempo: 300000 })).saida.trim();
   if ((await soma(origem)) !== (await soma(tmp))) throw erro('copia-diferente');
   const [x, y] = [await lerOutro(origem), await lerOutro(tmp)];
-  if (Boolean(x.capa) !== Boolean(y.capa) || (ext !== '.wav' && y.campos.artist !== campos.artist)) throw erro('copia-diferente');
+  if (Boolean(trocaCapa ? campos.picture : x.capa) !== Boolean(y.capa) || (ext !== '.wav' && ['artist', 'title'].some((c) => c in campos && y.campos[c] !== String(campos[c] ?? '').trim()))) throw erro('copia-diferente');
 }
 
 /* ---------- as duas portas ---------- */
 /**
- * @param {{arquivo: string, tmp: string, audio: object, campos?: object, volta?: object}} op campos: {artist, album_artist, album, producer}. volta: o que "guardar" devolveu.
+ * @param {{arquivo: string, tmp: string, audio: object, campos?: object, volta?: object}} op campos: só os que mudam; vazio tira. volta: o que "guardar" devolveu.
  * Prepara o arquivo novo em tmp. "trocar" põe no lugar.
  */
 async function preparar({ arquivo, tmp, audio, campos, volta }) {
@@ -104,37 +126,43 @@ async function preparar({ arquivo, tmp, audio, campos, volta }) {
     let x;
     try { x = await lerId3(h, (await h.stat()).size); } finally { await h.close(); }
     if (x && (!volta || volta.id3)) {
-      const quadros = x.quadros.filter((q) => !CAMPOS.some((c) => eDele(q, c, x.versao)));
+      const mudam = volta ? volta.id3.quais ?? ANTIGOS : Object.keys(campos), quadros = x.quadros.filter((q) => !mudam.some((c) => eDele(q, c, x.versao)));
       if (volta) {
         for (const [i, b] of volta.id3.quadros) quadros.splice(i, 0, { cru: Buffer.from(b, 'base64') });
         return escreverId3(arquivo, tmp, x, quadros, volta.id3.sobra, volta.id3.v1 ? Buffer.from(volta.id3.v1, 'base64') : null, volta.id3.nova);
       }
-      const novos = CAMPOS.filter((c) => campos[c]).map((c) => quadroNovo(c, campos[c], x.versao));
-      let v1 = x.v1;
-      if (v1) { v1 = Buffer.from(v1); curto(campos.artist).copy(v1, 33); curto(campos.album).copy(v1, 63); }
-      return escreverId3(arquivo, tmp, x, [...novos, ...quadros], Math.max(x.sobra, 256), v1, false);
+      const novos = mudam.filter((c) => campos[c]).map((c) => quadroNovo(c, campos[c], x.versao));
+      return escreverId3(arquivo, tmp, x, [...novos, ...quadros], Math.max(x.sobra, 256), x.v1 && mudarV1(x.v1, campos), false);
     }
   }
-  return escreverOutro({ origem: arquivo, tmp, campos: volta ? volta.campos : campos, audio });
+  return escreverOutro({ origem: arquivo, tmp, campos: volta ? { ...volta.campos, ...(volta.capa !== undefined ? { picture: volta.capa && { format: volta.capa.format, data: Buffer.from(volta.capa.data, 'base64') } } : {}) } : campos, audio });
 }
 /** O que o arquivo tem agora, para poder voltar. */
-export async function guardar(arquivo) {
+export async function guardar(arquivo, quais = QUEM) {
   if (path.extname(arquivo).toLowerCase() === '.mp3') {
     const h = await fsp.open(arquivo, 'r');
     try {
       const x = await lerId3(h, (await h.stat()).size);
-      if (x) return { id3: { quadros: x.quadros.map((q, i) => [i, q]).filter(([, q]) => CAMPOS.some((c) => eDele(q, c, x.versao))).map(([i, q]) => [i, q.cru.toString('base64')]), sobra: x.sobra, v1: x.v1?.toString('base64') ?? null, nova: x.nova } };
+      if (x) return { id3: { quais, quadros: x.quadros.map((q, i) => [i, q]).filter(([, q]) => quais.some((c) => eDele(q, c, x.versao))).map(([i, q]) => [i, q.cru.toString('base64')]), sobra: x.sobra, v1: x.v1?.toString('base64') ?? null, nova: x.nova } };
     } finally { await h.close(); }
   }
-  return { campos: (await lerOutro(arquivo)).campos };
+  const { campos, capa } = await lerOutro(arquivo);
+  return { campos: Object.fromEntries(Object.entries(campos).filter(([c]) => quais.includes(c))), ...(quais.includes('picture') ? { capa: capa && { format: capa.format, data: Buffer.from(capa.data).toString('base64') } } : {}) };
+}
+/** A capa como está dentro do arquivo, ou null. */
+export async function capaDentro(arquivo) { const p = (await parseFile(arquivo, { duration: false })).common.picture?.[0]; return p ? Buffer.from(p.data) : null; }
+export const tipoDaImagem = (b) => (b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b.toString('latin1', 8, 12) === 'WEBP' ? 'image/webp' : 'image/jpeg');
+/** O arquivo pode ser mexido? Só leitura quer dizer que a pessoa não quer. */
+export async function exigirSolto(arquivo) {
+  const st = await fsp.stat(arquivo);
+  if (!(st.mode & 0o222)) throw erro('protegido');
+  await fsp.access(arquivo, fs.constants.W_OK).catch(() => { throw erro('protegido'); });
+  return st;
 }
 export async function gravar(op) {
   const { arquivo, tmp } = op;
   try {
-    const st = await fsp.stat(arquivo);
-    // Só leitura quer dizer que a pessoa não quer o arquivo mexido.
-    if (!(st.mode & 0o222)) throw erro('protegido');
-    await fsp.access(arquivo, fs.constants.W_OK).catch(() => { throw erro('protegido'); });
+    const st = await exigirSolto(arquivo);
     await preparar(op);
     await fsp.chmod(tmp, st.mode & 0o777).catch(() => {});
     const h = await fsp.open(tmp, 'r+');

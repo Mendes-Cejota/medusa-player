@@ -23,9 +23,32 @@
 <img src="docs/telas/artistas.gif" alt="Carrusel de la pantalla Artistas pasando de un artista a otro" width="100%">
 </div>
 
-## 🔄 Novedades de la 1.1.7
+## 🔄 Novedades de la 1.1.8
 
-🎤 **Tu letra ahora sigue la canción, y las descargas son más firmes** cuando YouTube limita tu internet.
+**Mira todo lo que creaste, marca a todos los artistas de la canción y cambia lo que quieras después de descargar.**
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/telas/ver-todos.png" alt="Panel Ver todos al lado de la pregunta del artista" width="100%"><br><b>📚 Ver todos</b></td>
+<td width="33%" valign="top"><img src="docs/telas/varios-artistas.png" alt="Página de un artista con canciones de varios artistas" width="100%"><br><b>🎙️ Varios artistas</b></td>
+<td width="33%" valign="top"><img src="docs/telas/modificar.png" alt="Ventana Modificar, con nombre, artistas, género y álbum" width="100%"><br><b>✏️ Modificar</b></td>
+</tr>
+</table>
+
+- 📚 **Ver todos.** Lo último que creaste aparece primero, y la lista completa se abre al lado, con búsqueda.
+- 🎙️ **Varios artistas en la misma canción.** Marca de 1 a 10. Aparece en la página de cada uno, con un solo archivo en el disco.
+- ✏️ **Modificar.** Nombre, artistas, género, álbum, portada y playlists, después de descargar. El audio no se convierte, y se puede deshacer.
+- ✅ **Varias a la vez.** Selecciona canciones y cámbialas todas juntas.
+- 🔀 **Sincronizar playlists.** Une dos o más, sin repetir canciones y sin borrar archivos.
+- 🔎 **Revisa.** En la letra escrita por la app, haz clic en las líneas marcadas para corregirlas.
+
+**ℹ️ Conviene saber**
+
+- Los invitados de tus canciones antiguas no reciben página solos. Para eso, márcalos en **Modificar**.
+- **Cambiar quién canta** y **Añadir a una playlist** ahora están dentro de **Modificar**.
+- La letra escrita por la app todavía puede tener errores, sobre todo en funk y en canciones muy rápidas.
+
+### 🔄 De la 1.1.7
 
 <table>
 <tr>
@@ -44,55 +67,6 @@
 - 🔄 **El módulo de descarga se actualiza solo.** Se puede apagar en Ajustes.
 - 💬 **Avisos más claros** para cada problema: límite de YouTube, video eliminado, sin internet y módulo antiguo.
 - 🐛 El icono del entorno gráfico aparecía en lugar del icono del sistema.
-
-**ℹ️ Conviene saber**
-
-- YouTube todavía puede limitar las descargas. La app hace menos pedidos y espera el momento correcto.
-- En un estribillo muy repetido, la letra puede salirse del tiempo unos segundos. Usa **Marcar a mano**.
-- En SoundCloud, muchas canciones solo tienen un avance. En ese caso, la app no las descarga.
-- **Sincronizar letra** descarga un modelo una sola vez: 190 MB o 574 MB, según la computadora. La app muestra el tamaño y pregunta antes.
-
-### 🔄 De la 1.1.6
-
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/telas/sincronizar.png" alt="Sincronizar: marca los que son el mismo" width="100%"><br><b>Sincronizar: marca los que son el mismo</b></td>
-<td width="33%" valign="top"><img src="docs/telas/sincronizar-confirmar.png" alt="Elige en qué nombre queda todo" width="100%"><br><b>Elige en qué nombre queda todo</b></td>
-<td width="33%" valign="top"><img src="docs/telas/foto-link.png" alt="Pega el enlace de una imagen" width="100%"><br><b>Pega el enlace de una imagen</b></td>
-</tr>
-</table>
-
-- **Sincronizar.** En Artistas y en Álbumes, haz clic en los que son el mismo y une todo en un solo nombre. Los archivos también se actualizan, y Deshacer lo devuelve todo.
-- **Foto por enlace.** En Cambiar foto, usa Pegar enlace de la imagen. Puede ser de cualquier sitio que muestre la imagen sin pedir cuenta.
-- **El artista es quien canta.** Productores e invitados ya no tienen tarjeta aparte. El invitado aparece junto al nombre, y la producción está en los Detalles de la canción.
-- **Colaboraciones.** En la página del artista, las canciones en las que es invitado van aparte.
-- **Revisa.** Si no está claro quién canta, la app avisa y te deja elegir.
-- **Canciones repetidas.** La app avisa antes de descargar otra vez y muestra lado a lado las que ya tienes. Nada se borra solo.
-- **Descargas más firmes.** Si el sitio rechaza por un momento, la app lo intenta una vez más. Los errores quedan guardados en tu ordenador, en Ajustes.
-- Corrección: con varios artistas, los nombres quedan en una sola línea.
-
-### 🎤 De la 1.1.5
-
-🎤 **Tus artistas ahora tienen su propia pantalla**, con foto, álbumes y canciones. Y, al descargar una playlist, puedes separarla por álbum, por artista o por los dos.
-
-<table>
-<tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/artista-claro.png"><img src="docs/telas/artista-escuro.png" alt="Página de un artista, con el álbum y las canciones dentro" width="100%"></picture><br>
-<b>🎤 Pantalla Artistas en carrusel</b><br>Sube y baja: usa las flechas, la rueda del ratón, el teclado o arrastra. Dos botones reproducen todo del artista o lo ponen en la cola. Haz clic en la foto para abrir su página, con los álbumes y las canciones dentro.</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/foto-artista-claro.png"><img src="docs/telas/foto-artista-escuro.png" alt="Ventana para ajustar la foto del artista" width="100%"></picture><br>
-<b>🖼️ Foto del artista</b><br>La app busca la foto, o tú la eliges: una imagen de tu computadora o la portada de un álbum. Ajústala antes de guardar. ¿Cambiaste de idea? <b>Deshacer</b>.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/passo2-claro.png"><img src="docs/telas/passo2-escuro.png" alt="Paso Álbumes y artistas, con las dos opciones activadas" width="100%"></picture><br>
-<b>💿 Separar por álbum, por artista o por los dos</b><br>Sirve para una playlist o un álbum entero. Las dos opciones ya vienen activadas, y la app recuerda tu última elección. El género sigue valiendo también.</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: light)" srcset="docs/telas/escolher-claro.png"><img src="docs/telas/escolher-escuro.png" alt="Lista para elegir o crear un álbum" width="100%"></picture><br>
-<b>➕ Crear o elegir álbumes y artistas</b><br>Usa la flechita junto a cada canción, o marca varias y cámbialas de una vez.</td>
-</tr>
-</table>
-
-- 🔗 **Descargar funciona solo por enlace.** Las opciones de enviar archivo y pegar lista ya no están.
-- 👀 **Lectura más fácil.** Los paneles y los textos se ven más claros con las Medusas bailando.
-- 👤 **El nombre del artista lleva a su página** desde las listas, los álbumes y la barra de abajo. Allí puedes cambiar el nombre y unir repetidos.
 
 ## ✨ Qué hace
 
@@ -151,6 +125,7 @@ Funciona con discos externos y memorias USB. Si lo desconectas, la música vuelv
 <summary><b>Ver la lista completa</b></summary>
 
 - **Artistas:** foto, álbumes y canciones de cada uno. Puedes cambiar el nombre y unir repetidos, con Deshacer.
+- **Varios artistas y Modificar:** hasta 10 por canción, cada uno con su propia página. Cambia el nombre, los artistas, el género, el álbum, la portada y las playlists cuando quieras, en una o en varias canciones.
 - **Álbumes y artistas al descargar:** separa por uno, por el otro o por los dos, y cambia varias canciones de una vez.
 - **Letra:** sigue la canción, con el original y la traducción en portugués, inglés y español. Puedes editarla, pegarla, subir TXT o LRC, minimizarla y ajustarla para versiones slowed.
 - **Portadas en movimiento:** movimiento suave, un GIF o video tuyo, o un trozo del videoclip.
@@ -274,7 +249,7 @@ Medusa Player está escrito en **JavaScript** (módulos ES modernos), con **HTML
 1. **LRCLIB:** limpia el título ("Official Video", "Remaster", nombre del canal), prueba variaciones y revisa artista y duración. Una respuesta parecida, pero equivocada, se rechaza.
 2. **Subtítulos del video:** si la canción vino de un enlace, usa los subtítulos hechos por personas.
 3. **Descripción del video:** aprovecha la letra cuando está escrita ahí.
-4. **Escuchar y escribir:** separa las partes con voz, transcribe con Whisper y marca el tiempo de cada frase. La pantalla avisa que puede tener errores. El modelo se descarga una vez, solo si quieres (190 MB o 574 MB).
+4. **Escuchar y escribir:** separa las partes con voz, transcribe con Whisper y marca el tiempo de cada frase. Las líneas con poca certeza quedan marcadas con **Revisa**. El modelo se descarga una vez, solo si quieres (190 MB o 574 MB).
 
 La letra que escribes o corriges nunca se cambia.
 

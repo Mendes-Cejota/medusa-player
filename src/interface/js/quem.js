@@ -18,11 +18,16 @@ export function abrirArtista(k) {
   E.dados.artista = seguir(dados().artistas, k);
   avisar('ir', 'artistas');
 }
+// Quem a pessoa marcou vem lado a lado. Quem o app só achou vem depois de "com".
+const partes = (m, q) => { const c = artistas().confirmados(m); return [[q.principal, ...q.convidados.filter((a) => c.has(a.k))], q.convidados.filter((a) => !c.has(a.k))]; };
+/** Os outros artistas que têm esta música na página deles. */
+export const outrosDaMusica = (m, k) => { const q = artistas().quem.get(m.id); return q?.principal ? partes(m, q)[0].filter((a) => a.k !== (k ?? q.principal.k)) : []; };
 /** "Bromelito, com 10.Marte": quem canta e quem participa. Produtor não entra. */
 export function nomesTodos(m) {
   const q = m && !m.deFora && artistas().quem.get(m.id);
   if (!q?.principal) return m?.artista ?? '';
-  return q.convidados.length ? t('artistas.com', { nome: q.principal.nome, outros: q.convidados.map((a) => a.nome).join(', ') }) : q.principal.nome;
+  const [cantam, com] = partes(m, q), nome = cantam.map((a) => a.nome).join(', ');
+  return com.length ? t('artistas.com', { nome, outros: com.map((a) => a.nome).join(', ') }) : nome;
 }
 const nomeLink = (a, texto, teclado) => (artistas().por.has(a.k) ? h('span', { class: 'nome-artista', 'data-artista': a.k, ...(teclado ? { role: 'link', tabindex: '0', 'data-foco': `quem:${a.k}` } : {}) }, texto) : texto);
 /** O mesmo texto, com cada nome que tem página levando a ela. */
@@ -34,8 +39,8 @@ export function nomesComLink(m, teclado = false) {
   if (!q) { const a = s && artistaDoNome(s); return a ? [nomeLink(a, s, teclado)] : s; }
   const [antes, meio, fim] = t('artistas.com', { nome: '\n', outros: '\n' }).split('\n'), l = m.confira ? [h('span', { class: 'confira', 'data-confira': m.id, title: t('sinc.confiraTexto'), ...(teclado ? { role: 'button', tabindex: '0' } : {}) }, t('sinc.confira')), ' '] : [];
   if (!q.principal) return [...l, s];
-  if (!q.convidados.length) return [...l, nomeLink(q.principal, q.principal.nome, teclado)];
-  return [...l, antes, nomeLink(q.principal, q.principal.nome, teclado), meio, ...q.convidados.flatMap((a, i) => [i ? ', ' : '', nomeLink(a, a.nome, teclado)]), fim];
+  const [cantam, com] = partes(m, q), nomes = (y) => y.flatMap((a, i) => [i ? ', ' : '', nomeLink(a, a.nome, teclado)]);
+  return com.length ? [...l, antes, ...nomes(cantam), meio, ...nomes(com), fim] : [...l, ...nomes(cantam)];
 }
 // Um clique no nome abre o artista, mesmo dentro de um botão que toca a música.
 addEventListener('click', (e) => { const k = e.target.closest?.('[data-artista]')?.dataset.artista; if (k) { e.preventDefault(); e.stopPropagation(); abrirArtista(k); } }, true);

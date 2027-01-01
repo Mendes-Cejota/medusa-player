@@ -23,7 +23,8 @@ contextBridge.exposeInMainWorld('medusa', {
   biblioteca: {
     escolher: pedir('bib:escolher'), usar: pedir('bib:usar'), usarDisco: pedir('bib:usar-disco'), exemplo: pedir('bib:exemplo'), importar: pedir('bib:importar'),
     criar: pedir('bib:criar'), juntar: pedir('bib:juntar'), tirar: pedir('bib:tirar'), renomear: pedir('bib:renomear'), apagar: pedir('bib:apagar'),
-    favoritar: pedir('bib:favoritar'), tocou: pedir('bib:tocou'), remover: pedir('bib:remover'), mostrar: pedir('bib:mostrar'), organizar: pedir('bib:organizar'), numerar: pedir('bib:numerar'), desfazer: pedir('bib:desfazer')
+    favoritar: pedir('bib:favoritar'), tocou: pedir('bib:tocou'), remover: pedir('bib:remover'), mostrar: pedir('bib:mostrar'), organizar: pedir('bib:organizar'), numerar: pedir('bib:numerar'), desfazer: pedir('bib:desfazer'),
+    modificar: pedir('bib:modificar'), igual: pedir('bib:igual'), pastaVazia: pedir('bib:pasta-vazia'), juntarPlaylists: pedir('bib:juntar-playlists')
   },
   artistas: { renomear: pedir('artistas:renomear'), sincronizar: pedir('artistas:sincronizar'), desfazer: pedir('artistas:desfazer'), naoSao: pedir('artistas:nao-sao'), regra: pedir('artistas:regra'), escolher: pedir('artistas:escolher'), gravar: pedir('artistas:gravar'), repetida: pedir('artistas:repetida'), foto: pedir('artistas:foto'), abrirImagem: pedir('artistas:imagem'), imagemDoLink: pedir('artistas:imagem-link'), pararImagem: pedir('artistas:imagem-parar') },
   fotos: { ver: pedir('fotos:ver'), procurar: pedir('fotos:procurar'), usar: pedir('fotos:usar'), pular: pedir('fotos:pular'), cancelar: pedir('fotos:cancelar'), fechar: pedir('fotos:fechar'), depois: pedir('fotos:depois'), retomar: pedir('fotos:retomar') },

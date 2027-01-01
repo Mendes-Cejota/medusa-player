@@ -70,11 +70,17 @@ const vistas = new WeakMap();
 // O que a própria música diz. "ditos" são os convidados escritos com "feat.": ninguém os rebaixa.
 function analisar(m) {
   const a = vistas.get(m);
-  if (a && a.t === m.titulo && a.a === m.artista && a.l === m.artistas && a.p === m.producao && a.u === m.meu) return a.r;
+  if (a && a.t === m.titulo && a.a === m.artista && a.l === m.artistas && a.p === m.producao && a.u === m.meu && a.c === m.marcados) return a.r;
   const campo = tirarProducao(m.artista), lista = Array.isArray(m.artistas) && m.artistas.length ? m.artistas.map(tirarProducao) : null, titulo = tirarProducao(m.titulo);
   const nomes = unicos(lista ? lista.map((x) => limparArtista(x.texto)).filter(Boolean) : separarArtistas(campo.texto));
   const partes = campo.texto.split(CONVITE), ditos = unicos([...partes.slice(1).flatMap((x) => porVirgula(fecha(x))).map(limparArtista), ...convidados(titulo.texto)].filter(Boolean));
   let producao = unicos([...(m.producao ?? []), ...titulo.producao, ...campo.producao, ...(lista ?? []).flatMap((x) => x.producao)].map(limparArtista).filter(Boolean)), principal, resto;
+  // A pessoa marcou um por um: vale a lista dela, sem acrescentar quem só está no título.
+  if (m.marcados) {
+    const r = { principal: nomes[0] ?? '', convidados: nomes.slice(1), producao: menos(producao, nomes), ditos: [] };
+    vistas.set(m, { t: m.titulo, a: m.artista, l: m.artistas, p: m.producao, u: m.meu, c: m.marcados, r });
+    return r;
+  }
   if (m.meu && nomes.length) { principal = nomes[0]; resto = nomes.slice(1); } else {
     const cantam = menos(nomes, producao);
     // Só há produtor: aí o artista é ele.
@@ -88,7 +94,7 @@ function analisar(m) {
   producao = menos(unicos(producao), principal);
   const r = { principal, convidados: menos(unicos([...resto, ...ditos]), principal, m.meu ? [] : producao), producao, ditos };
   if (m.meu) r.producao = menos(r.producao, r.convidados);
-  vistas.set(m, { t: m.titulo, a: m.artista, l: m.artistas, p: m.producao, u: m.meu, r });
+  vistas.set(m, { t: m.titulo, a: m.artista, l: m.artistas, p: m.producao, u: m.meu, c: m.marcados, r });
   return r;
 }
 /** Os artistas de uma música: o principal primeiro, depois os convidados. Produtor não entra. */
@@ -111,7 +117,7 @@ function contexto(d) {
 /** O principal, os convidados e a produção, já com o que a biblioteca sabe. O que a pessoa escolheu não muda. */
 function creditar(m, c) {
   const r = analisar(m);
-  if (m.meu || !r.convidados.length) return r;
+  if (m.meu || m.marcados || !r.convidados.length) return r;
   let { principal, convidados: resto, producao } = r;
   const soltos = menos(resto, r.ditos), p = c.k(principal), ele = soltos.find((n) => { const q = c.k(n); return q !== p && (c.prod.get(q)?.has(p) || c.conv.get(q)?.has(p)) && !c.prod.get(p)?.has(q); });
   if (ele) { resto = menos(resto, ele); if (c.prod.get(c.k(ele))?.has(p)) producao = [...producao, principal]; else resto = [principal, ...resto]; principal = ele; }
@@ -119,7 +125,8 @@ function creditar(m, c) {
   return ele || saem.length ? { principal, convidados: menos(resto, saem), producao: unicos([...producao, ...saem]), ditos: r.ditos } : r;
 }
 /**
- * Todos os artistas da biblioteca. Só ganha cartão (por) quem é o principal de alguma música; "participa" são as músicas em que ele é convidado.
+ * Todos os artistas da biblioteca. Ganha cartão (por) quem é o principal de alguma música ou foi marcado pela pessoa (marcados).
+ * "participa" são as músicas em que o app só achou que ele é convidado.
  * quem.get(id) diz quem é quem em uma música, com a chave e o nome de cada um.
  */
 export function indiceArtistas(d) {
@@ -131,11 +138,14 @@ export function indiceArtistas(d) {
     if (cru === k) a.escritas.set(nome, (a.escritas.get(nome) ?? 0) + 1); else a.outra ??= nome;
     return a;
   };
+  // marcados: true quando a pessoa conferiu todos, ou só as chaves dos que ela acrescentou.
+  const nenhum = new Set(), confirmados = (m, conv) => (!m.marcados ? nenhum : new Set(m.marcados === true ? conv.map((a) => a.k) : m.marcados.map((k) => seguir(d.artistas, k))));
   for (const m of Object.values(d.musicas)) {
     const r = creditar(m, c), p = r.principal ? pessoa(r.principal) : null, vistos = new Set(p ? [p.k] : []), outros = (l) => l.map(pessoa).filter((a) => !vistos.has(a.k) && vistos.add(a.k));
-    if (p) { p.musicas.push(m.id); p.ouvidas += m.ouvidas ?? (ouviu.has(m.id) ? 1 : 0); }
     const conv = outros(r.convidados), prod = outros(r.producao);
-    for (const a of conv) a.participa.push(m.id);
+    const conf = confirmados(m, conv);
+    for (const a of [...(p ? [p] : []), ...conv.filter((c) => conf.has(c.k))]) { a.musicas.push(m.id); a.ouvidas += m.ouvidas ?? (ouviu.has(m.id) ? 1 : 0); }
+    for (const a of conv) if (!conf.has(a.k)) a.participa.push(m.id);
     for (const a of prod) a.produz.push(m.id);
     quem.set(m.id, { principal: p, convidados: conv, producao: prod });
     daMusica.set(m.id, [...(p ? [p.k] : []), ...conv.map((a) => a.k)]);
@@ -149,7 +159,7 @@ export function indiceArtistas(d) {
     delete a.escritas; delete a.outra;
   }
   const por = new Map([...todos].filter(([, a]) => a.musicas.length));
-  return { por, todos, quem, daMusica, produtores: c.produtores, produzDe: (cantor, k) => Boolean(c.prod.get(cantor)?.has(k)), creditar: (m) => creditar(m, c) };
+  return { por, todos, quem, daMusica, produtores: c.produtores, produzDe: (cantor, k) => Boolean(c.prod.get(cantor)?.has(k)), creditar: (m) => creditar(m, c), confirmados: (m) => confirmados(m, quem.get(m.id)?.convidados ?? []) };
 }
 
 /* ---------- a mesma música, o mesmo artista ---------- */

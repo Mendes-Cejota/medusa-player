@@ -132,8 +132,6 @@
   "opcoes": "Options for {titulo}",
   "tocarDepois": "Play next",
   "porNaFila": "Add to queue",
-  "porPlaylist": "Add to a playlist",
-  "porAlbum": "Add to an album",
   "tirarPlaylist": "Remove from this playlist",
   "tirarAlbum": "Remove from this album",
   "mostrar": "Show in folder",
@@ -142,9 +140,11 @@
   "removerTexto": "The file for {titulo} goes to the trash, and the song leaves its albums and playlists.",
   "indisponivel": "Unavailable",
   "naFila": "{titulo} was added to the queue.",
-  "adicionada": "Song added.",
   "removida": "The song was moved to the trash.",
-  "naoToca": "I couldn't play {titulo}. The file may be damaged or in an unsupported format."
+  "naoToca": "I couldn't play {titulo}. The file may be damaged or in an unsupported format.",
+  "selecionar": "Select",
+  "saiTambem": "It also leaves the page of {nomes}.",
+  "adicionada": "Song added."
  },
  "baixar": {
   "titulo": "Download music",
@@ -199,9 +199,6 @@
   "p4": "Do you want the lyrics for this song?",
   "p4t": "You can change or add them later.",
   "limpar": "Clear and cancel",
-  "p5": "Who is this song by?",
-  "p5t": "The link says {artista}. You can change it.",
-  "p5s": "The link doesn't name an artist. Choose or create one.",
   "novoArtista": "Create artist"
  },
  "discos": {
@@ -342,7 +339,9 @@
   "musicas_um": "{n} song",
   "musicas_outros": "{n} songs",
   "fechar": "Close",
-  "min": "{n} min"
+  "min": "{n} min",
+  "playlists_um": "{n} playlist",
+  "playlists_outros": "{n} playlists"
  },
  "sandbox": {
   "titulo": "The app is running without sandbox protection",
@@ -435,7 +434,12 @@
   "foto-link": "This link doesn't work. Copy the image address on the site and paste it again.",
   "foto-site": "This site didn't hand over the image. Open the image, right-click it, copy its address and paste it here.",
   "ja-escolhendo": "The file window is already open. It may be behind this one.",
-  "youtube-recusou": "The site refused this download for now. I tried twice. Wait a few minutes and try again."
+  "youtube-recusou": "The site refused this download for now. I tried twice. Wait a few minutes and try again.",
+  "muitos-artistas": "Up to 10 artists per song.",
+  "arquivo-sumiu": "I couldn’t find the file for {detalhe}. Nothing changed.",
+  "arquivo-protegido": "The file for {detalhe} is write-protected. Nothing changed.",
+  "album-sem-capa": "This album has no cover yet.",
+  "modificar-depois": "The drive was removed midway. I’ll finish this change when it’s back."
  },
  "bolinha": {
   "pergunta": "Minimize to where?",
@@ -573,6 +577,18 @@
    [
     "I unplugged the drive and my songs are gone.",
     "They come back by themselves when you plug the drive in again."
+   ],
+   [
+    "How do I change a song’s name, cover or genre?",
+    "In the song’s three-dot menu, click Edit. It keeps its lyrics, favorite and play count, and the audio is untouched. For several at once, use Select or hold Ctrl and click."
+   ],
+   [
+    "The song has several singers. How do I add them all?",
+    "In the three-dot menu, click Artists and choose 1 to 10. There is only one file, and the song shows on each artist’s page."
+   ],
+   [
+    "What is the difference between Artists and Sync?",
+    "Artists is for people who sing together in the same song. Sync joins two names of the same person, two albums or two playlists. Both have Undo."
    ],
    [
     "Where do the lyrics come from?",
@@ -1142,6 +1158,10 @@
   "nadaCopiado": "There is no copied text.",
   "enviar": "Upload TXT",
   "outroNome": "Another name",
+  "linha": "Check this line",
+  "linhaTexto": "Fix what is wrong. If it is already right, just save.",
+  "faltaConferir_um": "Lyrics written by Medusa. {n} uncertain line: click Check.",
+  "faltaConferir_outros": "Lyrics written by Medusa. {n} uncertain lines: click Check.",
   "podeErro": "Lyrics written by Medusa. There may be mistakes.",
   "pronta": "The lyrics of {titulo} are ready.",
   "escrevi": "I wrote the lyrics of this song.",
@@ -1175,6 +1195,9 @@
   "escuta": "Listen and write",
   "escutaTexto": "Writes the lyrics by listening to the song, on this computer. The files take {tam}.",
   "escutaVazia": "Writes the lyrics by listening to the song, on this computer. Needs a {tam} download, only once.",
+  "maisRapida": "Faster ({tam})",
+  "maisPrecisa": "More accurate ({tam})",
+  "escutaQual": "Faster or more accurate",
   "escutaSozinha": "Write by itself",
   "escutaPedir": "Only when I ask",
   "escutaApagar": "Delete the listener",
@@ -1603,7 +1626,6 @@
   "trocarAlbumDe": "Change the album of {titulo}. Now: {album}",
   "trocarArtistaDe": "Change the artist of {titulo}. Now: {artista}",
   "trocarAlbum": "Change album",
-  "trocarArtista": "Change artist",
   "marcar": "Select {titulo}",
   "escolhidas_um": "{n} selected",
   "escolhidas_outros": "{n} selected",
@@ -1669,7 +1691,6 @@
   "genero": "Genre",
   "duracao": "Length",
   "arquivo": "File",
-  "trocarQuem": "Change the singer",
   "quemCanta": "Who sings this song?",
   "escolhido": "It is now by {nome}.",
   "conjunto_um": "Almost all are by {nome}. Use {nome} for the one with another name too?",
@@ -1679,7 +1700,7 @@
   "ajuste": "Sync artists and albums",
   "ultima_um": "Last time: {n} song under {nome}. You can undo it until the next one.",
   "ultima_outros": "Last time: {n} songs under {nome}. You can undo it until the next one.",
-  "semUltima": "The button is in Artists and Albums, next to the search. The last time shows up here, so you can undo it.",
+  "semUltima": "The button is in Artists, Albums and Playlists. The last time in Artists or Albums shows here, so you can undo it.",
   "regras_um": "{n} remembered choice",
   "regras_outros": "{n} remembered choices",
   "regrasTitulo": "Remembered choices",
@@ -1701,7 +1722,14 @@
    "erro": "not saved"
   },
   "deNovo": "Try again",
-  "falhasOk": "Done. Every file is up to date."
+  "falhasOk": "Done. Every file is up to date.",
+  "cliquePlaylists": "Click the playlists to turn into one",
+  "tituloPlaylists": "Sync playlists",
+  "repetidasUma_um": "{n} repeat that goes in only once",
+  "repetidasUma_outros": "{n} repeats that go in only once",
+  "capaPlaylist": "Playlist cover",
+  "nadaApagado": "No song and no file is deleted.",
+  "prontoPlaylists": "Done. {n} playlists became {nome}."
  },
  "limite": {
   "guardei": "YouTube is limiting your internet right now. I saved this song and will download it by myself when it's allowed again.",
@@ -1802,5 +1830,62 @@
   "antes": "Move this line earlier",
   "depois": "Move this line later",
   "ouvir": "Listen"
+ },
+ "escolhas": {
+  "verTodos": "See all ({n})",
+  "recentes": "Recent",
+  "usados": "Most used",
+  "az": "A to Z",
+  "ordem": "List order",
+  "buscar": "Search",
+  "nada": "Nothing with that name. Create it below.",
+  "pronto": "Done",
+  "criarOs": "Create all {n}",
+  "maximo": "Up to 10 artists",
+  "principal": "Main",
+  "ninguem": "No one chosen yet",
+  "escolhidos": "Chosen artists, in order",
+  "lugar": "{n} of {total}",
+  "comMover": "Use the arrow keys to change the order",
+  "tirar": "Remove {nome}",
+  "digite": "Type one or more names",
+  "quem": "Who sings this song?",
+  "quemTexto": "Choose 1 to 10. The first is the main artist, and the song shows on everyone’s page.",
+  "acrescentar": "Add artists",
+  "trocar": "Replace artists",
+  "fotoDe": "Photo of {nome}",
+  "tirarDaMusica": "Remove this artist from the song",
+  "e": "{antes} and {fim}",
+  "diferenca": "Artists is for people who sing together. Sync is for two names of the same person."
+ },
+ "modificar": {
+  "titulo": "Edit",
+  "nome": "Song name",
+  "mais": "More options",
+  "capa": "Change cover",
+  "capaAlbum": "Use the album’s",
+  "capaOriginal": "Back to original",
+  "faixa": "Track number",
+  "ano": "Year",
+  "comoEsta": "Each one stays as it is",
+  "varias": "{n} songs. Anything you don’t touch stays as it is in each one.",
+  "darPagina": "Also show in Artists: {nomes}",
+  "pronta_um": "Song updated",
+  "pronta_outros": "{n} songs updated",
+  "igual": "There is already a song like this",
+  "igualTexto": "{titulo} by {artista} is already in your library.",
+  "salvarMesmo": "Save anyway",
+  "vazia": "Remove the empty folder?",
+  "vaziaTexto": "The genre {nome} has no songs left.",
+  "tirarPasta": "Remove folder",
+  "deixar": "Keep it",
+  "letra": "Search for the lyrics again?",
+  "letraTexto": "{titulo} has no lyrics yet. I might find them with the new name.",
+  "procurarLetra": "Search",
+  "agoraNao": "Not now",
+  "sair": "Leave without saving?",
+  "sairTexto": "Your changes here will be lost.",
+  "descartar": "Leave",
+  "continuar": "Stay here"
  }
 }

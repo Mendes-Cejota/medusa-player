@@ -7,10 +7,12 @@ import { E, h, t, icone, tempo, tamanho, textoErro, chave, dados, avisar, artist
 import * as P from './tocador.js';
 import { capa, capaDe, pilula, dialogo, confirmar, aviso, recado, pedir, ficha } from './pecas.js';
 import { escolherGenero, nomeGenero, guardarNovo } from './escolher-genero.js';
-import { doConjunto, chaveArtista, limparArtista, nomesDaMusica } from './artistas.js';
-import { artistas, artistaDoNome } from './quem.js';
+import { doConjunto, chaveArtista, nomesDaMusica } from './artistas.js';
+import { artistaDoNome } from './quem.js';
 import { escolherDestino } from './escolher-destino.js';
-import { fotoDe, generica } from './foto-artista.js';
+import { escolherArtistas } from './tela-modificar.js';
+import { juntarNomes, conheco } from './escolhas.js';
+import { nomesDigitados } from './cantores.js';
 import { semFoto, perguntaFotos, respostaNova, respondida, procurar as procurarFotos, caixaFotos } from './fotos-busca.js';
 
 const A = window.medusa.lista, F = window.medusa.fila, SITES = { youtube: 'YouTube', soundcloud: 'SoundCloud', spotify: 'Spotify', apple: 'Apple Music' }, ALTA = 78, BAIXA = 57;
@@ -191,7 +193,13 @@ const abrirUm = (b) => escolherGenero(b, { titulo: x('modo.um'), atual: L.um, su
 const y2 = (k, v) => t(`passo2.${k}`, v), principal = (m) => nomesDaMusica({ artista: m.artista, artistas: m.artistas, titulo: '' })[0] ?? '';
 // O nome já usado na biblioteca vale: BITETTI e Bitetti são o mesmo.
 const jaEscrito = (n) => artistaDoNome(n)?.nome ?? L.artistasNovos.find((a) => chaveArtista(a.nome) === chaveArtista(n))?.nome ?? n;
-const artistaDaLinha = (m) => { const n = L.doArtista[m.i] ?? (L.separar.artista === 'um' ? L.umArtista : null) ?? principal(m); return n ? jaEscrito(n) : ''; };
+const donoDaLinha = (m) => L.doArtista[m.i] ?? (L.separar.artista === 'um' ? L.umArtista : null);
+// Uma lista: a pessoa marcou um por um. Um nome só: é o principal, e os convidados do link continuam convidados.
+const artistasDaLinha = (m) => { const n = donoDaLinha(m); return (Array.isArray(n) ? n : [n ?? principal(m)]).filter(Boolean).map(jaEscrito); };
+const artistaDaLinha = (m) => artistasDaLinha(m).join(', ');
+// "MC B e MC C", que veio junto do site, são dois.
+const umPorUm = (m) => nomesDaMusica({ artista: m.artista, artistas: m.artistas, titulo: '' }).flatMap((n) => nomesDigitados(n, conheco));
+const todosDaLinha = (m) => { const l = artistasDaLinha(m); return Array.isArray(donoDaLinha(m)) ? l : juntarNomes(l, umPorUm(m).slice(1)); };
 // Um álbum é "a:id" (já existe), "n:nome" (novo), '' (sem álbum) ou nulo (o que veio do link).
 const refDaLinha = (m) => L.doAlbum[m.i] ?? (L.separar.album === 'um' ? L.umAlbum : null);
 const doRef = (ref) => (ref?.startsWith('a:') ? dados().albuns[ref.slice(2)] : L.albunsNovos.find((a) => a.ref === ref));
@@ -216,13 +224,6 @@ function itensDeAlbum() {
   for (const a of meus) por({ id: `a:${a.id}`, nome: a.nome, sub: artistaDe(a), capa: () => capa(capaDe(a), 'mini') });
   return l;
 }
-function itensDeArtista() {
-  const l = [], vistos = new Set(), por = (nome, e) => { const k = chaveArtista(nome); if (k && !vistos.has(k)) { vistos.add(k); l.push({ id: nome, nome, ...e }); } };
-  for (const a of L.artistasNovos) por(a.nome, { dica: y2('novo'), capa: () => figura(a.foto, 'mini', () => generica(a.nome, 'mini')) });
-  for (const m of marcadas()) for (const n of nomesDaMusica({ artista: m.artista, artistas: m.artistas, titulo: '' })) if (!artistaDoNome(n)) por(n, { dica: y2('doLink'), capa: () => generica(n, 'mini') });
-  for (const a of [...artistas().por.values()].sort(ordemNome('nome'))) por(a.nome, { sub: t('comum.musicas', { n: a.musicas.length }), capa: () => fotoDe(a, 'mini') });
-  return l;
-}
 // A setinha de uma música marcada vale para todas as marcadas.
 const alvosDe = (m) => (L.escolhidas.has(m.i) ? marcadas().filter((y) => L.escolhidas.has(y.i)) : [m]);
 const tituloDe = (l) => (l.length === 1 ? l[0].titulo : t('comum.musicas', { n: l.length }));
@@ -238,22 +239,28 @@ function garantir(ref) {
   const m = L.itens.find((y) => y.album && refNovo(y.album) === ref);
   return m ? novoAlbum(m.album, null, m) : ref;
 }
-const criarArtista = (nome, foto) => { const n = limparArtista(nome) || nome, ja = artistaDoNome(n) ?? L.artistasNovos.find((a) => chaveArtista(a.nome) === chaveArtista(n)); if (ja && 'k' in ja) return ja.nome; if (!ja) L.artistasNovos.push({ nome: n, foto }); else ja.foto ??= foto; return ja?.nome ?? n; };
-function abrirArtistas(b, l) {
-  const nomes = new Set(l.map(artistaDaLinha)), por = (n) => { for (const m of l) L.doArtista[m.i] = n; peca?.mudou(); contas(); refazerFoto(); };
-  escolherDestino(b, { tipo: 'artista', titulo: tituloDe(l), itens: itensDeArtista(), atual: nomes.size > 1 ? undefined : [...nomes][0], aoEscolher: por, aoCriar: (n, f) => por(criarArtista(n, f)) });
+// A foto que a pessoa deu a um artista novo vai junto com a primeira música dele.
+const anotarFotos = (r) => { for (const n of r.nomes) if (!artistaDoNome(n)) { const ja = L.artistasNovos.find((a) => chaveArtista(a.nome) === chaveArtista(n)), foto = r.fotos.get(n) ?? null; if (ja) ja.foto = foto ?? ja.foto; else L.artistasNovos.push({ nome: n, foto }); } };
+const sugeridos = (l) => [...new Map([...L.artistasNovos.map((a) => a.nome), ...l.flatMap(umPorUm)].map((n) => [chaveArtista(n), n])).values()].slice(0, 20);
+/** Uma ou várias músicas de uma vez. soma: acrescentar aos que já estão, ou trocar. */
+async function abrirArtistas(l, soma) {
+  const eu = L, r = await escolherArtistas({ sub: tituloDe(l), nomes: l.length === 1 ? todosDaLinha(l[0]) : [], varias: l.length > 1, acrescentar: soma, talvez: sugeridos(l), comFoto: true });
+  if (!r || L !== eu) return;
+  anotarFotos(r);
+  for (const m of l) L.doArtista[m.i] = r.acrescentar ? juntarNomes(todosDaLinha(m), r.nomes) : r.nomes;
+  peca?.mudou(); contas(); refazerFoto();
 }
 const abrirUmAlbum = (b) => { const por = (ref) => { L.umAlbum = ref; L.doAlbum = {}; desenhar(); }; escolherDestino(b, { tipo: 'album', titulo: y2('umAlbum'), itens: itensDeAlbum(), atual: L.umAlbum, aoEscolher: (ref) => por(garantir(ref)), aoCriar: (n, f) => por(criarAlbum(n, f)) }); };
-const abrirUmArtista = (b) => { const por = (n) => { L.umArtista = n; L.doArtista = {}; desenhar(); }; escolherDestino(b, { tipo: 'artista', titulo: y2('umArtista'), itens: itensDeArtista(), atual: L.umArtista, aoEscolher: por, aoCriar: (n, f) => por(criarArtista(n, f)) }); };
+const abrirUmArtista = async () => { const eu = L, r = await escolherArtistas({ sub: y2('umArtista'), nomes: L.umArtista ?? [], talvez: sugeridos(marcadas()), comFoto: true }); if (!r || L !== eu) return; anotarFotos(r); L.umArtista = r.nomes; L.doArtista = {}; desenhar(); };
 let noPasso2 = [];
 function linhaPasso2(n) {
   const m = noPasso2[n], al = albumDaLinha(m), ar = artistaDaLinha(m), i = m.i;
   return h('div', { class: `linha-lista passo2${empilhar() ? ' dupla' : ''}` }, h('label', {}, h('input', { type: 'checkbox', checked: L.escolhidas.has(i), 'aria-label': y2('marcar', { titulo: m.titulo }), 'data-foco': `sel:${i}`, 'data-linha': '', onchange: (e) => { if (e.target.checked) L.escolhidas.add(i); else L.escolhidas.delete(i); contas(); } }), miniatura(m), nomes(m)),
     L.separar.album || L.separar.artista ? h('div', { class: `setas${empilhar() ? ' empilhadas' : ''}` }, L.separar.album ? botaoGenero(al || y2('semAlbum'), y2('trocarAlbumDe', { titulo: m.titulo, album: al || y2('semAlbum') }), `album:${i}`, (b) => abrirAlbum(b, alvosDe(m)), al ? '' : 'sem') : null,
-    L.separar.artista ? botaoGenero(ar || y2('semArtista'), y2('trocarArtistaDe', { titulo: m.titulo, artista: ar || y2('semArtista') }), `artista:${i}`, (b) => abrirArtistas(b, alvosDe(m)), ar ? '' : 'sem') : null) : null,
+    L.separar.artista ? botaoGenero(ar || y2('semArtista'), y2('trocarArtistaDe', { titulo: m.titulo, artista: ar || y2('semArtista') }), `artista:${i}`, () => abrirArtistas(alvosDe(m), false), ar ? '' : 'sem') : null) : null,
     h('span', { class: 'dura' }, m.duracao ? tempo(m.duracao) : ''));
 }
-const quemSemFoto = () => { if (!L.separar.artista) return []; const l = []; for (const m of marcadas()) { const n = artistaDaLinha(m); if (n) l.push({ nome: n, musicas: [{ titulo: m.titulo, album: m.album, videoId: m.videoId }] }); } return semFoto(l).filter((a) => !L.artistasNovos.some((n) => n.foto && chaveArtista(n.nome) === a.k)); };
+const quemSemFoto = () => { if (!L.separar.artista) return []; const l = []; for (const m of marcadas()) for (const n of artistasDaLinha(m)) l.push({ nome: n, musicas: [{ titulo: m.titulo, album: m.album, videoId: m.videoId }] }); return semFoto(l).filter((a) => !L.artistasNovos.some((n) => n.foto && chaveArtista(n.nome) === a.k)); };
 const pergunta = () => h('div', { id: 'pergunta-foto' }, perguntaFotos({ quem: quemSemFoto, resp: L.foto, aoMudar: refazerFoto }));
 function refazerFoto() { const e = document.getElementById('pergunta-foto'); if (!e || !L) return; const f = e.contains(document.activeElement) ? document.activeElement.dataset.foco : null; e.replaceWith(pergunta()); if (f) document.querySelector(`#pergunta-foto [data-foco="${CSS.escape(f)}"]`)?.focus({ focusVisible: false }); }
 // São duas chaves independentes. A última escolha vale para a próxima playlist.
@@ -265,7 +272,7 @@ ESTREITA.addEventListener('change', () => { if (L?.passo === 2 && naTela()) dese
 // Quase todas são da mesma pessoa: oferece o nome dela nas que vieram com outro. Só muda se a pessoa disser que sim.
 function sugestaoDoConjunto() {
   if (L.separar.artista !== 'cada' || L.semConjunto) return null;
-  const c = doConjunto(marcadas().map((m) => ({ i: m.i, artista: artistaDaLinha(m) }))), l = c?.i.filter((i) => L.doArtista[i] === undefined);
+  const c = doConjunto(marcadas().map((m) => ({ i: m.i, artista: artistasDaLinha(m)[0] ?? '' }))), l = c?.i.filter((i) => L.doArtista[i] === undefined);
   if (!l?.length) return null;
   return h('div', { class: 'aviso-sinc conjunto', role: 'status' }, h('p', {}, t('sinc.conjunto', { nome: c.nome, n: l.length })), h('div', { class: 'linha' }, h('button', { type: 'button', class: 'ficha', 'data-foco': 'conj:sim', onclick: () => { for (const i of l) L.doArtista[i] = c.nome; desenhar(); } }, t('sinc.conjuntoSim', { nome: c.nome })), h('button', { type: 'button', class: 'simples', 'data-foco': 'conj:nao', onclick: () => { L.semConjunto = true; desenhar(); } }, t('sinc.conjuntoNao'))));
 }
@@ -279,7 +286,7 @@ function colunaSeparar() {
     desenhar();
     if (v === 'um' && k === 'artista' && L.umArtista === null) abrir(document.querySelector('[data-foco="um:artista"]'));
   } }, h('b', {}, y2(r))), v === 'um' && L.separar[k] === 'um' ? botaoGenero(valor() ?? y2(k === 'album' ? 'escolherAlbum' : 'escolherArtista'), y2(k === 'album' ? 'escolherAlbum' : 'escolherArtista'), `um:${k}`, abrir, 'largo') : null]), k === 'album' && L.separar[k] === 'cada' ? h('p', { class: 'modo-nota' }, y2(`${k}CadaTexto`)) : null) : null);
-  return [h('h3', {}, y2('como')), chaveDe('album', 'porAlbum'), modos('album', 'umAlbum', () => doRef(L.umAlbum)?.nome, abrirUmAlbum), chaveDe('artista', 'porArtista'), modos('artista', 'umArtista', () => L.umArtista, abrirUmArtista), !L.separar.album && !L.separar.artista ? h('p', { class: 'sem-separar' }, y2('nenhum')) : null, sugestaoDoConjunto(), pergunta()];
+  return [h('h3', {}, y2('como')), chaveDe('album', 'porAlbum'), modos('album', 'umAlbum', () => doRef(L.umAlbum)?.nome, abrirUmAlbum), chaveDe('artista', 'porArtista'), modos('artista', 'umArtista', () => L.umArtista?.join(', '), abrirUmArtista), !L.separar.album && !L.separar.artista ? h('p', { class: 'sem-separar' }, y2('nenhum')) : null, sugestaoDoConjunto(), pergunta()];
 }
 const irAoPasso = (n) => { if (!L || L.indo) return; if (n === 2) { if (!marcadas().length || !L.lido || L.modo === 'geral') return; if (L.modo === 'um' && L.um === null) { abrirUm(document.querySelector('[data-foco="um"]')); return; } } L.passo = n; desenhar(); };
 const passos = () => h('ol', { class: 'passos', 'aria-label': y2('passos') }, [['generos', 1], ['titulo', 2]].map(([k, n]) => h('li', {}, h('button', { type: 'button', 'aria-current': L.passo === n ? 'step' : null, disabled: n === 2 && L.modo === 'geral', 'data-foco': `passo:${n}`, onclick: () => irAoPasso(n) }, h('i', {}, n), h('span', {}, y2(k))))));
@@ -291,7 +298,7 @@ function telaPasso2() {
   // Durante a procura no YouTube, a lista das marcadas ainda pode mudar.
   peca.mudou = () => { if (L) noPasso2 = marcadas(); refazer(); };
   queueMicrotask(contas);
-  const varias = h('div', { class: 'varias', id: 'varias' }, L.separar.album ? h('button', { type: 'button', class: 'ficha', 'data-foco': 'varias:album', onclick: (e) => abrirAlbum(e.currentTarget, noPasso2.filter((m) => L.escolhidas.has(m.i))) }, y2('trocarAlbum')) : null, L.separar.artista ? h('button', { type: 'button', class: 'ficha', 'data-foco': 'varias:artista', onclick: (e) => abrirArtistas(e.currentTarget, noPasso2.filter((m) => L.escolhidas.has(m.i))) }, y2('trocarArtista')) : null);
+  const varias = h('div', { class: 'varias', id: 'varias' }, L.separar.album ? h('button', { type: 'button', class: 'ficha', 'data-foco': 'varias:album', onclick: (e) => abrirAlbum(e.currentTarget, noPasso2.filter((m) => L.escolhidas.has(m.i))) }, y2('trocarAlbum')) : null, L.separar.artista ? h('button', { type: 'button', class: 'ficha', 'data-foco': 'varias:mais', onclick: () => abrirArtistas(noPasso2.filter((m) => L.escolhidas.has(m.i)), true) }, t('escolhas.acrescentar')) : null, L.separar.artista ? h('button', { type: 'button', class: 'ficha', 'data-foco': 'varias:artista', onclick: () => abrirArtistas(noPasso2.filter((m) => L.escolhidas.has(m.i)), false) }, t('escolhas.trocar')) : null);
   return h('section', { class: 'caixa lista-caixa no-passo2', 'aria-label': y2('titulo') }, h('div', { class: 'lista-lado' }, cabecaDe(tituloLista(), textoCabeca(), L.itens), colunaSeparar()),
     h('div', { class: 'lista-dir' }, h('div', { class: 'lista-topo' }, h('h3', { id: 'lista-conta', role: 'status' }), varias, h('button', { type: 'button', id: 'lista-todas', 'data-foco': 'todas', onclick: () => { const todas = L.escolhidas.size < noPasso2.length; L.escolhidas = new Set(todas ? noPasso2.map((m) => m.i) : []); peca.mudou(); contas(); } })), peca.area,
       h('div', { class: 'lista-pe' }, h('span', { id: 'lista-aviso', role: 'status' }), h('div', {}, h('button', { type: 'button', class: 'simples', 'data-foco': 'lista:sair', onclick: sair }, t('comum.cancelar')), pilula(t('baixar.voltar'), () => irAoPasso(1), { foco: 'lista:voltar' }), h('button', { type: 'button', class: 'pilula cheia', id: 'lista-baixar', 'data-foco': 'lista:baixar', onclick: comecar })))));
@@ -304,10 +311,10 @@ function respostaPasso2() {
   for (const m of marcadas()) {
     const ref = L.separar.album ? refDaLinha(m) : null;
     if (ref !== null) { doAlbum[m.i] = ref; const a = ref && doRef(ref); if (a) albuns[ref] ??= ref.startsWith('a:') ? { id: a.id } : { nome: a.nome, ...(a.foto ? { foto: a.foto } : {}) }; }
-    const n = L.separar.artista && (L.doArtista[m.i] ?? (L.separar.artista === 'um' ? L.umArtista : null));
+    const n = L.separar.artista && donoDaLinha(m);
     if (n) donos[m.i] = n;
   }
-  const usados = new Set(Object.values(donos).map(chaveArtista));
+  const usados = new Set(Object.values(donos).flat().map(chaveArtista));
   for (const a of L.artistasNovos) if (a.foto && usados.has(chaveArtista(a.nome))) fotos[a.nome] = a.foto;
   for (const [n, f] of L.foto.fotos) fotos[n] = f;
   return { album: L.separar.album, albuns, doAlbum, artistas: donos, fotos };

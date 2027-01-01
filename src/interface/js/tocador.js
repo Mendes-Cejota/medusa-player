@@ -1,6 +1,6 @@
 // Toca as músicas, cuida da fila e conversa com o MPRIS pelo Media Session.
 import { noPasso } from './motor-ritmo.js';
-import { E, dados, musica, pode, embaralhar, avisar, t } from './nucleo.js';
+import { E, dados, musica, pode, embaralhar, avisar, t, urlCapa } from './nucleo.js';
 import { recado } from './pecas.js';
 import * as X from './mixer.js';
 import { pares, separar, minhas, tirarMarca, albumNaVez } from './fila-tocador.js';
@@ -258,7 +258,7 @@ function estadoSistema() {
 let blobCapa = null;
 async function capaSistema(m) {
   try {
-    const b = await (await fetch(`medusa://capa/${m.id}?v=${m.mtime}`)).blob();
+    const b = await (await fetch(urlCapa(m))).blob();
     if (atual()?.id !== m.id || !b.size) return;
     if (blobCapa) URL.revokeObjectURL(blobCapa);
     blobCapa = URL.createObjectURL(b);
@@ -268,13 +268,13 @@ async function capaSistema(m) {
 // O que a bolinha precisa saber.
 export function contar() {
   const m = atual();
-  medusa.tocando(m ? { id: m.id, carregada: carregada === m.id, mtime: m.mtime, titulo: m.titulo, artista: m.artista, capa: m.capa, tocando: tocando(), pos: posicao(), duracao: duracao(), quando: Date.now(), volume: T.volume, mudo: T.mudo, ritmo: m.ritmo, atraso: X.atraso() } : null);
+  medusa.tocando(m ? { id: m.id, carregada: carregada === m.id, mtime: m.capaFoto ?? m.mtime, titulo: m.titulo, artista: m.artista, capa: m.capa, tocando: tocando(), pos: posicao(), duracao: duracao(), quando: Date.now(), volume: T.volume, mudo: T.mudo, ritmo: m.ritmo, atraso: X.atraso() } : null);
 }
 export function mudou() {
   const m = atual();
   const s = navigator.mediaSession;
-  if (m && mudou.meta !== m.id + m.mtime + m.titulo) {
-    mudou.meta = m.id + m.mtime + m.titulo;
+  if (m && mudou.meta !== m.id + urlCapa(m) + m.titulo + m.artista) {
+    mudou.meta = m.id + urlCapa(m) + m.titulo + m.artista;
     s.metadata = new MediaMetadata({ title: m.titulo, artist: m.artista, album: m.album, artwork: [] });
     if (m.capa) capaSistema(m);
   }

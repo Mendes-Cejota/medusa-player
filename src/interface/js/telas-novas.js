@@ -113,7 +113,16 @@ function linhaDaEscuta(bloco) {
     const e = await pedir(M.escuta.apagar());
     if (e) { escuta = e; recado(t('procura.escutaApagado')); avisar('desenhar'); }
   };
-  return bloco(t('procura.escuta'), t(escuta.pronta ? 'procura.escutaTexto' : 'procura.escutaVazia', { tam: tamanho(escuta.bytes) }), escuta.pronta ? [[[true, 'escutaSozinha'], [false, 'escutaPedir']].map(([v, k]) => ficha(t(`procura.${k}`), (E.config.ouvirLetra === true) === v, () => { mudar({ ouvirLetra: v }); avisar('desenhar'); }, `f:ouv${v}`)), pilula(t('procura.escutaApagar'), apagar, { foco: 'ouvinte-apagar' })] : pilula(t('procura.escutaBaixar'), async () => { if (await garantirEscuta()) { escuta = null; avisar('desenhar'); } }, { foco: 'ouvinte-baixar' }));
+  // A troca só vale com o modelo no computador: sem baixar, fica como estava.
+  const trocar = async (o) => {
+    const antes = E.config.modeloEscuta ?? null;
+    if (o.qual === escuta.qual) return;
+    await mudar({ modeloEscuta: o.qual });
+    if (!o.pronta && !(await garantirEscuta())) await mudar({ modeloEscuta: antes });
+    escuta = null; avisar('desenhar');
+  };
+  const opcoes = escuta.opcoes ? h('div', { class: 'linha', role: 'group', 'aria-label': t('procura.escutaQual') }, escuta.opcoes.map((o) => ficha(t(o.qual === 'maior' ? 'procura.maisPrecisa' : 'procura.maisRapida', { tam: tamanho(o.bytes) }), escuta.qual === o.qual, () => trocar(o), `f:mod${o.qual}`))) : null;
+  return bloco(t('procura.escuta'), t(escuta.pronta ? 'procura.escutaTexto' : 'procura.escutaVazia', { tam: tamanho(escuta.bytes) }), opcoes, escuta.pronta ? [[[true, 'escutaSozinha'], [false, 'escutaPedir']].map(([v, k]) => ficha(t(`procura.${k}`), (E.config.ouvirLetra === true) === v, () => { mudar({ ouvirLetra: v }); avisar('desenhar'); }, `f:ouv${v}`)), pilula(t('procura.escutaApagar'), apagar, { foco: 'ouvinte-apagar' })] : pilula(t('procura.escutaBaixar'), async () => { if (await garantirEscuta()) { escuta = null; avisar('desenhar'); } }, { foco: 'ouvinte-baixar' }));
 }
 function linhasDaLetra(bloco) {
   if (!tradutor) { tradutor = {}; pedir(M.tradutor.estado()).then((e) => { tradutor = e ?? {}; if (E.tela === 'ajustes') avisar('desenhar'); }); setTimeout(() => { tradutor = null; }, 3000); }

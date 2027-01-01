@@ -1,18 +1,18 @@
 // Peças usadas em várias telas.
 import { arteDe, PINGUIM } from './distros.js';
 import { poupador, quadroDaBoneca } from './motor-ritmo.js';
-import { E, h, t, icone, tempo, musica, pode, dados, total, textoErro, artistaDe, ordemNome, avisar } from './nucleo.js';
+import { E, h, t, icone, tempo, musica, pode, dados, total, textoErro, artistaDe, avisar, urlCapa } from './nucleo.js';
 import * as P from './tocador.js';
 import { flores } from './flores.js';
 import { ouvinte } from './ouvinte.js';
 import { ritmoAtual } from './ritmo.js';
-import { nomesComLink, nomesTodos, artistas, abrirArtista } from './quem.js';
+import { nomesComLink, nomesTodos, artistas, abrirArtista, outrosDaMusica } from './quem.js';
 import { lugares, comecarLugares, respostaLugares, falta } from './lugares.js';
 
 export function capa(m, classe = '', alt = '') {
   const vazio = () => h('span', { class: `capa-vazia ${classe}`, role: alt ? 'img' : null, 'aria-label': alt || null, 'aria-hidden': alt ? null : 'true' }, icone('nota', 28));
   if (!m?.capa) return vazio();
-  const i = h('img', { class: classe, src: `medusa://capa/${m.id}?v=${m.mtime}`, alt, draggable: 'false', decoding: 'async' });
+  const i = h('img', { class: classe, src: urlCapa(m), alt, draggable: 'false', decoding: 'async' });
   i.addEventListener('error', () => i.replaceWith(vazio()), { once: true });
   return i;
 }
@@ -174,19 +174,6 @@ export async function perguntarNome(titulo, valor = '') {
   const r = await dialogo(titulo, i, [{ texto: t('comum.cancelar') }, { texto: t('comum.ok'), principal: true, valor: () => i.value.trim() }]);
   return r || null;
 }
-export async function escolherDestino(tipo, ids) {
-  const l = Object.values(dados()[tipo]).sort(ordemNome('nome'));
-  const novo = h('input', { type: 'text', class: 'campo', 'aria-label': t(tipo === 'albuns' ? 'baixar.novoAlbum' : 'baixar.novaPlaylist'), placeholder: t(tipo === 'albuns' ? 'baixar.novoAlbum' : 'baixar.novaPlaylist'), maxlength: 120 });
-  const r = await dialogo(t(tipo === 'albuns' ? 'musica.porAlbum' : 'musica.porPlaylist'), (fechar) => h('div', { class: 'coluna' }, h('div', { class: 'opcoes' }, l.map((e) => h('button', { type: 'button', class: 'opcao', onclick: () => fechar({ id: e.id }) }, capa(capaDe(e), 'mini'), h('span', {}, h('b', {}, e.nome), h('small', {}, t('comum.musicas', { n: e.musicas.length })))))), novo),
-    [{ texto: t('comum.cancelar') }, { texto: t('baixar.criar'), principal: true, valor: () => (novo.value.trim() ? { nome: novo.value.trim() } : null) }]);
-  if (!r) return false;
-  const id = r.id ?? await pedir(window.medusa.biblioteca.criar(tipo, r.nome));
-  if (!id) return false;
-  if ((await pedir(window.medusa.biblioteca.juntar(tipo, id, ids))) === undefined) return false;
-  recado(t('musica.adicionada'));
-  return true;
-}
-
 // Põe um menu ao lado do botão que o abriu. Clicar fora ou Esc fecha.
 function soltar(c, ancora) {
   const fechar = () => { c.remove(); removeEventListener('pointerdown', fora_, true); if (ancora.isConnected) ancora.focus({ focusVisible: false }); };
@@ -207,22 +194,47 @@ export function menuDe(ancora, rotulo, itens) {
   const fechar = soltar(c, ancora);
 }
 
+/* ---------- várias músicas selecionadas ---------- */
+// Vale na tela em que foi feita. Trocar de tela limpa.
+export const selecionadas = () => { const s = E.dados.sel; if (!s) return []; for (const id of s) if (!musica(id)) s.delete(id); return [...s]; };
+const selecionar = (id) => { (E.dados.sel ??= new Set()).add(id); avisar('desenhar'); };
+export function limparSelecao() { if (!E.dados.sel) return false; E.dados.sel = null; avisar('desenhar'); return true; }
+/** A barra de baixo, enquanto há uma seleção. */
+export function barraSelecao() {
+  if (!E.dados.sel) return null;
+  const e = h('div', { class: 'barra-sinc barra-selecao vidro', role: 'group', 'aria-label': t('musica.selecionar') }), fora = !E.bib?.disponivel;
+  e.refazer = () => { const l = selecionadas(); e.replaceChildren(h('b', { role: 'status', class: 'estica' }, t('comum.musicas', { n: l.length })), pilula(t('organizar.nenhuma'), limparSelecao, { foco: 'sel:nao' }), pilula(t('menu.artistas'), () => avisar('artistas-da-musica', l), { icone: 'artistas', foco: 'sel:artistas', disabled: fora || !l.length }), pilula(t('modificar.titulo'), () => avisar('modificar', l), { icone: 'lapis', cheia: true, foco: 'sel:modificar', disabled: fora || !l.length })); };
+  e.refazer();
+  return e;
+}
+const daSelecao = { tem: (id) => Boolean(E.dados.sel?.has(id)), por: (id, v) => { const s = E.dados.sel; if (!s) return; if (v) s.add(id); else s.delete(id); document.querySelector('.barra-selecao')?.refazer(); } };
+// Apagar tira a música da página de todos os que cantam nela.
+const sai = (m, ctx) => { const l = outrosDaMusica(m, ctx.artista?.k).map((a) => a.nome); return l.length ? t('musica.saiTambem', { nomes: l.length > 1 ? t('escolhas.e', { antes: l.slice(0, -1).join(', '), fim: l.at(-1) }) : l[0] }) : ''; };
+
 /* ---------- menu de uma música ---------- */
 export function menuMusica(m, ancora, ctx = {}) {
   document.querySelector('.menu-flutuante')?.remove();
   if (m.deFora) ctx = {};
   const fora = !E.bib?.disponivel || m.deFora;
   const item = (texto, f, desligado) => h('button', { type: 'button', role: 'menuitem', disabled: desligado, onclick: () => { fechar(); f(); } }, texto);
+  // Várias selecionadas: o menu vale para todas.
+  const sel = ctx.marcar ? ctx.marcar.todas?.() ?? [] : selecionadas();
+  if (sel.length > 1 && sel.includes(m.id)) {
+    const boas = sel.filter((id) => pode(musica(id))), nome = t('comum.musicas', { n: sel.length });
+    const c = h('div', { class: 'menu-flutuante', role: 'menu', 'aria-label': nome }, h('p', { class: 'menu-titulo' }, nome), item([icone('lapis', 18), t('modificar.titulo')], () => avisar('modificar', sel), fora), item(t('menu.artistas'), () => avisar('artistas-da-musica', sel), fora), item(t('musica.porNaFila'), () => { P.porVarias(boas); recado(t('musica.naFila', { titulo: nome })); }, !boas.length), ctx.marcar ? null : item(t('organizar.nenhuma'), limparSelecao));
+    const fechar = soltar(c, ancora);
+    return;
+  }
   const b = window.medusa.biblioteca;
   const c = h('div', { class: 'menu-flutuante', role: 'menu', 'aria-label': t('musica.opcoes', { titulo: m.titulo }) },
     item(t('musica.tocarDepois'), () => { P.porNaFila(m.id, true); recado(t('musica.naFila', { titulo: m.titulo })); }, !pode(m)),
     item(t('musica.porNaFila'), () => { P.porNaFila(m.id); recado(t('musica.naFila', { titulo: m.titulo })); }, !pode(m)),
-    item(t('musica.porPlaylist'), () => escolherDestino('playlists', [m.id]), fora), item(t('musica.porAlbum'), () => escolherDestino('albuns', [m.id]), fora),
+    m.deFora ? null : item([icone('lapis', 18), t('modificar.titulo')], () => avisar('modificar', [m.id]), fora), m.deFora ? null : item(t('menu.artistas'), () => avisar('artistas-da-musica', [m.id]), fora), m.deFora || ctx.marcar ? null : item(t('musica.selecionar'), () => selecionar(m.id)),
     ctx.playlist && item(t('musica.tirarPlaylist'), () => pedir(b.tirar('playlists', ctx.playlist, m.id)), fora), ctx.album && item(t('musica.tirarAlbum'), () => pedir(b.tirar('albuns', ctx.album, m.id)), fora),
     ...(m.deFora ? [] : (artistas().daMusica.get(m.id) ?? []).filter((k) => artistas().por.has(k)).slice(0, 4).map((k) => item(t('artistas.ver', { nome: artistas().por.get(k).nome }), () => abrirArtista(k)))),
-    m.deFora ? null : item(t('sinc.trocarQuem'), () => avisar('quem-canta', m.id), fora), m.deFora ? null : item(t('sinc.detalhes'), () => avisar('detalhes', m.id)),
+    ctx.artista && outrosDaMusica(m, ctx.artista.k).length ? item(t('escolhas.tirarDaMusica'), () => avisar('tirar-artista', m.id, ctx.artista.nome), fora) : null, m.deFora ? null : item(t('sinc.detalhes'), () => avisar('detalhes', m.id)),
     item(t('musica.mostrar'), () => pedir(b.mostrar(m.id)), !pode(m)),
-    item(t('musica.remover'), async () => { if (await confirmar(t('musica.removerTitulo'), t('musica.removerTexto', { titulo: m.titulo }), t('musica.remover')) && (await pedir(b.remover(m.id))) !== undefined) recado(t('musica.removida')); }, fora));
+    item(t('musica.remover'), async () => { if (await confirmar(t('musica.removerTitulo'), [t('musica.removerTexto', { titulo: m.titulo }), sai(m, ctx)].filter(Boolean).join(' '), t('musica.remover')) && (await pedir(b.remover(m.id))) !== undefined) recado(t('musica.removida')); }, fora));
   const fechar = soltar(c, ancora);
 }
 
@@ -239,10 +251,18 @@ export function tocarOuAbrir(e, id, tocar) {
   if (naCapa) avisar('ir', 'tocando');
 }
 
+// Ctrl marca uma. Shift marca da última até esta.
+function comCtrl(e, ids, i) {
+  const s = E.dados.sel ??= new Set(), de = ids.indexOf(comCtrl.ultima);
+  if (e.shiftKey && de >= 0) for (const id of ids.slice(Math.min(de, i), Math.max(de, i) + 1)) s.add(id); else if (!s.delete(ids[i])) s.add(ids[i]);
+  comCtrl.ultima = ids[i];
+  avisar('desenhar');
+}
 // Lista de músicas. Mostra aos poucos para aguentar bibliotecas grandes.
 export function listaMusicas(ids, ctx = {}) {
   const l = h('div', { class: 'lista', role: 'list' });
   let feitos = 0;
+  const marcar = ctx.marcar ?? (E.dados.sel ? daSelecao : null);
   const atual = P.atual()?.id;
   const linha = (id, i) => {
     const m = musica(id);
@@ -250,8 +270,8 @@ export function listaMusicas(ids, ctx = {}) {
     const ok = pode(m);
     const mais = botao('redondo', t('musica.opcoes', { titulo: m.titulo }), icone('pontos', 20), () => menuMusica(m, mais, ctx), { 'data-foco': `o:${ctx.chave ?? ''}${id}` });
     return h('div', { class: `faixa${ok ? '' : ' fora'}${id === atual ? ' atual' : ''}`, role: 'listitem', 'data-id': id, oncontextmenu: (e) => { e.preventDefault(); menuMusica(m, mais, ctx); } },
-      ctx.marcar ? h('input', { type: 'checkbox', class: 'marca', checked: ctx.marcar.tem(id), 'aria-label': t('organizar.marcar', { titulo: m.titulo }), 'data-foco': `k:${id}`, onchange: (e) => ctx.marcar.por(id, e.target.checked) }) : null,
-      h('button', { type: 'button', class: 'faixa-tocar', 'data-linha': '', 'data-foco': `m:${ctx.chave ?? ''}${id}`, 'aria-disabled': ok ? null : 'true', onclick: (e) => (ok ? tocarOuAbrir(e, id, () => P.tocarLista(ids, i)) : recado(t(E.bib?.disponivel ? 'musica.indisponivel' : 'avisos.foraAgora'))) },
+      marcar ? h('input', { type: 'checkbox', class: 'marca', checked: marcar.tem(id), 'aria-label': t('organizar.marcar', { titulo: m.titulo }), 'data-foco': `k:${id}`, onchange: (e) => marcar.por(id, e.target.checked) }) : null,
+      h('button', { type: 'button', class: 'faixa-tocar', 'data-linha': '', 'data-foco': `m:${ctx.chave ?? ''}${id}`, 'aria-disabled': ok ? null : 'true', onclick: (e) => ((e.ctrlKey || e.shiftKey) && !ctx.marcar && !m.deFora ? comCtrl(e, ids, i) : ok ? tocarOuAbrir(e, id, () => P.tocarLista(ids, i)) : recado(t(E.bib?.disponivel ? 'musica.indisponivel' : 'avisos.foraAgora'))) },
         capa(m, 'mini'), h('span', { class: 'nomes' }, h('b', {}, m.titulo), h('small', { title: nomesTodos(m) }, nomesComLink(m))), h('span', { class: 'album' }, m.album), h('span', { class: 'dur' }, ok ? tempo(m.duracao) : t('musica.indisponivel'))),
       coracao(id), mais);
   };
@@ -291,7 +311,7 @@ export function carrossel({ itens, inicio = 0, rotulo, anterior, proximo, aoAbri
         palco.append(b);
       }
       if (!b) {
-        b = h('button', { type: 'button', class: 'capa-album', 'aria-label': [a.nome, a.sub].filter(Boolean).join(', '), onclick: () => { const j = itens.indexOf(a); if (j === n) aoAbrir(a); else ir(j); } }, capa(a.capa, 'grande'), h('span', { class: 'nome' }, a.nome), h('span', { class: 'sub' }, a.sub || '\u00a0'));
+        b = h('button', { type: 'button', class: 'capa-album', oncontextmenu: a.menuEm ? (e) => { e.preventDefault(); a.menuEm(b); } : null, 'aria-label': [a.nome, a.sub].filter(Boolean).join(', '), onclick: () => { const j = itens.indexOf(a); if (j === n) aoAbrir(a); else ir(j); } }, capa(a.capa, 'grande'), h('span', { class: 'nome' }, a.nome), h('span', { class: 'sub' }, a.sub || '\u00a0'));
         nos.set(a.id, b);
         palco.append(b);
       }

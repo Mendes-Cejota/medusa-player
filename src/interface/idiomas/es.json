@@ -132,8 +132,6 @@
   "opcoes": "Opciones de {titulo}",
   "tocarDepois": "Reproducir a continuación",
   "porNaFila": "Agregar a la cola",
-  "porPlaylist": "Agregar a una playlist",
-  "porAlbum": "Agregar a un álbum",
   "tirarPlaylist": "Quitar de esta playlist",
   "tirarAlbum": "Quitar de este álbum",
   "mostrar": "Mostrar en la carpeta",
@@ -142,9 +140,11 @@
   "removerTexto": "El archivo de {titulo} va a la papelera, y la canción sale de los álbumes y las playlists.",
   "indisponivel": "No disponible",
   "naFila": "{titulo} entró en la cola.",
-  "adicionada": "Canción agregada.",
   "removida": "La canción fue a la papelera.",
-  "naoToca": "No pude reproducir {titulo}. El archivo puede estar dañado o en un formato no compatible."
+  "naoToca": "No pude reproducir {titulo}. El archivo puede estar dañado o en un formato no compatible.",
+  "selecionar": "Seleccionar",
+  "saiTambem": "También sale de la página de {nomes}.",
+  "adicionada": "Canción agregada."
  },
  "baixar": {
   "titulo": "Descargar música",
@@ -199,9 +199,6 @@
   "p4": "¿Quieres la letra de esta canción?",
   "p4t": "Puedes cambiarla o ponerla después.",
   "limpar": "Borrar y cancelar",
-  "p5": "¿De quién es esta canción?",
-  "p5t": "En el enlace dice {artista}. Puedes cambiarlo.",
-  "p5s": "El enlace no dice el artista. Elige o crea uno.",
   "novoArtista": "Crear artista"
  },
  "discos": {
@@ -342,7 +339,9 @@
   "musicas_um": "{n} canción",
   "musicas_outros": "{n} canciones",
   "fechar": "Cerrar",
-  "min": "{n} min"
+  "min": "{n} min",
+  "playlists_um": "{n} playlist",
+  "playlists_outros": "{n} playlists"
  },
  "sandbox": {
   "titulo": "La app está sin la protección del sandbox",
@@ -435,7 +434,12 @@
   "foto-link": "Este enlace no sirve. Copia la dirección de la imagen en el sitio y pégala de nuevo.",
   "foto-site": "Este sitio no entregó la imagen. Abre la imagen, haz clic derecho, copia su dirección y pégala aquí.",
   "ja-escolhendo": "La ventana para elegir archivo ya está abierta. Puede estar detrás de esta.",
-  "youtube-recusou": "El sitio rechazó esta descarga por ahora. Lo intenté dos veces. Espera unos minutos e inténtalo de nuevo."
+  "youtube-recusou": "El sitio rechazó esta descarga por ahora. Lo intenté dos veces. Espera unos minutos e inténtalo de nuevo.",
+  "muitos-artistas": "Máximo 10 artistas por canción.",
+  "arquivo-sumiu": "No encontré el archivo de {detalhe}. Nada cambió.",
+  "arquivo-protegido": "El archivo de {detalhe} está protegido contra cambios. Nada cambió.",
+  "album-sem-capa": "Este álbum todavía no tiene portada.",
+  "modificar-depois": "El disco se desconectó a la mitad. Termino este cambio cuando vuelva."
  },
  "bolinha": {
   "pergunta": "¿Minimizar a dónde?",
@@ -573,6 +577,18 @@
    [
     "Quité el disco y mi música desapareció.",
     "Vuelve sola cuando conectes el disco otra vez."
+   ],
+   [
+    "¿Cómo cambio el nombre, la portada o el género de una canción?",
+    "En los tres puntos de la canción, haz clic en Modificar. Conserva la letra, el favorito y las veces escuchadas, y el audio no se toca. Para varias a la vez, usa Seleccionar o mantén Ctrl y haz clic."
+   ],
+   [
+    "La canción tiene varios cantantes. ¿Cómo los pongo todos?",
+    "En los tres puntos, haz clic en Artistas y marca de 1 a 10. El archivo es uno solo, y la canción aparece en la página de cada uno."
+   ],
+   [
+    "¿Cuál es la diferencia entre Artistas y Sincronizar?",
+    "Artistas es para quienes cantan juntos en la misma canción. Sincronizar une dos nombres de la misma persona, dos álbumes o dos playlists. Los dos tienen Deshacer."
    ],
    [
     "¿De dónde viene la letra?",
@@ -1142,6 +1158,10 @@
   "nadaCopiado": "No hay ningún texto copiado.",
   "enviar": "Enviar TXT",
   "outroNome": "Otro nombre",
+  "linha": "Revisar esta línea",
+  "linhaTexto": "Corrige lo que esté mal. Si ya está bien, solo guarda.",
+  "faltaConferir_um": "Letra escrita por Medusa. {n} línea con poca certeza: haz clic en Revisa.",
+  "faltaConferir_outros": "Letra escrita por Medusa. {n} líneas con poca certeza: haz clic en Revisa.",
   "podeErro": "Letra escrita por Medusa. Puede tener errores.",
   "pronta": "La letra de {titulo} está lista.",
   "escrevi": "Escribí la letra de esta canción.",
@@ -1175,6 +1195,9 @@
   "escuta": "Escuchar y escribir",
   "escutaTexto": "Escribe la letra escuchando la canción, en esta computadora. Los archivos ocupan {tam}.",
   "escutaVazia": "Escribe la letra escuchando la canción, en esta computadora. Hay que descargar {tam}, una sola vez.",
+  "maisRapida": "Más rápida ({tam})",
+  "maisPrecisa": "Más precisa ({tam})",
+  "escutaQual": "Más rápida o más precisa",
   "escutaSozinha": "Escribir solo",
   "escutaPedir": "Solo cuando lo pida",
   "escutaApagar": "Borrar el oyente",
@@ -1603,7 +1626,6 @@
   "trocarAlbumDe": "Cambiar el álbum de {titulo}. Ahora: {album}",
   "trocarArtistaDe": "Cambiar el artista de {titulo}. Ahora: {artista}",
   "trocarAlbum": "Cambiar álbum",
-  "trocarArtista": "Cambiar artista",
   "marcar": "Marcar {titulo}",
   "escolhidas_um": "{n} marcada",
   "escolhidas_outros": "{n} marcadas",
@@ -1669,7 +1691,6 @@
   "genero": "Género",
   "duracao": "Duración",
   "arquivo": "Archivo",
-  "trocarQuem": "Cambiar quién canta",
   "quemCanta": "¿Quién canta esta canción?",
   "escolhido": "Ahora es de {nome}.",
   "conjunto_um": "Casi todas son de {nome}. ¿Usar {nome} también en la que vino con otro nombre?",
@@ -1679,7 +1700,7 @@
   "ajuste": "Sincronizar artistas y álbumes",
   "ultima_um": "Última vez: {n} canción en {nome}. Se puede deshacer hasta la próxima.",
   "ultima_outros": "Última vez: {n} canciones en {nome}. Se puede deshacer hasta la próxima.",
-  "semUltima": "El botón está en Artistas y en Álbumes, junto a la búsqueda. La última vez aparece aquí, para deshacer.",
+  "semUltima": "El botón está en Artistas, Álbumes y Playlists. La última vez en Artistas o Álbumes aparece aquí, para deshacerla.",
   "regras_um": "{n} elección recordada",
   "regras_outros": "{n} elecciones recordadas",
   "regrasTitulo": "Elecciones recordadas",
@@ -1701,7 +1722,14 @@
    "erro": "no se guardó"
   },
   "deNovo": "Intentar de nuevo",
-  "falhasOk": "Listo. Todos los archivos están actualizados."
+  "falhasOk": "Listo. Todos los archivos están actualizados.",
+  "cliquePlaylists": "Haz clic en las playlists que se unirán en una",
+  "tituloPlaylists": "Sincronizar playlists",
+  "repetidasUma_um": "{n} repetida que entra una sola vez",
+  "repetidasUma_outros": "{n} repetidas que entran una sola vez",
+  "capaPlaylist": "Portada de la playlist",
+  "nadaApagado": "No se borra ninguna canción ni ningún archivo.",
+  "prontoPlaylists": "Listo. {n} playlists ahora son {nome}."
  },
  "limite": {
   "guardei": "YouTube está limitando tu internet ahora. Guardé esta canción y la descargaré sola cuando se libere.",
@@ -1802,5 +1830,62 @@
   "antes": "Adelantar esta línea",
   "depois": "Atrasar esta línea",
   "ouvir": "Escuchar"
+ },
+ "escolhas": {
+  "verTodos": "Ver todos ({n})",
+  "recentes": "Recientes",
+  "usados": "Más usados",
+  "az": "A a Z",
+  "ordem": "Orden de la lista",
+  "buscar": "Buscar",
+  "nada": "Nada con ese nombre. Créalo abajo.",
+  "pronto": "Listo",
+  "criarOs": "Crear los {n}",
+  "maximo": "Máximo 10 artistas",
+  "principal": "Principal",
+  "ninguem": "Nadie elegido todavía",
+  "escolhidos": "Artistas elegidos, en orden",
+  "lugar": "{n} de {total}",
+  "comMover": "Usa las flechas para cambiar el orden",
+  "tirar": "Quitar a {nome}",
+  "digite": "Escribe uno o varios nombres",
+  "quem": "¿Quién canta esta canción?",
+  "quemTexto": "Marca de 1 a 10. El primero es el principal, y la canción aparece en la página de todos.",
+  "acrescentar": "Añadir artistas",
+  "trocar": "Cambiar artistas",
+  "fotoDe": "Foto de {nome}",
+  "tirarDaMusica": "Quitar este artista de la canción",
+  "e": "{antes} y {fim}",
+  "diferenca": "Artistas es para quienes cantan juntos. Sincronizar es para dos nombres de la misma persona."
+ },
+ "modificar": {
+  "titulo": "Modificar",
+  "nome": "Nombre de la canción",
+  "mais": "Más opciones",
+  "capa": "Cambiar portada",
+  "capaAlbum": "Usar la del álbum",
+  "capaOriginal": "Volver a la original",
+  "faixa": "Número de pista",
+  "ano": "Año",
+  "comoEsta": "Cada una queda como está",
+  "varias": "{n} canciones. Lo que no toques queda como está en cada una.",
+  "darPagina": "Mostrar también en Artistas: {nomes}",
+  "pronta_um": "Canción modificada",
+  "pronta_outros": "{n} canciones modificadas",
+  "igual": "Ya existe una canción igual",
+  "igualTexto": "{titulo}, de {artista}, ya está en la biblioteca.",
+  "salvarMesmo": "Guardar de todos modos",
+  "vazia": "¿Quitar la carpeta vacía?",
+  "vaziaTexto": "El género {nome} quedó sin canciones.",
+  "tirarPasta": "Quitar carpeta",
+  "deixar": "Dejarla",
+  "letra": "¿Buscar la letra de nuevo?",
+  "letraTexto": "{titulo} todavía no tiene letra. Con el nombre nuevo, quizá la encuentre.",
+  "procurarLetra": "Buscar",
+  "agoraNao": "Ahora no",
+  "sair": "¿Salir sin guardar?",
+  "sairTexto": "Se perderá lo que cambiaste aquí.",
+  "descartar": "Salir sin guardar",
+  "continuar": "Seguir aquí"
  }
 }

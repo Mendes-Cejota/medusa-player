@@ -4,6 +4,7 @@ import { gravarSeguro } from '../principal/arquivos.js';
 import { PASTA_LETRAS } from './letras.js';
 import { deLegendas, letraNaDescricao } from './video-letra.js';
 import { chaveNome } from './nomes-letra.js';
+import { separarArtistas } from '../interface/js/artistas.js';
 import { LIMITOU } from '../download/controle.js';
 
 const ARQUIVO = `${PASTA_LETRAS}/procura.json`;
@@ -12,6 +13,7 @@ const PESO = { todas: 0, lote: 0.5, nova: 1, aberta: 2, nome: 3, ouvir: 3 };
 const ESPERA = 30 * 86400000; // um "não achei" vale um mês
 const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
 const nomeDe = (m) => chaveNome(`${m.titulo}|${m.artista}`);
+const quemTentar = (m) => { const l = m.artistas?.length > 1 ? m.artistas : separarArtistas(m.artista); return [...new Set(l.length > 1 ? [l[0], m.artista, ...l.slice(1, 4)] : [m.artista])]; };
 const vazioTodas = () => ({ estado: 'parada', ouvir: false, feitas: {}, motivo: null });
 
 export class Procura {
@@ -145,7 +147,14 @@ export class Procura {
       // Voltou para ver só o YouTube: o banco de letras já respondeu.
       if (!(j.adiada && j.fontes.lrclib === 'nao-achei')) try {
         this._por(j, 'lrclib', 'agora');
-        const r = await this.lrclib.procurar({ ...nome, duracao: m.duracao }, { sinal: j.c.signal, sempreEscolher: j.jeito === 'nome' });
+        const op = { sinal: j.c.signal, sempreEscolher: j.jeito === 'nome' }, nomes = j.nome ? [j.nome.artista] : quemTentar(m);
+        // Com vários cantores: primeiro o principal, depois todos juntos e os outros, um por um.
+        let r = { achada: null, opcoes: [] };
+        for (const artista of nomes) {
+          const y = await this.lrclib.procurar({ ...nome, artista, duracao: m.duracao }, op);
+          if (y.achada) { r = y; break; }
+          if (!r.opcoes.length) r = y;
+        }
         if (r.achada) { j.fontes.lrclib = 'achei'; const l = await this._salvar(j, r.achada); return { fim: r.achada.instrumental ? 'instrumental' : 'achou', extra: { letra: l } }; }
         if (r.opcoes.length) { this._por(j, 'lrclib', 'duvida'); return { fim: 'duvida', extra: { opcoes: r.opcoes } }; }
         this._por(j, 'lrclib', 'nao-achei');

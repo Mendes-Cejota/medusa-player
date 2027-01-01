@@ -21,6 +21,9 @@ export function limparNome(texto, reserva = 'Sem nome', max = 120) {
   return RESERVADOS.test(s) ? `${s}_` : s;
 }
 
+/** O nome de um arquivo de música: o artista principal e o título. */
+export const nomeDoArquivo = (principal, titulo) => limparNome([principal, titulo].filter(Boolean).join(' - '), 'Sem nome', 200);
+
 // Compara textos ignorando acento, maiúscula e pontuação.
 export function chave(texto) {
   return String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();

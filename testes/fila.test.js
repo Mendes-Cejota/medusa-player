@@ -73,8 +73,8 @@ test('juntar em uma playlist que existe: não repete nem muda a ordem da pessoa'
 });
 test('pausar e continuar', async (t) => {
   const m = await mesa(t, { demora: 60 }), id = await junta(m, 6);
-  await esperar(() => contar(lote(m, id)).prontas >= 1); m.fila.pausar(); await dormir(80);
-  const p = contar(lote(m, id)).prontas, n = m.pedidos; assert.ok(!m.fila.ocupada());
+  await esperar(() => contar(lote(m, id)).prontas >= 1); m.fila.pausar(); await esperar(() => !m.fila.ocupada());
+  const p = contar(lote(m, id)).prontas, n = m.pedidos;
   await dormir(150); assert.deepEqual([contar(lote(m, id)).prontas, m.pedidos, m.conta.agora], [p, n, 0]); await limpo(m);
   assert.equal(m.fila.ver().pausada, 'pessoa');
   m.fila.continuar(); await acabou(m, id); assert.equal(contar(lote(m, id)).prontas, 6);

@@ -19,16 +19,19 @@ export function verMaquina({ cpu = null, memoria = os.totalmem(), nucleos = os.c
 }
 
 export class Escuta {
-  constructor({ programas, pasta, temporaria, audio, buscar = fetch, maquina = verMaquina(), modelos = MODELOS }) { Object.assign(this, { programas, pasta, temporaria, audio, buscar, maquina, modelos }); this._vez = Promise.resolve(); }
+  constructor({ programas, pasta, temporaria, audio, buscar = fetch, maquina = verMaquina(), modelos = MODELOS, escolha = () => null }) { Object.assign(this, { programas, pasta, temporaria, audio, buscar, maquina, modelos, escolha }); this._vez = Promise.resolve(); }
 
-  get modelo() { return this.modelos[this.maquina.modelo]; }
+  // O menor serve em qualquer computador. O maior, só no que aguenta. O trabalho que já começou termina com o modelo dele.
+  get qual() { return this.emUso ?? (this.maquina.modelo === 'maior' && this.escolha() === 'menor' ? 'menor' : this.maquina.modelo); }
+  get modelo() { return this.modelos[this.qual]; }
   get arquivoModelo() { return path.join(this.pasta, this.modelo.arquivo); }
   _programa(n) { return path.join(this.programas, this.maquina.programa, n); }
   async temPrograma() { return fsp.access(this._programa('whisper-cli'), fs.constants.X_OK).then(() => true, () => false); }
-  async pronta() { return fsp.stat(this.arquivoModelo).then((s) => s.size === this.modelo.bytes, () => false); }
+  async pronta(qual = this.qual) { const m = this.modelos[qual]; return fsp.stat(path.join(this.pasta, m.arquivo)).then((s) => s.size === m.bytes, () => false); }
   async estado() {
     const guardado = await fsp.stat(`${this.arquivoModelo}.parte`).then((s) => s.size, () => 0);
-    return { serve: await this.temPrograma(), pronta: await this.pronta(), bytes: this.modelo.bytes, guardado, baixando: Boolean(this.baixando), qual: this.maquina.modelo, lento: this.maquina.lento };
+    return { serve: await this.temPrograma(), pronta: await this.pronta(), bytes: this.modelo.bytes, guardado, baixando: Boolean(this.baixando), qual: this.qual, lento: this.maquina.lento,
+      opcoes: this.maquina.modelo === 'maior' ? await Promise.all(['maior', 'menor'].map(async (k) => ({ qual: k, bytes: this.modelos[k].bytes, pronta: await this.pronta(k) }))) : null };
   }
 
   // Continua de onde parou. O arquivo só entra em uso depois que a soma SHA-256 bate.
@@ -81,13 +84,15 @@ export class Escuta {
   async _rodar(nome, args, op) { return rodar(this._programa(nome), args, { ...op, env: ambienteLimpo(), prioridade: 15 }); }
 
   // Uma música por vez, para qualquer trabalho. f recebe o som já preparado em uma pasta temporária, que some no fim.
-  _comSom({ arquivo, sinal, aoProgresso }, f) {
+  _comSom({ arquivo, sinal, aoProgresso, melhor = false }, f) {
     const p = this._vez.then(async () => {
       if (sinal?.aborted) throw erro('cancelado');
       if (!(await this.temPrograma())) throw erro('escuta-sem-programa');
-      if (!(await this.pronta())) throw erro('sem-modelo-escuta');
+      const usar = melhor && (await this.pronta(this.maquina.modelo)) ? this.maquina.modelo : this.qual;
+      if (!(await this.pronta(usar))) throw erro('sem-modelo-escuta');
       const c = this.sinal = new AbortController(), s = sinal ? AbortSignal.any([sinal, c.signal]) : c.signal;
       await fsp.mkdir(this.temporaria, { recursive: true });
+      this.emUso = usar;
       const pasta = await fsp.mkdtemp(path.join(this.temporaria, 'ouvir-')), wav = path.join(pasta, 'som.wav');
       try {
         aoProgresso?.(0);
@@ -100,7 +105,7 @@ export class Escuta {
         if (e.codigo) throw e;
         if (e.code === 'ENOSPC') throw erro('disco-cheio');
         throw erro('escuta-falhou', String(e.saidaErro ?? e.message).split('\n').filter(Boolean).pop()?.slice(0, 200));
-      } finally { await fsp.rm(pasta, { recursive: true, force: true }); if (this.sinal === c) this.sinal = null; }
+      } finally { this.emUso = null; await fsp.rm(pasta, { recursive: true, force: true }); if (this.sinal === c) this.sinal = null; }
     });
     this._vez = p.catch(() => {});
     return p;
@@ -114,7 +119,8 @@ export class Escuta {
 
   /** O tempo de cada palavra ouvida, no idioma da letra da pessoa. A conta com a letra é de sincronizar.js. */
   palavras(op) {
-    return this._comSom(op, async ({ wav, pasta, total, sinal }) => {
+    // Sincronizar usa sempre o melhor que já está baixado.
+    return this._comSom({ ...op, melhor: true }, async ({ wav, pasta, total, sinal }) => {
       if (total < 1) return { transcricao: [], voz: [], duracao: total };
       const voz = await this._voz(wav, sinal);
       op.aoProgresso?.(0.04);

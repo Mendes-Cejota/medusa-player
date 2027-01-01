@@ -1,5 +1,7 @@
-import { cancelarModo, escolherQuemCanta, detalhesDaMusica } from './tela-sincronizar.js';
-import { E, h, t, icone, dados, musica, definirTextos, ao, avisar, chave } from './nucleo.js';
+import { modificar, artistasDaMusica, tirarArtista } from './tela-modificar.js';
+import { fecharTodos } from './escolhas.js';
+import { cancelarModo, detalhesDaMusica } from './tela-sincronizar.js';
+import { E, h, t, icone, dados, musica, definirTextos, ao, avisar, chave, urlCapa } from './nucleo.js';
 import { carregarCores, aplicarTema } from './temas.js';
 import * as P from './tocador.js';
 import * as X from './mixer.js';
@@ -22,7 +24,7 @@ import { progressoFotos, lerFotos } from './fotos-busca.js';
 import { nadaDeSoltar } from './foto-artista.js';
 import { esconderAvisoFila, pintarAcoes } from './acoes-album.js';
 import { ligarUnica } from './unica.js';
-import { botao, capa, barraMusica, barraPlayer, foneMini, distroMini, aviso, recado, perguntarLugar, perguntarBotoes, perguntarLugares, confirmar } from './pecas.js';
+import { barraSelecao, limparSelecao, botao, capa, barraMusica, barraPlayer, foneMini, distroMini, aviso, recado, perguntarLugar, perguntarBotoes, perguntarLugares, confirmar } from './pecas.js';
 
 const TELAS = { inicio: telas.inicio, buscar: telas.buscar, generos: telas.generos, albuns: telas.albuns, artistas: telaArtistas, playlists: telas.playlists, fila: telas.fila, mixer: telaMixer, baixar, discos: telas.discos, ajustes: telas.ajustes, ajuda, sobre, tocando, capaviva: telaCapa };
 const ITENS = ['inicio', 'tocando', 'buscar', 'generos', 'albuns', 'artistas', 'playlists', 'fila', 'mixer', 'baixar', 'discos', 'sobre'];
@@ -108,7 +110,7 @@ function desenhar() {
     conteudo = TELAS[E.tela]();
     conteudo.refazer = desenhar;
     barraBaixo = COM_MINI.has(E.tela) || E.tela === 'tocando' ? null : E.bib ? barraPlayer() : null;
-    tela.replaceChildren(...[conteudo, barraBaixo].filter(Boolean));
+    tela.replaceChildren(...[conteudo, conteudo.querySelector?.('.lista') ? barraSelecao() : null, barraBaixo].filter(Boolean));
     if (rolagem) { void prontas; conteudo.scrollTop = rolagem; }
     desenharMenu();
     fundoTocando();
@@ -136,13 +138,14 @@ function fundoTocando() {
   const m = E.tela === 'tocando' ? P.atual() : null;
   const f = $('fundo-capa');
   document.body.classList.toggle('na-capa', Boolean(m));
-  const src = m?.capa ? `medusa://capa/${m.id}?v=${m.mtime}` : '';
+  const src = m?.capa ? urlCapa(m) : '';
   if (f.dataset.src !== src) { f.dataset.src = src; f.replaceChildren(src ? h('img', { src, alt: '' }) : ''); }
 }
 let antesDaMusica = 'inicio';
 export function ir(tela) {
   if (tela === 'tocando' && !['tocando', 'capaviva'].includes(E.tela)) antesDaMusica = E.tela;
   if (tela !== E.tela) { esconderAvisoFila(); E.dados.sinc = null; }
+  E.dados.sel = null;
   E.tela = tela;
   fecharPainel();
   document.querySelector('.menu-flutuante')?.fechar();
@@ -187,7 +190,9 @@ ao('desenhar', () => { if (apertado) devendo = true; else { devendo = false; des
 ao('importar', telas.importar);
 ao('escolher-pasta', telas.escolherPasta);
 ao('organizar', organizar);
-ao('quem-canta', escolherQuemCanta);
+ao('modificar', modificar);
+ao('artistas-da-musica', artistasDaMusica);
+ao('tirar-artista', tirarArtista);
 ao('detalhes', detalhesDaMusica);
 ao('importar-de-fora', importarMusicas);
 ao('organizou', () => { E.dados.genero = telas.GERAL; ir('generos'); });
@@ -224,7 +229,7 @@ M.ao.biblioteca((b) => {
   E.bib = b;
   if (b && !b.demo) E.dados.bibliotecaMinha = b.id;
   avisar('biblioteca-mudou');
-  if (outra) { P.restaurar(null); for (const k of ['album', 'albumDe', 'playlist', 'genero', 'albumCentro', 'filtro', 'artista', 'artistaDe', 'artistaCentro', 'buscaArtista', 'sinc']) E.dados[k] = null; } else P.conferir();
+  if (outra) { P.restaurar(null); for (const k of ['album', 'albumDe', 'playlist', 'genero', 'albumCentro', 'filtro', 'artista', 'artistaDe', 'artistaCentro', 'buscaArtista', 'sinc', 'sel']) E.dados[k] = null; } else P.conferir();
   if (E.tela === 'baixar' && !outra && mesmoDisco && seguraDesenho()) return;
   if (outra) lerFila();
   if (conteudo?.atualizar?.()) return;
@@ -267,8 +272,10 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (menu) menu.fechar();
     // Esc sai do modo de escolher artistas ou álbuns.
-    else if (!painelAberto && ['artistas', 'albuns'].includes(E.tela) && E.dados.sinc && cancelarModo()) e.preventDefault();
+    else if (!painelAberto && ['artistas', 'albuns', 'playlists'].includes(E.tela) && E.dados.sinc && cancelarModo()) e.preventDefault();
+    else if (!painelAberto && E.dados.sel && limparSelecao()) e.preventDefault();
     // Em Baixar, Esc faz o mesmo que Cancelar, até com o cursor no campo do link.
+    else if (E.tela === 'baixar' && !painelAberto && fecharTodos()) e.preventDefault();
     else if (E.tela === 'baixar' && !painelAberto && cancelarTudo()) e.preventDefault();
     else if (painelAberto) { const q = painelAberto; fecharPainel(); document.querySelector(`[data-painel=${q}]`)?.focus(); } else if ($('avisos').firstChild) $('avisos').replaceChildren();
     else if (digitando(a)) a.blur();

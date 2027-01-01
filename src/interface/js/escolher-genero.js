@@ -5,6 +5,7 @@ import { abrirAoLado } from './ao-lado.js';
 // Gêneros criados aqui valem para todas as músicas, mesmo antes de a pasta existir.
 const novos = [];
 export const guardarNovo = (g) => { if (g && !novos.includes(g)) novos.push(g); };
+export const novosGeneros = () => novos;
 export function todosOsGeneros() {
   const geral = chave('Geral'), vistos = new Map();
   for (const g of [...Object.values(dados().musicas).map((m) => m.genero), ...novos]) { const k = chave(g); if (k && k !== geral && !vistos.has(k)) vistos.set(k, g); }

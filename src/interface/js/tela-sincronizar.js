@@ -14,7 +14,7 @@ const L = E.dados, A = window.medusa.artistas, x = (k, v) => t(`sinc.${k}`, v);
 export function modo(tipo) {
   const s = L.sinc;
   if (s?.tipo !== tipo) return null;
-  const existe = tipo === 'artistas' ? (k) => artistas().por.has(k) : (id) => dados().albuns[id];
+  const existe = tipo === 'artistas' ? (k) => artistas().por.has(k) : (id) => dados()[tipo][id];
   for (const id of s.marcados) if (!existe(id)) s.marcados.delete(id);
   return s;
 }
@@ -31,7 +31,7 @@ export function cancelarModo() {
   return true;
 }
 export const botaoSincronizar = (tipo, quantos) => pilula(x('botao'), () => (modo(tipo) ? cancelarModo() : comecar(tipo)), { icone: 'sincronizar', foco: 'sinc', 'aria-pressed': String(Boolean(modo(tipo))), disabled: quantos < 2 || !E.bib?.disponivel });
-export const fraseDoModo = (tipo) => h('p', { class: 'frase-sinc', role: 'status' }, x(tipo === 'artistas' ? 'clique' : 'cliqueAlbuns'));
+export const fraseDoModo = (tipo) => h('p', { class: 'frase-sinc', role: 'status' }, x({ artistas: 'clique', albuns: 'cliqueAlbuns', playlists: 'cliquePlaylists' }[tipo]), tipo === 'artistas' ? h('small', {}, t('escolhas.diferenca')) : null);
 /** A barra de baixo: quem já foi escolhido e os dois botões. aoTirar(id): desmarcou por aqui. */
 export function barraDoModo(tipo, aoTirar) {
   const e = h('div', { class: 'barra-sinc vidro', role: 'group', 'aria-label': x('botao') });
@@ -39,7 +39,7 @@ export function barraDoModo(tipo, aoTirar) {
     const s = modo(tipo);
     if (!s) return;
     const foco = e.contains(document.activeElement) ? document.activeElement.dataset.foco : null, l = [...s.marcados], y = e.querySelector('.escolhidos')?.scrollLeft ?? 0;
-    const um = (id) => { const a = tipo === 'artistas' ? artistas().por.get(id) : dados().albuns[id]; return h('button', { type: 'button', class: 'escolhido', title: a.nome, 'aria-label': x('tirar', { nome: a.nome }), 'data-foco': `tira:${id}`, onclick: () => aoTirar(id) }, tipo === 'artistas' ? fotoDe(a, 'mini') : capa(capaDe(a), 'mini'), h('span', {}, a.nome), icone('xis', 14, { traco: 2.4 })); };
+    const um = (id) => { const a = tipo === 'artistas' ? artistas().por.get(id) : dados()[tipo][id]; return h('button', { type: 'button', class: 'escolhido', title: a.nome, 'aria-label': x('tirar', { nome: a.nome }), 'data-foco': `tira:${id}`, onclick: () => aoTirar(id) }, tipo === 'artistas' ? fotoDe(a, 'mini') : capa(capaDe(a), 'mini'), h('span', {}, a.nome), icone('xis', 14, { traco: 2.4 })); };
     e.replaceChildren(h('div', { class: 'escolhidos', role: 'status' }, l.length ? l.map(um) : h('span', { class: 'nenhum' }, x('nenhum'))),
       pilula(t('comum.cancelar'), cancelarModo, { foco: 'sinc:nao' }), pilula(l.length ? x('sim', { n: l.length }) : x('botao'), () => abrir(tipo, l), { cheia: true, disabled: l.length < 2, foco: 'sinc:sim' }));
     const r = e.querySelector('.escolhidos');
@@ -89,6 +89,7 @@ export function coletaneas(albuns, i = artistas(), d = dados()) {
 
 /** A janela "Ficar tudo em". op.fica: chave já escolhida. op.papel: papel já escolhido para quem sai. */
 export async function abrir(tipo, marcados, op = {}) {
+  if (tipo === 'playlists') return abrirPlaylists(marcados);
   const p = planejar(tipo, marcados);
   if (!p.ids.length) return false;
   const albuns = tipo === 'albuns' ? marcados.map((id) => dados().albuns[id]).filter(Boolean) : [], maior = [...albuns].sort((a, b) => b.musicas.length - a.musicas.length)[0], avisos = coletaneas(albuns.map((a) => a.id));
@@ -146,6 +147,35 @@ export async function abrir(tipo, marcados, op = {}) {
   pintar();
   d.showModal();
   (d.querySelector('input:checked') ?? d.querySelector('input')).focus({ focusVisible: false });
+  await new Promise((ok) => d.addEventListener('close', ok));
+  d.remove();
+  return feito;
+}
+/** Várias playlists viram uma: o nome e a capa que ficam, com a conta antes. */
+async function abrirPlaylists(marcados) {
+  const l = marcados.map((id) => dados().playlists[id]).filter(Boolean), maior = [...l].sort((a, b) => b.musicas.length - a.musicas.length)[0];
+  if (l.length < 2) return false;
+  const todas = l.flatMap((p) => p.musicas.filter((id) => musica(id))), n = new Set(todas).size, s = { nome: maior.nome, capa: maior.id };
+  const campo = h('input', { type: 'text', class: 'campo', 'aria-label': t('playlists.nome'), value: s.nome, maxlength: 200, 'data-foco': 'sinc:outro', oninput: (e) => { s.nome = e.target.value; pintar(); } }), d = h('dialog', { class: 'dialogo sincronizar', 'aria-label': x('tituloPlaylists') }), erro = h('p', { class: 'erro', role: 'alert' }), vai = h('button', { type: 'submit', class: 'pilula cheia', 'data-foco': 'sinc:vai' }, x('botao'));
+  let feito = false, indo = false;
+  const linha = (p) => h('label', { class: 'escolha-sinc' }, h('input', { type: 'radio', name: 'nome', value: p.id, onchange: () => { s.nome = campo.value = p.nome; pintar(); } }), capa(capaDe(p), 'mini'), h('span', { class: 'nomes' }, h('b', { title: p.nome }, p.nome), h('small', {}, t('comum.musicas', { n: p.musicas.length })))), linhas = l.map(linha);
+  const capas = l.map((p) => h('button', { type: 'button', role: 'radio', 'aria-label': x('capaDe', { nome: p.nome }), title: p.nome, 'data-foco': `sinc:c:${p.id}`, onclick: () => { s.capa = p.id; pintar(); } }, capa(capaDe(p), 'mini')));
+  const pintar = () => { linhas.forEach((e, i) => { const sim = l[i].nome === s.nome.trim(); e.classList.toggle('ligada', sim); e.querySelector('input').checked = sim; }); capas.forEach((e, i) => e.setAttribute('aria-checked', String(l[i].id === s.capa))); vai.disabled = indo || !s.nome.trim(); };
+  d.append(h('form', { method: 'dialog', onsubmit: async (e) => {
+    e.preventDefault();
+    if (indo || !s.nome.trim()) return;
+    indo = true; pintar();
+    const r = await window.medusa.biblioteca.juntarPlaylists({ ids: l.map((p) => p.id), nome: s.nome.trim(), capaDe: s.capa });
+    indo = false; pintar();
+    if (r.erro) { erro.textContent = textoErro(r); return; }
+    feito = true; L.sinc = null; d.close(); avisar('desenhar');
+    avisoDesfazer(x('prontoPlaylists', { n: l.length, nome: r.ok.nome }), async () => { if ((await pedir(window.medusa.biblioteca.desfazer(r.ok.volta))) !== undefined) recado(x('desfeito')); avisar('desenhar'); }, 'sinc');
+  } }, h('h2', {}, x('tituloPlaylists')), h('div', { class: 'sinc-corpo' }, h('p', { class: 'nota-sinc', role: 'status' }, [t('comum.playlists', { n: l.length }), t('comum.musicas', { n }), todas.length > n ? x('repetidasUma', { n: todas.length - n }) : ''].filter(Boolean).join(', ')), h('div', { class: 'sinc-quem', role: 'radiogroup', 'aria-label': t('playlists.nome') }, linhas), campo, h('section', { class: 'sinc-parte' }, h('h3', {}, x('capaPlaylist')), h('div', { class: 'sinc-capas', role: 'radiogroup', 'aria-label': x('capaPlaylist') }, capas)), h('p', {}, x('nadaApagado'))), erro, h('div', { class: 'linha fim' }, pilula(t('comum.cancelar'), () => d.close(), { foco: 'sinc:c' }), vai)));
+  d.addEventListener('cancel', (e) => { if (indo) e.preventDefault(); });
+  document.body.append(d);
+  pintar();
+  d.showModal();
+  d.querySelector('input:checked')?.focus({ focusVisible: false });
   await new Promise((ok) => d.addEventListener('close', ok));
   d.remove();
   return feito;
@@ -234,8 +264,8 @@ export async function detalhesDaMusica(id) {
   const m = musica(id), q = artistas().quem.get(id), linha = (r, v) => (v ? [h('dt', {}, r), h('dd', {}, v)] : null);
   const nomes = (l) => l.map((a) => a.nome).join(', ');
   const r = await dialogo(m.titulo, h('div', { class: 'coluna' }, m.confira ? h('p', { class: 'aviso-sinc' }, x('confiraTexto')) : null, h('dl', { class: 'detalhes' }, linha(x('canta'), q?.principal?.nome ?? t('artistas.sem')), linha(x('convidados'), nomes(q?.convidados ?? [])), linha(x('producao'), nomes(q?.producao ?? [])), linha(x('album'), m.album), linha(x('genero'), m.genero), linha(x('duracao'), tempo(m.duracao)), linha(t('nuvem.veioDe'), deOnde(m)), linha(x('arquivo'), m.caminho))),
-    [{ texto: x('trocarQuem'), valor: () => 'quem' }, { texto: t('comum.fechar'), principal: true, valor: () => null }]);
-  if (r === 'quem') await escolherQuemCanta(id);
+    [...(E.bib?.disponivel ? [{ texto: t('modificar.titulo'), valor: () => 'quem' }] : []), { texto: t('comum.fechar'), principal: true, valor: () => null }]);
+  if (r === 'quem') avisar('modificar', [id]);
 }
 export async function escolherQuemCanta(id) {
   const m = musica(id), q = artistas().quem.get(id);

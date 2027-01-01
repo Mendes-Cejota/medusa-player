@@ -5,13 +5,13 @@ import crypto from 'node:crypto';
 import { chaveArtista, indiceArtistas, limparArtista, seguir, convidados, separarArtistas, duracaoIgual, parDe } from '../interface/js/artistas.js';
 import { chave } from './nomes.js';
 import { gravarSeguro, existe } from './arquivos.js';
-import { guardar, gravar } from './etiquetas.js';
+import { guardar, gravar, QUEM, tipoDaImagem } from './etiquetas.js';
 
 const erro = (codigo, extra) => Object.assign(new Error(codigo), { codigo, ...extra });
 const VARIOS = 'Vários artistas', PAPEIS = new Set(['mesmo', 'producao', 'convidado']), LOTE = 20;
 const copia = (x) => (x === undefined ? null : structuredClone(x));
 // O que muda na música. O resto (letra, vezes ouvidas, caminho) nem entra na conversa.
-const CAMPOS = ['artista', 'artistas', 'producao', 'meu', 'album', 'confira'];
+const CAMPOS = ['artista', 'artistas', 'producao', 'meu', 'marcados', 'album', 'confira'];
 const volta = (alvo, antes) => { for (const c of CAMPOS) if (antes[c] === undefined) delete alvo[c]; else alvo[c] = antes[c]; };
 
 const lugar = (b) => b.abs(b.nomeInterno('sincronizar.json'));
@@ -23,7 +23,7 @@ export function escreverQuem(m, principal, conv, prod) {
   const campo = new Set(separarArtistas(m.artista).map(chaveArtista)), noTitulo = new Set(convidados(m.titulo).map(chaveArtista).filter((n) => !campo.has(n)));
   m.artistas = [principal, ...conv];
   if (prod.length) m.producao = prod; else delete m.producao;
-  m.artista = [principal, ...conv.filter((n) => !noTitulo.has(chaveArtista(n)))].join(', ');
+  m.artista = [principal, ...conv.filter((n) => m.marcados || !noTitulo.has(chaveArtista(n)))].join(', ');
   m.meu = true;
   delete m.confira;
 }
@@ -66,8 +66,10 @@ function planejar(b, r, velha) {
     for (const a of q.producao) por(a, 'producao');
     plano.push([m, conv, prod]);
   }
-  for (const [m, conv, prod] of plano) { v.antes.musicas[m.id] = Object.fromEntries(CAMPOS.map((c) => [c, copia(m[c]) ?? undefined])); escreverQuem(m, nome, conv, prod); }
+  for (const [m, conv, prod] of plano) { v.antes.musicas[m.id] = Object.fromEntries(CAMPOS.map((c) => [c, copia(m[c]) ?? undefined])); trocarMarcados(m, i.confirmados(m), conv); escreverQuem(m, nome, conv, prod); }
 
+  // Quem a pessoa marcou continua com página, menos quem ela acabou de dizer que é só convidado.
+  function trocarMarcados(m, eram, conv) { if (!m.marcados) return; const c = new Set(conv.map(chaveArtista)); m.marcados = [fica, ...[...eram].filter((k) => k !== fica && !papeis[k] && c.has(chaveArtista(i.todos.get(k)?.nome ?? k)))]; }
   /* quem saiu, e o que lembrar para as próximas */
   const A = d.artistas ??= {}, R = d.regras ??= {};
   for (const [k, papel] of Object.entries(papeis)) {
@@ -129,9 +131,11 @@ export async function refazerAlbuns(b) {
   await b._salvar();
 }
 
+// O que a pessoa modificou depois de sincronizar fica como ela deixou.
+const mudouDepois = (d, x) => d.musicas[x].modificada > d.sincronia.quando;
 function desfazerNoIndice(b, v) {
   const d = b.dados, refazer = [], somem = [];
-  for (const [x, a] of Object.entries(v.antes.musicas)) if (d.musicas[x]) volta(d.musicas[x], a);
+  for (const [x, a] of Object.entries(v.antes.musicas)) if (d.musicas[x] && !mudouDepois(d, x)) volta(d.musicas[x], a);
   for (const [k, a] of Object.entries(v.antes.artistas)) if (a) d.artistas[k] = a; else delete d.artistas[k];
   for (const [k, r] of Object.entries(d.regras ?? {})) if (r.de === v.id) delete d.regras[k];
   // O que entrou nos álbuns depois continua neles, e o que a pessoa apagou não volta.
@@ -148,7 +152,7 @@ export async function desfazerSincronia(b) {
   const d = b.dados, v = await lerVolta(b);
   if (!d.sincronia || d.sincronia.desfeita || !v || v.id !== d.sincronia.id) throw erro('nao-existe');
   const { refazer, somem } = desfazerNoIndice(b, v), G = d.gravar ??= {};
-  for (const x of Object.keys(v.antes.musicas)) if (!d.musicas[x]) continue; else if (v.tags[x]) G[x] = { q: 'volta' }; else delete G[x];
+  for (const x of Object.keys(v.antes.musicas)) if (!d.musicas[x] || mudouDepois(d, x)) continue; else if (v.tags[x]) G[x] = { q: 'volta' }; else delete G[x];
   v.desfeita = true;
   await guardarVolta(b, v);
   d.sincronia = { ...d.sincronia, desfeita: true, refazer };
@@ -161,7 +165,15 @@ export async function desfazerSincronia(b) {
 /* ---------- dentro dos arquivos, em segundo plano ---------- */
 function camposDe(b, m, i) {
   const q = i.quem.get(m.id), al = Object.values(b.dados.albuns).find((a) => a.musicas.includes(m.id) && chave(a.nome) === chave(m.album));
-  return { artist: m.artista, album_artist: al?.artista === '*' ? b.varios ?? VARIOS : al?.artista || q?.principal?.nome || '', album: m.album, producer: (q?.producao ?? []).map((a) => a.nome).join(', ') };
+  const cantam = [q?.principal, ...(q?.convidados ?? [])].filter(Boolean).map((a) => a.nome);
+  // O texto serve para qualquer tocador; "artists" diz um por um, para quem entende.
+  return { artist: m.artista, artists: cantam.length > 1 ? cantam.join('; ') : '', album_artist: al?.artista === '*' ? b.varios ?? VARIOS : al?.artista || q?.principal?.nome || '', album: m.album, producer: (q?.producao ?? []).map((a) => a.nome).join(', ') };
+}
+/** O que Modificar troca a mais: p.mais diz quais. */
+async function camposAMais(b, m, mais = []) {
+  const c = { title: m.titulo, genre: m.genero, track: m.faixa ? String(m.faixa) : '', date: m.ano ?? '' }, r = Object.fromEntries(mais.filter((k) => k in c).map((k) => [k, c[k]]));
+  if (mais.includes('picture')) { const data = m.capaFoto ? await b.fs.readFile(b.caminhoFoto(m.capaFoto)) : null; r.picture = data && { format: tipoDaImagem(data), data }; }
+  return r;
 }
 export const faltamGravar = (d) => Object.values(d.gravar ?? {}).filter((p) => !p.falha).length;
 export const falhasDeGravar = (d) => Object.entries(d.gravar ?? {}).filter(([x, p]) => p.falha && d.musicas[x]).map(([x, p]) => ({ id: x, titulo: d.musicas[x].titulo, motivo: p.falha }));
@@ -184,13 +196,14 @@ export async function gravarPendentes(b, { audio, tocando = () => null, denovo =
       const falhou = (x, e) => { if (e.codigo === 'disco-fora') throw e; G[x].falha = e.codigo === 'protegido' || ['EACCES', 'EPERM', 'EROFS'].includes(e.code) ? 'protegido' : e.code === 'ENOENT' ? 'ausente' : e.code === 'ENOSPC' ? 'disco-cheio' : 'erro'; if (G[x].falha === 'erro') console.error('etiqueta', e.codigo ?? e); };
       // Primeiro guarda o que estava dentro de cada um, e só depois mexe neles.
       let novas = false;
-      for (const [x, p] of l) if (p.q === 'novo' && !v.tags[x]) try { v.tags[x] = await guardar(b.abs(d.musicas[x].caminho)); novas = true; } catch (e) { await b.exigirDisco(); falhou(x, e); }
+      for (const [x, p] of l) if (p.q === 'novo' && !v.tags[x] && (!p.mod || v.antes?.musicas?.[x])) try { v.tags[x] = await guardar(b.abs(d.musicas[x].caminho), QUEM); novas = true; } catch (e) { await b.exigirDisco(); falhou(x, e); }
       if (novas) await guardarVolta(b, v);
       for (const [x, p] of l) {
         const m = d.musicas[x];
         if (p.falha || x === tocando()) continue;
         try {
-          const arquivo = b.abs(m.caminho), st = await gravar({ arquivo, tmp: (await b._temp(m.caminho)) ?? b.abs(`${path.posix.dirname(m.caminho)}/.medusa-${x}${path.extname(m.caminho)}`), audio, ...(p.q === 'volta' ? { volta: v.tags[x] } : { campos: camposDe(b, m, i) }) });
+          const arquivo = b.abs(m.caminho), st = await gravar({ arquivo, tmp: (await b._temp(m.caminho)) ?? b.abs(`${path.posix.dirname(m.caminho)}/.medusa-${x}${path.extname(m.caminho)}`), audio, ...(p.q === 'volta' ? { volta: p.de ? JSON.parse(await b.fs.readFile(b.abs(`.medusa/voltas/${p.de}`), 'utf8')) : v.tags[x] } : { campos: { ...(p.so ? {} : camposDe(b, m, i)), ...(await camposAMais(b, m, p.mais)) } }) });
+          if (p.de) await b.fs.rm(b.abs(`.medusa/voltas/${p.de}`), { force: true }).catch(() => {});
           Object.assign(m, { tamanho: st.size, mtime: Math.round(st.mtimeMs) });
           delete G[x];
           feitas++;

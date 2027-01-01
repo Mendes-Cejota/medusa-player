@@ -70,7 +70,7 @@ export class DeFora {
       const m = this.musicas.get(id);
       aoProgresso?.({ fase: 'copiando', parte: i / ids.length, n: i + 1, total: ids.length });
       if (!m) continue;
-      const meta = { titulo: um ? r.titulo : m.titulo, artista: um ? r.artista : m.artista, genero: r.genero, album: r.album === '*' ? m.album : r.album, playlists: r.playlists, geral: r.geral, duracao: m.duracao, faixa: m.faixa, ano: m.ano, capa: m.capa, videoId: m.videoId };
+      const meta = { titulo: um ? r.titulo : m.titulo, artista: um ? r.artista : m.artista, ...(um && r.artistas ? bib.artistasCertos({ titulo: r.titulo, artistas: r.artistas, marcados: true }) : {}), genero: r.genero, album: r.album === '*' ? m.album : r.album, playlists: r.playlists, geral: r.geral, duracao: m.duracao, faixa: m.faixa, ano: m.ano, capa: m.capa, videoId: m.videoId };
       try { novas.push(await bib.adicionarArquivo(m.arquivo, meta, { copiar: true })); } catch (e) {
         if (e.codigo === 'repetida') { repetidas.push(e.id); continue; }
         if (e.code === 'ENOSPC' || e.codigo === 'disco-fora' || um) { if (!novas.length) throw e; falhas.push({ nome: m.nome, erro: e.codigo ?? (e.code === 'ENOSPC' ? 'disco-cheio' : 'erro') }); break; }

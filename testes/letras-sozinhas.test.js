@@ -281,3 +281,34 @@ test('a música que eu abri passa na frente da biblioteca', async () => {
   assert.deepEqual(ordem.sort(), ['Música 0', 'Música 1', 'Música 2']);
   await c.p._vez; await c.fim();
 });
+
+test('linhas de pouca certeza saem marcadas, e conferir uma tira só a marca dela', async () => {
+  const l = montarLetra(limparEscuta(LETRA.map((x, i) => tr(i * 5 + 5, i * 5 + 9, x, i === 1 || i === 2 ? 0.7 : 0.95)), { duracao: 60 }), { idioma: 'en', duracao: 60 });
+  assert.deepEqual(l.conferir?.map((i) => l.linhas[i]), [LETRA[1], LETRA[2]]);
+  assert.equal('conferir' in montarLetra(limparEscuta(LETRA.map((x, i) => tr(i * 5 + 5, i * 5 + 9, x)), { duracao: 60 }), {}), false);
+  const c = await cena(), s = await c.b.letras.salvar('m0', l), [a, b] = l.conferir;
+  assert.deepEqual(s.conferir, l.conferir);
+  // Estava certa: o texto fica igual e a marca sai.
+  let n = await c.b.letras.corrigir('m0', { linhas: s.linhas, tempos: s.tempos, certa: a });
+  assert.deepEqual([n.conferir, n.linhas, n.tempos], [[b], s.linhas, s.tempos]);
+  n = await c.b.letras.corrigir('m0', { linhas: s.linhas.map((x, i) => (i === b ? 'Corrigida' : x)), tempos: s.tempos, certa: b });
+  assert.equal(n.conferir, undefined); assert.equal(n.linhas[b], 'Corrigida'); assert.deepEqual(n.tempos, s.tempos);
+  await c.fim();
+});
+
+test('mais rápida ou mais precisa: só onde o maior cabe, e sincronizar usa o melhor que já está baixado', async () => {
+  const pasta = await fsp.mkdtemp(path.join(os.tmpdir(), 'escuta-')), modelos = { base: 'http://x/', menor: { arquivo: 'a.bin', bytes: 3, alinhar: 'small' }, maior: { arquivo: 'b.bin', bytes: 5, alinhar: 'large' } };
+  let escolha = null; const usados = [];
+  const nova = (modelo) => { const e = new Escuta({ programas: '/x', pasta, temporaria: pasta, modelos, escolha: () => escolha, maquina: { programa: 'novo', modelo, linhas: 1 }, audio: { ffmpeg: (a) => fsp.writeFile(a.at(-1), Buffer.alloc(44 + 64000)) } }); e.temPrograma = async () => true; e._voz = async () => []; e._idioma = async () => ({ idioma: 'pt', certeza: 1 }); e._ouvir = async () => { usados.push(e.modelo.arquivo); return []; }; return e; };
+  await fsp.writeFile(path.join(pasta, 'a.bin'), 'abc');
+  const e = nova('maior');
+  assert.equal(e.qual, 'maior'); assert.equal(await e.pronta(), false);
+  escolha = 'menor'; assert.equal(await e.pronta(), true);
+  assert.deepEqual((await e.estado()).opcoes.map((o) => [o.qual, o.pronta]), [['maior', false], ['menor', true]]);
+  await e.palavras({ arquivo: 'x' }); await fsp.writeFile(path.join(pasta, 'b.bin'), 'abcde'); await e.palavras({ arquivo: 'x' }); await e.escrever({ arquivo: 'x' });
+  assert.deepEqual(usados, ['a.bin', 'b.bin', 'a.bin']);
+  // Trocar no meio não mistura os dois.
+  e._idioma = async () => { escolha = 'maior'; return { idioma: 'pt', certeza: 1 }; }; await e.escrever({ arquivo: 'x' }); assert.equal(usados.at(-1), 'a.bin'); assert.equal(e.qual, 'maior');
+  const fraca = nova('menor'); escolha = 'maior'; assert.equal(fraca.qual, 'menor'); assert.equal((await fraca.estado()).opcoes, null);
+  await fsp.rm(pasta, { recursive: true, force: true });
+});

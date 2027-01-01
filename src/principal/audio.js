@@ -35,7 +35,7 @@ export class Audio {
     a.push('-map_metadata', '-1');
     if (formato === 'm4a') a.push(...(faixa.codec_name === 'aac' ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '256k']), '-movflags', '+faststart', '-f', 'ipod');
     else a.push('-c:a', 'libmp3lame', '-q:a', '0', '-id3v2_version', '3', '-write_id3v1', '1', '-f', 'mp3');
-    const campos = { title: meta.titulo, artist: meta.artista, album: meta.album, album_artist: meta.artistaAlbum, genre: meta.genero, track: meta.faixa, date: meta.ano, comment: meta.comentario, producer: meta.producao?.join(', ') };
+    const campos = { title: meta.titulo, artist: meta.artista, album: meta.album, album_artist: meta.artistaAlbum, genre: meta.genero, track: meta.faixa, date: meta.ano, comment: meta.comentario, producer: meta.producao?.join(', '), artists: meta.artistas?.length > 1 ? meta.artistas.join('; ') : '' };
     for (const [k, v] of Object.entries(campos)) if (v) a.push('-metadata', `${k}=${v}`);
     a.push('-progress', 'pipe:1', '-nostats', saida);
     await this.ffmpeg(a, {
